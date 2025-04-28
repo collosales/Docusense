@@ -19,10 +19,10 @@ Agenda Items:
 - Presentation of the current app to TA (NA) 
 
 - Talking Points: (Inform/ brainstorm/ decision making/ discuss)
-	- <Make Latex template> (1 min)
-	- <Discuss all the points in the code of conduct file, and discuss how we are gonna write it> (7 min)
-	- <Requirement Analysis> (7 min)
-	- <Next week meeting> (1 min)
+	- Make Latex template (1 min)
+	- Discuss all the points in the code of conduct file, and discuss how we are gonna write it (7 min)
+	- Requirement Analysis (7 min)
+	- Next week meeting (1 min)
 - Summarize action points: Who , what , when? (2 min)
 
 - Question round: Does anyone have anything to add before the meeting closes? (1 min)
