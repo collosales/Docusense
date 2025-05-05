@@ -1,5 +1,6 @@
 package com.doc.docusense.controller;
 
+import com.doc.docusense.dto.FileMetadataResponse;
 import com.doc.docusense.facade.FileFacade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -31,10 +32,18 @@ public class FileController {
         }
     }
 
+//    @GetMapping("/detect")
+//    public ResponseEntity<String> detectFileType(@RequestParam("filename") String filename) {
+//        String fileType = fileFacade.detectFileType("uploads/" + filename);
+//        return ResponseEntity.ok("Detected type: " + fileType);
+//    }
+
     @GetMapping("/detect")
-    public ResponseEntity<String> detectFileType(@RequestParam("filename") String filename) {
-        String fileType = fileFacade.detectFileType("uploads/" + filename);
-        return ResponseEntity.ok("Detected type: " + fileType);
+    public ResponseEntity<FileMetadataResponse> detectFileType(@RequestParam("filename") String filename) {
+        FileMetadataResponse metadata = fileFacade.detectFile("uploads/" + filename);
+        HttpStatus status = metadata.getStatus().startsWith("error") ? HttpStatus.BAD_REQUEST : HttpStatus.OK;
+        return new ResponseEntity<>(metadata, status);
     }
+
 }
 

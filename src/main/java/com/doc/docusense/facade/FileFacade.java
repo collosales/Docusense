@@ -1,5 +1,6 @@
 package com.doc.docusense.facade;
 
+import com.doc.docusense.dto.FileMetadataResponse;
 import com.doc.docusense.service.FileService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -21,7 +22,8 @@ public class FileFacade {
         return fileService.save(file);
     }
 
-    public String detectFileType(String filePath) {
+    public FileMetadataResponse detectFile(String filePath) {
         return fileService.detect(filePath);
     }
+
 }
