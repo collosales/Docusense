@@ -5,6 +5,8 @@ variables:
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
 build:
+  before_script:
+    - chmod +x gradlew
   script:
     - ./gradlew build
     #- ./gradlew AggregateJacocoReport
