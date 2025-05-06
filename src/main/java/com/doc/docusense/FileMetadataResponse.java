@@ -1,8 +1,20 @@
 package com.doc.docusense;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+import java.time.LocalDate;
 import java.util.Objects;
 
+@Entity
 public class FileMetadataResponse {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private long id;
+    private LocalDate date; //should this be something like creationtimestamp or updatetimestamp instead?
     private String filename;
     private String mimeType;
     private String extension;
@@ -12,8 +24,10 @@ public class FileMetadataResponse {
 
     public FileMetadataResponse(){}
 
-    public FileMetadataResponse(String filename, String mimeType, String extension,
+    public FileMetadataResponse(long id, LocalDate date, String filename, String mimeType, String extension,
                                 long size, String path, String status) {
+        this.id = id;
+        this.date = date;
         this.filename = filename;
         this.mimeType = mimeType;
         this.extension = extension;
@@ -21,7 +35,20 @@ public class FileMetadataResponse {
         this.path = path;
         this.status = status;
     }
+    public long getId() {
+        return id;
+    }
 
+    public void setId(long id) {
+        this.id = id;
+    }
+    public LocalDate getDate() {
+        return date;
+    }
+
+    public void setDate(LocalDate date) {
+        this.date = date;
+    }
     public String getFilename() {
         return filename;
     }
@@ -75,6 +102,7 @@ public class FileMetadataResponse {
         if (this == o) return true;
         if (!(o instanceof FileMetadataResponse that)) return false;
         return getSize() == that.getSize()
+                && getId() == that.getId()
                 && getFilename().equals(that.getFilename())
                 && getMimeType().equals(that.getMimeType())
                 && getExtension().equals(that.getExtension())
@@ -84,7 +112,20 @@ public class FileMetadataResponse {
 
     @Override
     public int hashCode() {
-        return Objects.hash(getFilename(), getMimeType(), getExtension(), getSize(), getPath(), getStatus());
+        return Objects.hash(getId(), getFilename(), getMimeType(), getExtension(), getSize(), getPath(), getStatus());
+    }
+
+    @Override
+    public String toString() {
+        return "The Metadata of the file is given by the" +
+                "id: " + id + '\'' +
+                ", date: '" + date.toString() + '\'' +
+                ", filename: '" + filename + '\'' +
+                ", mimeType: '" + mimeType + '\'' +
+                ", extension: '" + extension + '\'' +
+                ", size: " + size +
+                ", path: '" + path + '\'' +
+                "and status: '" + status + '\'';
     }
 }
 

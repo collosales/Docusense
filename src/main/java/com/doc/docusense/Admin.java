@@ -6,6 +6,11 @@ import jakarta.persistence.Entity;
 public class Admin extends Person{
 
     @Override
+    public boolean equals(Object o) {
+        return super.equals(o) && (o instanceof Admin);
+    }
+
+    @Override
     public String toString() {
         return "Admin has " +
                 "id " + id +

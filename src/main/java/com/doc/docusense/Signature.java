@@ -10,7 +10,7 @@ public class Signature {
     @Id
     private long id;
 
-    @OneToOne(targetEntity = Document.class)
+    @OneToOne(targetEntity = FileMetadataResponse.class)
     private long documentId;
 
     @OneToOne(targetEntity = Person.class)
