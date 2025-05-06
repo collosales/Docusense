@@ -18,12 +18,21 @@ public abstract class Person{
 
     public String password;
 
+    public Dept dept;
+
     protected Person() {}
 
     public Person(long id, String username, String password){
         this.id = id;
         this.username = username;
         this.password = password;
+    }
+
+    public Person(long id, String username, String password, Dept dept){
+        this.id = id;
+        this.username = username;
+        this.password = password;
+        this.dept = dept;
     }
 
     public long getId() {
@@ -48,6 +57,14 @@ public abstract class Person{
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public Dept getId() {
+        return dept;
+    }
+
+    public void setDept(Dept dept) {
+        this.dept = dept;
     }
 
     @Override
