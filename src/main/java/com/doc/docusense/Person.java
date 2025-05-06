@@ -59,7 +59,7 @@ public abstract class Person{
         this.password = password;
     }
 
-    public Dept getId() {
+    public Dept getDept() {
         return dept;
     }
 
