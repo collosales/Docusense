@@ -1,0 +1,24 @@
+Client Meeting W3
+Online
+14:00
+
+Beginning:
+-Gave rundown of current progress
+-shared Project Plan --> walked through relevant sections
+	-went through some TA feedback
+	-commented on specific design patterns
+		-client will read through and give feedback as well
+
+Q&A:
+Admin creates the workflow, sequencing rows and persons.
+--roles can be an enum.
+
+normal conditions--> ~10 concurrent connections
+--postman stress testing
+
+Admin Creation -- theyll come back to us
+(Post meeting feedback from client:)
+-User info required: First name, Surname, email, phone number, Office Location, Department, Company Role(different from application role), Role(Admin/User)
+-admin can be created by another admin, and the first admin can be added manually to the database
+-you should use jwt tokens besides username(email can be used as username, no need for 2 things) and password (also you can use an active directory server such as keycloak)
+End:
