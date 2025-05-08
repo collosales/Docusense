@@ -8,6 +8,7 @@ build:
   before_script:
     - chmod +x gradlew
   script:
+    - git update-index --chmod=+x ./gradlew
     - ./gradlew build
 #    - ./gradlew AggregateJacocoReport
 #    # preserve coverage information in an easy-to-reach folder
