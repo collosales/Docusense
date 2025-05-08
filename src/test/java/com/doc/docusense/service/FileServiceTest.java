@@ -1,11 +1,9 @@
 package com.doc.docusense.service;
 
 import com.doc.docusense.dto.FileMetadataResponse;
-import com.doc.docusense.util.FileDetector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
@@ -20,8 +18,8 @@ class FileServiceTest {
     @InjectMocks
     private FileService fileTypeService;
 
-    @Mock
-    private FileDetector fileTypeDetector;
+//    @Mock
+//    private FileDetector fileTypeDetector;
 
 //    @Test
 //    void testDetectMetadataSuccess() throws IOException {

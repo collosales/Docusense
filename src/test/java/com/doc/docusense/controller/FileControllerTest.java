@@ -5,35 +5,38 @@ import com.doc.docusense.facade.FileFacade;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(FileController.class)
-//@Import(FileControllerTest.MockConfig.class)
+@Import(FileControllerTest.MockConfig.class)
 class FileControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean //will need a different option at some point since this is marked as deprecated
+//    @MockBean //will need a different option at some point since this is marked as deprecated
+//    private FileFacade facade;
+
+    @Autowired
     private FileFacade facade;
 
-//    @Autowired
-//    private FileFacade facade;
-//
-//    @TestConfiguration
-//    static class MockConfig {
-//        @Bean
-//        public FileFacade fileTypeFacade() {
-//            return mock(FileFacade.class);
-//        }
-//    }
+    @TestConfiguration
+    static class MockConfig {
+        @Bean
+        public FileFacade fileFacade() {
+            return mock(FileFacade.class);
+        }
+    }
 
     @WithMockUser
     @Test
