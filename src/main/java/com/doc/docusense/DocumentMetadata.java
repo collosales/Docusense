@@ -29,11 +29,8 @@ public class DocumentMetadata {
 
     public DocumentMetadata(){}
 
-    public DocumentMetadata(long id, LocalDateTime createdAt, LocalDateTime updatedAt, String filename, String mimeType, String extension,
+    public DocumentMetadata(String filename, String mimeType, String extension,
                             long size, String path, String status) {
-        this.id = id;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
         this.filename = filename;
         this.mimeType = mimeType;
         this.extension = extension;

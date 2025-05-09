@@ -8,6 +8,8 @@ class DocumentMetadataTest {
 
     @Test
     void getId() {
+        DocumentMetadata documentMetadata = new DocumentMetadata("DocuIntelligence.pdf", "application/pdf", "pdf", 102400, "/uploads/documents/DocuIntelligence.pdf", "UPLOADED");
+        assertEquals(0,documentMetadata.getId());
     }
 
     @Test

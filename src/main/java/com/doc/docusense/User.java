@@ -15,6 +15,6 @@ public class User extends Person{
         return "User has " +
                 "id: " + id +
                 ", username: '" + username + '\'' +
-                "and password: '" + password + '\'';
+                "and password: '" + hashPassword + '\'';
     }
 }

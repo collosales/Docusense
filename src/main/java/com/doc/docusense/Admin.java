@@ -15,6 +15,6 @@ public class Admin extends Person{
         return "Admin has " +
                 "id " + id +
                 ", username '" + username + '\'' +
-                "and password '" + password + '\'';
+                "and password '" + hashPassword + '\'';
     }
 }
