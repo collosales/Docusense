@@ -23,11 +23,11 @@ class PersonTest {
     }
 
     @Test
-    void getPassword() {
+    void getHashPassword() {
     }
 
     @Test
-    void setPassword() {
+    void setHashPassword() {
     }
 
     @Test

@@ -4,17 +4,22 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Entity
-public class FileMetadataResponse {
+public class DocumentMetadata {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private long id;
-    private LocalDate date; //should this be something like creationtimestamp or updatetimestamp instead?
+    @CreationTimestamp
+    private LocalDateTime createdAt;
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
     private String filename;
     private String mimeType;
     private String extension;
@@ -22,12 +27,13 @@ public class FileMetadataResponse {
     private String path;
     private String status;
 
-    public FileMetadataResponse(){}
+    public DocumentMetadata(){}
 
-    public FileMetadataResponse(long id, LocalDate date, String filename, String mimeType, String extension,
-                                long size, String path, String status) {
+    public DocumentMetadata(long id, LocalDateTime createdAt, LocalDateTime updatedAt, String filename, String mimeType, String extension,
+                            long size, String path, String status) {
         this.id = id;
-        this.date = date;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
         this.filename = filename;
         this.mimeType = mimeType;
         this.extension = extension;
@@ -42,13 +48,14 @@ public class FileMetadataResponse {
     public void setId(long id) {
         this.id = id;
     }
-    public LocalDate getDate() {
-        return date;
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
     }
 
-    public void setDate(LocalDate date) {
-        this.date = date;
-    }
     public String getFilename() {
         return filename;
     }
@@ -100,7 +107,7 @@ public class FileMetadataResponse {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof FileMetadataResponse that)) return false;
+        if (!(o instanceof DocumentMetadata that)) return false;
         return getSize() == that.getSize()
                 && getId() == that.getId()
                 && getFilename().equals(that.getFilename())
@@ -119,7 +126,8 @@ public class FileMetadataResponse {
     public String toString() {
         return "The Metadata of the file is given by the" +
                 "id: " + id + '\'' +
-                ", date: '" + date.toString() + '\'' +
+                ", created at date: '" + createdAt.toString() + '\'' +
+                ", updated at date: '" + updatedAt.toString() + '\'' +
                 ", filename: '" + filename + '\'' +
                 ", mimeType: '" + mimeType + '\'' +
                 ", extension: '" + extension + '\'' +

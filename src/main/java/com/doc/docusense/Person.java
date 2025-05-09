@@ -16,7 +16,7 @@ public abstract class Person{
 
     public String username;
 
-    public String password;
+    public String hashPassword;
 
     public Dept dept;
 
@@ -25,13 +25,13 @@ public abstract class Person{
     public Person(long id, String username, String password){
         this.id = id;
         this.username = username;
-        this.password = password;
+        this.hashPassword = password;
     }
 
     public Person(long id, String username, String password, Dept dept){
         this.id = id;
         this.username = username;
-        this.password = password;
+        this.hashPassword = password;
         this.dept = dept;
     }
 
@@ -52,11 +52,11 @@ public abstract class Person{
     }
 
     public String getPassword() {
-        return password;
+        return hashPassword;
     }
 
     public void setPassword(String password) {
-        this.password = password;
+        this.hashPassword = password;
     }
 
     public Dept getDept() {
@@ -72,12 +72,12 @@ public abstract class Person{
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Person person = (Person) o;
-        return id == person.id && Objects.equals(username, person.username) && Objects.equals(password, person.password);
+        return id == person.id && Objects.equals(username, person.username) && Objects.equals(hashPassword, person.hashPassword);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, username, password);
+        return Objects.hash(id, username, hashPassword);
     }
 
     @Override
@@ -85,6 +85,6 @@ public abstract class Person{
         return "Person has" +
                 "id " + id +
                 ", username '" + username + '\'' +
-                "and password '" + password + '\'';
+                "and password '" + hashPassword + '\'';
     }
 }
