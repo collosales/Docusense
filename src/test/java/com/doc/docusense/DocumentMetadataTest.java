@@ -15,11 +15,11 @@ class DocumentMetadataTest {
     }
 
     @Test
-    void getDate() {
+    void getCreatedAt() {
     }
 
     @Test
-    void setDate() {
+    void getUpdatedAt() {
     }
 
     @Test
