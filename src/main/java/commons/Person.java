@@ -20,7 +20,7 @@ public abstract class Person{
     protected String phoneNumber;
     protected String officeLocation;
     protected Dept dept;
-    protected String companyRole; //or can you have different roles inside the company
+    protected String companyRole;
     protected String hashPassword;
 
     protected Person() {}
