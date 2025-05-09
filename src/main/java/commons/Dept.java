@@ -1,4 +1,4 @@
-package com.doc.docusense;
+package commons;
 
 public enum Dept {
     FINANCIAL,

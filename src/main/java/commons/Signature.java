@@ -1,4 +1,4 @@
-package com.doc.docusense;
+package commons;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
