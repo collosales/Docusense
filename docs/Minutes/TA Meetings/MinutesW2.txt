@@ -1,0 +1,42 @@
+Date : 28.4.2025
+Time : 15:00
+Location : DW PC1
+
+Beginning:
+-discussing the requirements we have written so far
+-discussing and approving last week's minutes, agenda
+-discussing today's agenda - nothing to add
+-discussing assignment 2 and the latex format provided
+we do not need to use this one for the team values assignment
+we do not need to use the CoC format provided on brightspace
+discussing the number of values necessary for the assignment 
+will be finished after the meeting 
+
+Technical requirements:
+they are currently structured into must-should-could-won't-non functional requirements
+we have to break them down into smaller issues for planning and sprints
+Add a reason for each requirement - where and why we came up with each of them
+5 scientific sources + 5 other sources
+UML diagrams would be good, not necessary
+planning is flexible, we do not need very detailed issues for this week
+next weeks it should be done tho
+splitting the tasks and partitioning them between members; what should be done by each of us
+start with the must haves at first
+
+the correct repo on GitLab is the named one
+
+Coach - contact him asap, set a meeting with him
+discuss his availability for the midterm presentation (and endterm), also with our client
+Client does not have access to gitlab - we show our progess through demos and status upgrades
+coding should start by the end of this week
+Discussed the meeting with the client on Friday - discussed the points they brought up, brought up our own points for the requirements
+from this we wrote the current format
+Setting next week's TA meeting - next Tuesday at 15:00
+
+
+Action Points:
+-contact our coach
+-project plan
+-breaking down values
+-team values
+-GitLab pipeline

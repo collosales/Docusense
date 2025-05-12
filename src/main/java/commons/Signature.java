@@ -1,4 +1,4 @@
-package com.doc.docusense;
+package commons;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -10,7 +10,7 @@ public class Signature {
     @Id
     private long id;
 
-    @OneToOne(targetEntity = FileMetadataResponse.class)
+    @OneToOne(targetEntity = DocumentMetadata.class)
     private long documentId;
 
     @OneToOne(targetEntity = Person.class)
