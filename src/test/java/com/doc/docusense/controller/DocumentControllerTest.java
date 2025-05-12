@@ -1,7 +1,7 @@
 package com.doc.docusense.controller;
 
-import com.doc.docusense.dto.FileMetadataResponse;
-import com.doc.docusense.facade.FileFacade;
+import com.doc.docusense.dto.DocumentMetadataResponse;
+import com.doc.docusense.facade.DocumentFacade;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -17,9 +17,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(FileController.class)
-@Import(FileControllerTest.MockConfig.class)
-class FileControllerTest {
+@WebMvcTest(DocumentController.class)
+@Import(DocumentControllerTest.MockConfig.class)
+class DocumentControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -28,27 +28,27 @@ class FileControllerTest {
 //    private FileFacade facade;
 
     @Autowired
-    private FileFacade facade;
+    private DocumentFacade facade;
 
     @TestConfiguration
     static class MockConfig {
         @Bean
-        public FileFacade fileFacade() {
-            return mock(FileFacade.class);
+        public DocumentFacade documentFacade() {
+            return mock(DocumentFacade.class);
         }
     }
 
     @WithMockUser
     @Test
     void testDetectEndpointReturnsMetadata() throws Exception {
-        FileMetadataResponse response = new FileMetadataResponse();
+        DocumentMetadataResponse response = new DocumentMetadataResponse();
         response.setFilename("test.txt");
         response.setMimeType("text/plain");
         response.setStatus("success");
 
         when(facade.detectFile("uploads/test.txt")).thenReturn(response);
 
-        mockMvc.perform(get("/api/files/detect")
+        mockMvc.perform(get("/api/documents/detect")
                         .param("filename", "test.txt"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.filename").value("test.txt"))

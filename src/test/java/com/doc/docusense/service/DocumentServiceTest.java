@@ -1,6 +1,7 @@
 package com.doc.docusense.service;
 
-import com.doc.docusense.dto.FileMetadataResponse;
+import com.doc.docusense.dto.DocumentMetadataResponse;
+import com.doc.docusense.service.DocumentService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -13,10 +14,10 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @ExtendWith(MockitoExtension.class)
-class FileServiceTest {
+class DocumentServiceTest {
 
     @InjectMocks
-    private FileService fileTypeService;
+    private DocumentService fileTypeService;
 
 //    @Mock
 //    private FileDetector fileTypeDetector;
@@ -46,7 +47,7 @@ class FileServiceTest {
         Path tempFile = Files.createTempFile("test", ".txt");
         Files.writeString(tempFile, "Sample content");
 
-        FileMetadataResponse result = fileTypeService.detect(tempFile.toString());
+        DocumentMetadataResponse result = fileTypeService.detect(tempFile.toString());
 
         assertEquals(tempFile.getFileName().toString(), result.getFilename());
         assertEquals("text/plain", result.getMimeType());

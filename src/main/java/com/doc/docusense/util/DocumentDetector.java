@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 @Component
-public class FileDetector {
+public class DocumentDetector {
 
     public String probeMimeType(String filePath) {
         Path path = Paths.get(filePath);

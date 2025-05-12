@@ -2,7 +2,7 @@ package com.doc.docusense.dto;
 
 import java.util.Objects;
 
-public class FileMetadataResponse {
+public class DocumentMetadataResponse {
     private String filename;
     private String mimeType;
     private String extension;
@@ -10,10 +10,10 @@ public class FileMetadataResponse {
     private String path;
     private String status;
 
-    public FileMetadataResponse(){}
+    public DocumentMetadataResponse(){}
 
-    public FileMetadataResponse(String filename, String mimeType, String extension,
-                                long size, String path, String status) {
+    public DocumentMetadataResponse(String filename, String mimeType, String extension,
+                                    long size, String path, String status) {
         this.filename = filename;
         this.mimeType = mimeType;
         this.extension = extension;
@@ -73,7 +73,7 @@ public class FileMetadataResponse {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof FileMetadataResponse that)) return false;
+        if (!(o instanceof DocumentMetadataResponse that)) return false;
         return getSize() == that.getSize()
                 && getFilename().equals(that.getFilename())
                 && getMimeType().equals(that.getMimeType())

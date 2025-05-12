@@ -1,7 +1,7 @@
 package com.doc.docusense.service;
 
-import com.doc.docusense.dto.FileMetadataResponse;
-import com.doc.docusense.util.FileDetector;
+import com.doc.docusense.dto.DocumentMetadataResponse;
+import com.doc.docusense.util.DocumentDetector;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -12,12 +12,12 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 @Service
-public class FileService {
+public class DocumentService {
 
-    private final FileDetector detector;
+    private final DocumentDetector detector;
 
     @Autowired
-    public FileService(FileDetector detector) {
+    public DocumentService(DocumentDetector detector) {
         this.detector = detector;
     }
 
@@ -33,9 +33,9 @@ public class FileService {
 //        return detector.probeMimeType(filePath);
 //    }
 
-    public FileMetadataResponse detect(String filePath) {
+    public DocumentMetadataResponse detect(String filePath) {
         Path path = Paths.get(filePath);
-        FileMetadataResponse response = new FileMetadataResponse();
+        DocumentMetadataResponse response = new DocumentMetadataResponse();
 
         if (!Files.exists(path)) {
             response.setStatus("error: file not found");

@@ -2,8 +2,9 @@ package com.doc.docusense.facade;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.doc.docusense.dto.FileMetadataResponse;
-import com.doc.docusense.service.FileService;
+import com.doc.docusense.dto.DocumentMetadataResponse;
+import com.doc.docusense.facade.DocumentFacade;
+import com.doc.docusense.service.DocumentService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -15,24 +16,24 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class FileFacadeTest {
+class DocumentFacadeTest {
 
     @InjectMocks
-    private FileFacade facade;
+    private DocumentFacade facade;
 
     @Mock
-    private FileService fileTypeService;
+    private DocumentService fileTypeService;
 
     @Test
     void testFacadeDetectsFileType() {
         String path = "uploads/sample.txt";
-        FileMetadataResponse response = new FileMetadataResponse();
+        DocumentMetadataResponse response = new DocumentMetadataResponse();
         response.setFilename("sample.txt");
         response.setStatus("success");
 
         when(fileTypeService.detect(path)).thenReturn(response);
 
-        FileMetadataResponse result = facade.detectFile(path);
+        DocumentMetadataResponse result = facade.detectFile(path);
 
         assertEquals("sample.txt", result.getFilename());
         assertEquals("success", result.getStatus());
