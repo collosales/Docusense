@@ -22,25 +22,25 @@ public class Workflow {
         this.signRepo = signRepo;
     }
 
-    public boolean createWorkflow(List<String> personNameList, Long docuId){
-        for(String name : personNameList){
-            User user = userRepo.findByUsername(name).get();
-            Signature sign = new Signature(docuId, user.getId());
-            signRepo.save(sign);
-        }
-        return true;
-    }
-
-    public boolean createDeptWorkflow(List<Dept> deptList, Long docuId){
-        for(Dept dept : deptList){
-            Signature sign = new Signature(docuId, dept);
-            signRepo.save(sign);
-        }
-        return true;
-    }
+//    public boolean createWorkflow(List<String> personNameList, Long docuId){
+//        for(String name : personNameList){
+//            User user = userRepo.findBySurname(name).get();
+//            Signature sign = new Signature(docuId, user);
+//            signRepo.save(sign);
+//        }
+//        return true;
+//    }
+//
+//    public boolean createDeptWorkflow(List<Dept> deptList, Long docuId){
+//        for(Dept dept : deptList){
+//            Signature sign = new Signature(docuId, dept);
+//            signRepo.save(sign);
+//        }
+//        return true;
+//    }
 
     public boolean hasSigned(String personName, Long docuId){
-        User user = userRepo.findByUsername(personName).get();
+        User user = userRepo.findBySurname(personName).get();
         Signature sign = signRepo.getSignatureByDocumentIdAndPersonsId(docuId, user.getId()).get();
         sign.updateSigned();
         signRepo.save(sign);
