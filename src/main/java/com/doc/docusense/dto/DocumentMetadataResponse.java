@@ -3,7 +3,7 @@ package com.doc.docusense.dto;
 import java.util.Objects;
 
 public class DocumentMetadataResponse {
-    private String filename;
+    private String documentname;
     private String mimeType;
     private String extension;
     private long size;
@@ -12,9 +12,9 @@ public class DocumentMetadataResponse {
 
     public DocumentMetadataResponse(){}
 
-    public DocumentMetadataResponse(String filename, String mimeType, String extension,
+    public DocumentMetadataResponse(String documentname, String mimeType, String extension,
                                     long size, String path, String status) {
-        this.filename = filename;
+        this.documentname = documentname;
         this.mimeType = mimeType;
         this.extension = extension;
         this.size = size;
@@ -22,8 +22,8 @@ public class DocumentMetadataResponse {
         this.status = status;
     }
 
-    public String getFilename() {
-        return filename;
+    public String getDocumentname() {
+        return documentname;
     }
 
     public String getMimeType() {
@@ -46,8 +46,8 @@ public class DocumentMetadataResponse {
         return status;
     }
 
-    public void setFilename(String filename) {
-        this.filename = filename;
+    public void setDocumentname(String documentname) {
+        this.documentname = documentname;
     }
 
     public void setMimeType(String mimeType) {
@@ -75,7 +75,7 @@ public class DocumentMetadataResponse {
         if (this == o) return true;
         if (!(o instanceof DocumentMetadataResponse that)) return false;
         return getSize() == that.getSize()
-                && getFilename().equals(that.getFilename())
+                && getDocumentname().equals(that.getDocumentname())
                 && getMimeType().equals(that.getMimeType())
                 && getExtension().equals(that.getExtension())
                 && getPath().equals(that.getPath())
@@ -84,6 +84,6 @@ public class DocumentMetadataResponse {
 
     @Override
     public int hashCode() {
-        return Objects.hash(getFilename(), getMimeType(), getExtension(), getSize(), getPath(), getStatus());
+        return Objects.hash(getDocumentname(), getMimeType(), getExtension(), getSize(), getPath(), getStatus());
     }
 }

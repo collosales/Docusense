@@ -14,14 +14,14 @@ class DocumentMetadataResponseTest {
     @Test
     void testJsonSerialization() throws Exception {
         DocumentMetadataResponse response = new DocumentMetadataResponse();
-        response.setFilename("test.pdf");
+        response.setDocumentname("test.pdf");
         response.setMimeType("application/pdf");
         response.setSize(12345L);
         response.setExtension("pdf");
         response.setStatus("success");
 
         String json = objectMapper.writeValueAsString(response);
-        assertTrue(json.contains("\"filename\":\"test.pdf\""));
+        assertTrue(json.contains("\"documentname\":\"test.pdf\""));
         assertTrue(json.contains("\"mimeType\":\"application/pdf\""));
     }
 
@@ -29,7 +29,7 @@ class DocumentMetadataResponseTest {
     void testJsonDeserialization() throws Exception {
         String json = """
                 {
-                    "filename": "sample.txt",
+                    "documentname": "sample.txt",
                     "mimeType": "text/plain",
                     "size": 2048,
                     "extension": "txt",
@@ -39,7 +39,7 @@ class DocumentMetadataResponseTest {
 
         DocumentMetadataResponse response = objectMapper.readValue(json, DocumentMetadataResponse.class);
 
-        assertEquals("sample.txt", response.getFilename());
+        assertEquals("sample.txt", response.getDocumentname());
         assertEquals("text/plain", response.getMimeType());
         assertEquals(2048, response.getSize());
         assertEquals("txt", response.getExtension());

@@ -43,7 +43,7 @@ public class DocumentService {
         }
 
         try {
-            response.setFilename(path.getFileName().toString());
+            response.setDocumentname(path.getFileName().toString());
             response.setSize(Files.size(path));
             response.setPath(filePath);
 

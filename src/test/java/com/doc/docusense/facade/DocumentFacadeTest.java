@@ -28,14 +28,14 @@ class DocumentFacadeTest {
     void testFacadeDetectsFileType() {
         String path = "uploads/sample.txt";
         DocumentMetadataResponse response = new DocumentMetadataResponse();
-        response.setFilename("sample.txt");
+        response.setDocumentname("sample.txt");
         response.setStatus("success");
 
         when(fileTypeService.detect(path)).thenReturn(response);
 
         DocumentMetadataResponse result = facade.detectFile(path);
 
-        assertEquals("sample.txt", result.getFilename());
+        assertEquals("sample.txt", result.getDocumentname());
         assertEquals("success", result.getStatus());
     }
 }

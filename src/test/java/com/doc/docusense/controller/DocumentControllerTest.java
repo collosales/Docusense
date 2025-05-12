@@ -42,16 +42,16 @@ class DocumentControllerTest {
     @Test
     void testDetectEndpointReturnsMetadata() throws Exception {
         DocumentMetadataResponse response = new DocumentMetadataResponse();
-        response.setFilename("test.txt");
+        response.setDocumentname("test.txt");
         response.setMimeType("text/plain");
         response.setStatus("success");
 
         when(facade.detectFile("uploads/test.txt")).thenReturn(response);
 
         mockMvc.perform(get("/api/documents/detect")
-                        .param("filename", "test.txt"))
+                        .param("documentname", "test.txt"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.filename").value("test.txt"))
+                .andExpect(jsonPath("$.documentname").value("test.txt"))
                 .andExpect(jsonPath("$.mimeType").value("text/plain"));
     }
 }

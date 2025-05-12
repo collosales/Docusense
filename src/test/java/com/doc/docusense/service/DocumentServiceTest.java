@@ -49,7 +49,7 @@ class DocumentServiceTest {
 
         DocumentMetadataResponse result = fileTypeService.detect(tempFile.toString());
 
-        assertEquals(tempFile.getFileName().toString(), result.getFilename());
+        assertEquals(tempFile.getFileName().toString(), result.getDocumentname());
         assertEquals("text/plain", result.getMimeType());
         assertEquals("success", result.getStatus());
 
