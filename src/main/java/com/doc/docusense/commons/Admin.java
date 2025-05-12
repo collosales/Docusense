@@ -1,13 +1,13 @@
-package commons;
+package com.doc.docusense.commons;
 
 import jakarta.persistence.Entity;
 
 @Entity
-public class User extends Person{
+public class Admin extends Person{
 
-    protected User() {}
+    protected Admin(){}
 
-    public User(String email, String firstName, String surname, String phoneNumber, String officeLocation, Dept dept, String companyRole, String hashPassword) {
+    public Admin(String email, String firstName, String surname, String phoneNumber, String officeLocation, Dept dept, String companyRole, String hashPassword) {
         this.email = email;
         this.firstName = firstName;
         this.surname = surname;

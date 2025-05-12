@@ -1,4 +1,4 @@
-package commons;
+package com.doc.docusense.commons;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
