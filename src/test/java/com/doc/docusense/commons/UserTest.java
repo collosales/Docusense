@@ -1,5 +1,8 @@
-package commons;
+package com.doc.docusense.commons;
 
+import com.doc.docusense.commons.Dept;
+import com.doc.docusense.commons.Person;
+import com.doc.docusense.commons.User;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
