@@ -1,15 +1,21 @@
 package commons;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
 @Entity
+@Table(name = "DOCUMENT")
+@Getter
+@Setter
+@Data
+
+@DiscriminatorValue("DOCUMENT")
 public class DocumentMetadata {
 
     @Id
@@ -19,10 +25,15 @@ public class DocumentMetadata {
     private LocalDateTime createdAt;
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+    @Column(name = "filename")
     private String filename;
+    @Column(name = "mimeType")
     private String mimeType;
+    @Column(name = "extention")
     private String extension;
+    @Column(name = "size")
     private long size;
+    @Column(name = "path")
     private String path;
 
     public DocumentMetadata(){}

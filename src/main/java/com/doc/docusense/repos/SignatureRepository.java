@@ -1,6 +1,6 @@
 package com.doc.docusense.repos;
 
-import com.doc.docusense.Signature;
+import commons.Signature;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

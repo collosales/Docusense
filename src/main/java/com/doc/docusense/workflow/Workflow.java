@@ -1,8 +1,8 @@
 package com.doc.docusense.workflow;
 
-import com.doc.docusense.Dept;
-import com.doc.docusense.Signature;
-import com.doc.docusense.User;
+import commons.Dept;
+import commons.Signature;
+import commons.User;
 import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.repos.UserRepository;
