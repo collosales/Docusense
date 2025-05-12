@@ -1,0 +1,59 @@
+package com.doc.docusense.service;
+
+import com.doc.docusense.dto.DocumentMetadataResponse;
+import com.doc.docusense.service.DocumentService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+@ExtendWith(MockitoExtension.class)
+class DocumentServiceTest {
+
+    @InjectMocks
+    private DocumentService fileTypeService;
+
+//    @Mock
+//    private FileDetector fileTypeDetector;
+
+//    @Test
+//    void testDetectMetadataSuccess() throws IOException {
+//        String path = "test-files/test.txt";
+//        FileMetadataResponse mockResponse = new FileMetadataResponse();
+//        mockResponse.setMimeType("text/plain");
+//        mockResponse.setFilename("test.txt");
+////        mockResponse.setSize(1024);
+//        mockResponse.setExtension("txt");
+//        mockResponse.setStatus("success");
+//
+//        // Simulate the utility behavior
+//        when(fileTypeDetector.probeMimeType(path)).thenReturn("text/plain");
+//
+//        FileMetadataResponse result = fileTypeService.detect(path);
+//
+//        assertEquals("test.txt", result.getFilename());
+//        assertEquals("text/plain", result.getMimeType());
+//        assertEquals("success", result.getStatus());
+//    }
+
+    @Test
+    void testDetectMetadataSuccess() throws IOException {
+        Path tempFile = Files.createTempFile("test", ".txt");
+        Files.writeString(tempFile, "Sample content");
+
+        DocumentMetadataResponse result = fileTypeService.detect(tempFile.toString());
+
+        assertEquals(tempFile.getFileName().toString(), result.getDocumentname());
+        assertEquals("text/plain", result.getMimeType());
+        assertEquals("success", result.getStatus());
+
+        Files.deleteIfExists(tempFile);
+    }
+
+}
