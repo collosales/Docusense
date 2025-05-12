@@ -1,6 +1,6 @@
 package com.doc.docusense.repos;
 
-import commons.DocumentMetadata;
+import com.doc.docusense.commons.DocumentMetadata;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
