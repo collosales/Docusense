@@ -1,4 +1,5 @@
 import commons.DocumentMetadata;
+import commons.Status;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -73,32 +74,32 @@ public class DocumentController {
         return ResponseEntity.ok(documents);
     }
 
-    // do we want to add something like this?
+
 //    @PutMapping("/{id}/workflow")
-//    public ResponseEntity<Void> defineWorkflow(@PathVariable long id, @RequestBody Workflow workflow) {
-//        boolean defined = service.defineWorkflow(id, workflow);
-//        return defined ? ResponseEntity.ok().build() : ResponseEntity.badRequest().build();
+//    public ResponseEntity<Void> defineWorkflow(@PathVariable long id) {
+//        boolean work = service.defineWorkflow(id, workflow);
+//        return work ? ResponseEntity.ok().build() : ResponseEntity.badRequest().build();
 //    }
 
     @PutMapping("/{id}/status")
-    public ResponseEntity<Void> updateStatus(@PathVariable long id, @RequestBody String status) {
+    public ResponseEntity<Void> updateStatus(@PathVariable long id) {
+        Status status = null; //method given by tudor for security reasons
         boolean updated = service.updateStatus(id, status);
         return updated ? ResponseEntity.ok().build() : ResponseEntity.badRequest().build();
     }
 
-    @GetMapping("/search")
+    @GetMapping(path = {"", "/"})
     public ResponseEntity<List<DocumentMetadata>> searchByKeyword(@RequestParam String keyword) {
         List<DocumentMetadata> results = service.searchByKeyword(keyword);
         return ResponseEntity.ok(results);
     }
 
-    @GetMapping("/user")
-    public ResponseEntity<List<DocumentMetadata>> getDocumentsByUser(@RequestParam String email) {
+    @GetMapping("/user/{email}")
+    public ResponseEntity<List<DocumentMetadata>> getDocumentsByUser(@PathVariable String email) {
         List<DocumentMetadata> documents = service.getDocumentsByUser(email);
         return ResponseEntity.ok(documents);
+        //might have to do some encoding with @ in email as it is a pathvariable
     }
-
-    //encoding of at symbol and all is not nice, so not pathvar right?
 
 }
 

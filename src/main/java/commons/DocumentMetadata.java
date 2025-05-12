@@ -4,8 +4,12 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 import java.time.LocalDateTime;
 
@@ -14,15 +18,29 @@ public class DocumentMetadata {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
+    @Getter
+    @Setter
     private long id;
+    @Getter
     @CreationTimestamp
     private LocalDateTime createdAt;
+    @Getter
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+    @Getter
+    @Setter
     private String filename;
+    @Getter
+    @Setter
     private String mimeType;
+    @Getter
+    @Setter
     private String extension;
+    @Getter
+    @Setter
     private long size;
+    @Getter
+    @Setter
     private String path;
 
     public DocumentMetadata(){}
@@ -35,79 +53,16 @@ public class DocumentMetadata {
         this.size = size;
         this.path = path;
     }
-    public long getId() {
-        return id;
+
+    @Override
+    public boolean equals(Object obj) {
+        return EqualsBuilder.reflectionEquals(this, obj);
     }
 
-    public void setId(long id) {
-        this.id = id;
+    @Override
+    public int hashCode() {
+        return HashCodeBuilder.reflectionHashCode(this);
     }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public String getFilename() {
-        return filename;
-    }
-
-    public String getMimeType() {
-        return mimeType;
-    }
-
-    public String getExtension() {
-        return extension;
-    }
-
-    public long getSize() {
-        return size;
-    }
-
-    public String getPath() {
-        return path;
-    }
-
-    public void setFilename(String filename) {
-        this.filename = filename;
-    }
-
-    public void setMimeType(String mimeType) {
-        this.mimeType = mimeType;
-    }
-
-    public void setExtension(String extension) {
-        this.extension = extension;
-    }
-
-    public void setSize(long size) {
-        this.size = size;
-    }
-
-    public void setPath(String path) {
-        this.path = path;
-    }
-
-//    @Override
-//    public boolean equals(Object o) {
-//        if (this == o) return true;
-//        if (!(o instanceof DocumentMetadata that)) return false;
-//        return getSize() == that.getSize()
-//                && getCreatedAt().equals(that.getCreatedAt())
-//                && getUpdatedAt().equals(that.getUpdatedAt())
-//                && getId() == that.getId()
-//                && getFilename().equals(that.getFilename())
-//                && getMimeType().equals(that.getMimeType())
-//                && getExtension().equals(that.getExtension())
-//                && getPath().equals(that.getPath());
-//    }
-//
-//    @Override
-//    public int hashCode() {
-//        return Objects.hash(getId(), getCreatedAt(), getUpdatedAt(), getFilename(), getMimeType(), getExtension(), getSize(), getPath());
-//    }
 
     @Override
     public String toString() {

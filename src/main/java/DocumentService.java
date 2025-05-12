@@ -1,4 +1,5 @@
 import commons.DocumentMetadata;
+import commons.Status;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,7 +19,7 @@ public class DocumentService {
 
     public DocumentMetadata post(DocumentMetadata documentMetaData) {
         DocumentMetadata document = repo.save(documentMetaData);
-        return this.repo.getById(documentMetaData.getId());
+        return this.repo.getById(document.getId());
     }
 
     public boolean isValidDocument(DocumentMetadata documentMetaData) {
@@ -50,7 +51,7 @@ public class DocumentService {
         return repo.findAll();
     }
 
-    public boolean updateStatus(long id, String status) {
+    public boolean updateStatus(long id, Status status) {
         DocumentMetadata documentMetadata = repo.getById(id);
         if (documentMetadata == null){
             return false;
