@@ -36,6 +36,9 @@ public class DocumentMetadata {
     @Column(name = "path")
     private String path;
 
+    @Column(name = "status")
+    private Status status;
+
     public DocumentMetadata(){}
 
     public DocumentMetadata(String filename, String mimeType, String extension,
@@ -45,7 +48,10 @@ public class DocumentMetadata {
         this.extension = extension;
         this.size = size;
         this.path = path;
+        this.status = Status.UPLOADED;
     }
+
+    /*
     public long getId() {
         return id;
     }
@@ -101,7 +107,7 @@ public class DocumentMetadata {
         this.path = path;
     }
 
-//    @Override
+*///    @Override
 //    public boolean equals(Object o) {
 //        if (this == o) return true;
 //        if (!(o instanceof DocumentMetadata that)) return false;

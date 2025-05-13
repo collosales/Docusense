@@ -28,7 +28,7 @@ public class Signature {
     private User persons;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "dept", nullable = false)
+    @Column(name = "dept")
     private Dept dept;
 
     @Column(name = "isSigned")
@@ -37,6 +37,18 @@ public class Signature {
     public Signature(DocumentMetadata document, User persons, Dept dept) {
         this.document = document;
         this.persons = persons;
+        this.dept = dept;
+        this.isSigned = false;
+    }
+
+    public Signature(DocumentMetadata document, User persons) {
+        this.document = document;
+        this.persons = persons;
+        this.isSigned = false;
+    }
+
+    public Signature(DocumentMetadata document, Dept dept) {
+        this.document = document;
         this.dept = dept;
         this.isSigned = false;
     }
