@@ -7,10 +7,6 @@ import lombok.Setter;
 
 @Entity
 @Data
-@Table(name = "USER")
-@Getter
-@Setter
-@DiscriminatorValue("USER")
 public class User{
 
     @Id
@@ -160,5 +156,9 @@ public class User{
                 ", department: " + dept +
                 ", company role: '" + companyRole + '\'' +
                 " and hashed password: '" + hashPassword + '\'';
+    }
+
+    public long getId() {
+        return id;
     }
 }

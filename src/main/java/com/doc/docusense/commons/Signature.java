@@ -3,14 +3,15 @@ package com.doc.docusense.commons;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Data
 @Table(name = "SIGNATURE")
+@Data
 @Getter
 @Setter
-@DiscriminatorValue("SIGNATURE")
+@NoArgsConstructor
 public class Signature {
 
     @Id
@@ -18,34 +19,26 @@ public class Signature {
     @Column(name = "id", nullable = false)
     private long id;
 
+    @OneToOne
+    @JoinColumn(name = "document_id", referencedColumnName = "id")
+    private DocumentMetadata document;
 
-    @OneToOne(targetEntity = DocumentMetadata.class)
-    private long documentId;
+    @OneToOne
+    @JoinColumn(name = "persons_id", referencedColumnName = "id")
+    private User persons;
 
-    @OneToOne(targetEntity = User.class)
-    private long personsId;
-
-
+    @Enumerated(EnumType.STRING)
     @Column(name = "dept", nullable = false)
     private Dept dept;
 
-
     @Column(name = "isSigned")
-    private boolean isSigned;
-    public Signature(long documentId, long personsId) {
-        this.documentId = documentId;
-        this.personsId = personsId;
-        this.isSigned = false;
-    }
+    private boolean isSigned = false;
 
-    public Signature(long documentId, Dept dept) {
-        this.documentId = documentId;
+    public Signature(DocumentMetadata document, User persons, Dept dept) {
+        this.document = document;
+        this.persons = persons;
         this.dept = dept;
         this.isSigned = false;
-    }
-
-    public Signature() {
-
     }
 
     public boolean updateSigned() {
