@@ -22,7 +22,7 @@ public class DocumentController {
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<String> uploadFile(@RequestParam("document") MultipartFile file) {
+    public ResponseEntity<String> uploadDocument(@RequestParam("document") MultipartFile file) {
         try {
             String savedPath = documentFacade.saveFile(file);
             return ResponseEntity.ok("Uploaded successfully: " + savedPath);

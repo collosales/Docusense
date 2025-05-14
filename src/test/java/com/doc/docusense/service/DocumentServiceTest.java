@@ -49,8 +49,8 @@ class DocumentServiceTest {
 
         DocumentMetadataResponse result = fileTypeService.detect(tempFile.toString());
 
-        assertEquals(tempFile.getFileName().toString(), result.getDocumentname());
-        assertEquals("text/plain", result.getMimeType());
+        assertEquals(tempFile.getFileName().toString(), result.getDocumentMetadata().getFilename());
+        assertEquals("text/plain", result.getDocumentMetadata().getMimeType());
         assertEquals("success", result.getStatus());
 
         Files.deleteIfExists(tempFile);

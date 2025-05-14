@@ -1,5 +1,6 @@
 package com.doc.docusense.service;
 
+import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.dto.DocumentMetadataResponse;
 import com.doc.docusense.util.DocumentDetector;
 import org.springframework.web.multipart.MultipartFile;
@@ -36,24 +37,25 @@ public class DocumentService {
     public DocumentMetadataResponse detect(String filePath) {
         Path path = Paths.get(filePath);
         DocumentMetadataResponse response = new DocumentMetadataResponse();
-
+        DocumentMetadata documentMetadata = new DocumentMetadata();
         if (!Files.exists(path)) {
             response.setStatus("error: file not found");
             return response;
         }
 
         try {
-            response.setDocumentname(path.getFileName().toString());
-            response.setSize(Files.size(path));
-            response.setPath(filePath);
+            documentMetadata.setFilename(path.getFileName().toString());
+            documentMetadata.setSize(Files.size(path));
+            documentMetadata.setPath(filePath);
 
             String mime = Files.probeContentType(path);
-            response.setMimeType(mime != null ? mime : "unknown");
+            documentMetadata.setMimeType(mime != null ? mime : "unknown");
 
             // Get extension
             String filename = path.getFileName().toString();
             int dotIndex = filename.lastIndexOf(".");
-            response.setExtension(dotIndex != -1 ? filename.substring(dotIndex + 1) : "none");
+            documentMetadata.setExtension(dotIndex != -1 ? filename.substring(dotIndex + 1) : "none");
+            response.setDocumentMetadata(documentMetadata);
 
             response.setStatus("success");
         } catch (IOException e) {

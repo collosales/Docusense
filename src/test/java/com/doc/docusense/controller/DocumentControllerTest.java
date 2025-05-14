@@ -1,5 +1,6 @@
 package com.doc.docusense.controller;
 
+import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.dto.DocumentMetadataResponse;
 import com.doc.docusense.facade.DocumentFacade;
 import org.junit.jupiter.api.Test;
@@ -42,16 +43,18 @@ class DocumentControllerTest {
     @Test
     void testDetectEndpointReturnsMetadata() throws Exception {
         DocumentMetadataResponse response = new DocumentMetadataResponse();
-       response.setDocumentname("test.txt");
-       response.setMimeType("text/plain");
+        DocumentMetadata documentMetadata = new DocumentMetadata();
+        documentMetadata.setFilename("test.txt");
+        documentMetadata.setMimeType("text/plain");
+        response.setDocumentMetadata(documentMetadata);
         response.setStatus("success");
 
        when(facade.detectFile("uploads/test.txt")).thenReturn(response);
 
        mockMvc.perform(get("/api/documents/detect")
-                       .param("documentname", "test.txt"))
+                       .param("filename", "test.txt"))
                .andExpect(status().isOk())
-               .andExpect(jsonPath("$.documentname").value("test.txt"))
+               .andExpect(jsonPath("$.documentMetadata.filename").value("test.txt"))
                .andExpect(jsonPath("$.mimeType").value("text/plain"));
     }
 }
