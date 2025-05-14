@@ -1,7 +1,7 @@
-package services;
+package com.doc.docusense.service;
 
-import commons.User;
-import repositories.UserRepository;
+import com.doc.docusense.commons.User;
+import com.doc.docusense.repos.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.List;

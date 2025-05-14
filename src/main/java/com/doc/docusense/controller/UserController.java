@@ -1,7 +1,7 @@
-package controllers;
+package com.doc.docusense.controller;
 
-import commons.User;
-import services.UserService;
+import com.doc.docusense.commons.User;
+import com.doc.docusense.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
