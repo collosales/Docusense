@@ -44,4 +44,15 @@ public class UserService {
                 .orElse(null);
     }
 
+    /**
+     * Validates a user is permitted to create a workflow
+     * @param id id of user
+     * @return if the user is authorised or not
+     * For now, only admins are allowed to create a workflow
+     * In the future, I will update it with another way for other authorised users
+     */
+    public boolean validate(long id){
+        return userRepository.getUserById(id).get().isAdmin();
+    }
+
 }

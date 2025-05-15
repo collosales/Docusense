@@ -1,5 +1,6 @@
 package com.doc.docusense.controller;
 
+import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.Status;
 import com.doc.docusense.commons.User;
@@ -57,24 +58,31 @@ public class DocumentController {
         return new ResponseEntity<>(metadata, status);
     }
 
+    /**
+     * Returns the current status of a document in workflow
+     * @param docuId id of document
+     * @return status of document workflow
+     */
     @GetMapping("workflow/{docuId}")
     public ResponseEntity<?> getStatus(@PathVariable long docuId){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
-        return ResponseEntity.ok().body(optional.get().getStatus());
+        Status status = workflow.checkAndUpdateStatus(optional.get());
+        return ResponseEntity.ok().body(status);
 
     }
 
     /**
-     *
-     * @param docuId
-     * @param userId
-     * @param idList
-     * @return
+     * Creates a workflow using the id of the request user and a department list
+     * @param docuId id of document to create workflow for
+     * @param userId id of user creating request
+     * @param idList String of ids of users that will need to sign the document
+     * @return error code if request is not successful or 200 if request was successful
+     * Separate the ids with ";" when creating the request body
      */
     @PutMapping("workflow/{docuId}/createByIds")
-    public ResponseEntity<?> createWorkflow(@PathVariable long docuId, @RequestBody long userId, @RequestBody String idList){
+    public ResponseEntity<?> createWorkflow(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("idList") String idList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
@@ -82,9 +90,8 @@ public class DocumentController {
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
         if(idList == null || idList.equals(""))
-            return ResponseEntity.status(406).body("Targets not found");
-        User admin = optionalUser.get();
-        if(!admin.isAdmin())
+            return ResponseEntity.status(406).body("Targets list is empty");
+        if(!userService.validate(userId))
             return ResponseEntity.status(401).body("Not an admin");
 
         List<Long> ids = RequestBodyParser.convertIds(idList);
@@ -95,6 +102,67 @@ public class DocumentController {
         }
         return ResponseEntity.ok().build();
     }
+
+    /**
+     * Creates a workflow using the id of the request user and a department list
+     * @param docuId id of document to create workflow for
+     * @param userId id of user creating request
+     * @param emailList String of emails of users that will need to sign the document
+     * @return error code if request is not successful or 200 if request was successful
+     * Separate the emails with ";" when creating the request body
+     */
+    @PutMapping("workflow/{docuId}/createByIds")
+    public ResponseEntity<?> createWorkflowByEmails(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("emailList") String emailList){
+        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+        if(optional.isEmpty())
+            return ResponseEntity.status(404).body("File not found");
+        Optional<User> optionalUser = userService.getUserById(userId);
+        if(optionalUser.isEmpty())
+            return ResponseEntity.status(406).body("User not found");
+        if(emailList == null || emailList.equals(""))
+            return ResponseEntity.status(406).body("Targets list is empty");
+        if(!userService.validate(userId))
+            return ResponseEntity.status(401).body("Not an admin");
+
+        List<String> emails = RequestBodyParser.convert(emailList);
+        try{
+            workflow.createEmailWorkflow(emails, optional.get());
+        } catch (NoSuchElementException e){
+            return ResponseEntity.status(406).body("User not found");
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Creates a workflow using the id of the request user and a department list
+     * @param docuId id of document to create workflow for
+     * @param userId id of user creating request
+     * @param deptList String of departments that will need to sign the document
+     * @return error code if request is not successful or 200 if request was successful
+     * separate the department names with ";" when creating the request body
+     */
+    @PutMapping("workflow/{docuId}/createByDepts")
+    public ResponseEntity<?> createWorkflowByDept(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("deptList") String deptList){
+        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+        if(optional.isEmpty())
+            return ResponseEntity.status(404).body("File not found");
+        Optional<User> optionalUser = userService.getUserById(userId);
+        if(optionalUser.isEmpty())
+            return ResponseEntity.status(406).body("User not found");
+        if(deptList == null || deptList.equals(""))
+            return ResponseEntity.status(406).body("Targets not found");
+        if(!userService.validate(userId))
+            return ResponseEntity.status(401).body("Not an admin");
+
+        List<Dept> depts = RequestBodyParser.convertDepts(deptList);
+        try{
+            workflow.createDeptWorkflow(depts, optional.get());
+        } catch (NoSuchElementException e){
+            return ResponseEntity.status(406).body("User not found");
+        }
+        return ResponseEntity.ok().build();
+    }
+
 
 }
 
