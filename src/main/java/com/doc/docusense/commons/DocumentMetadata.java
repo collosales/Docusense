@@ -35,6 +35,9 @@ public class DocumentMetadata {
     private long size;
     @Column(name = "path")
     private String path;
+    @Column(name = "status")
+    private Status status;
+
 
     @Column(name = "status")
     private Status status;
@@ -49,9 +52,10 @@ public class DocumentMetadata {
         this.size = size;
         this.path = path;
         this.status = Status.UPLOADED;
+
     }
 
-    /*
+    /* commented these out since lombok generates them automatically
     public long getId() {
         return id;
     }
@@ -125,7 +129,7 @@ public class DocumentMetadata {
 //    public int hashCode() {
 //        return Objects.hash(getId(), getCreatedAt(), getUpdatedAt(), getFilename(), getMimeType(), getExtension(), getSize(), getPath());
 //    }
-
+*/
     @Override
     public String toString() {
         return "The Metadata of the file is given by the " +
