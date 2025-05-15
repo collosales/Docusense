@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuSense | Login</title>
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .container {
+            position: relative;
+            width: 380px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .container h1 {
+            color: #333;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .inputbox {
+            position: relative;
+            width: 100%;
+            margin-bottom: 25px;
+        }
+
+        .inputbox input {
+            width: 100%;
+            padding: 15px 10px;
+            outline: none;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        .inputbox label {
+            position: absolute;
+            top: 15px;
+            left: 10px;
+            font-size: 16px;
+            color: #6c757d;
+            pointer-events: none;
+            transition: 0.3s;
+        }
+
+        .inputbox input:focus ~ label,
+        .inputbox input:valid ~ label {
+            top: -10px;
+            left: 10px;
+            font-size: 14px;
+            color: #667eea;
+            background: white;
+            padding: 0 5px;
+        }
+
+        .inputbox input:focus {
+            border-color: #667eea;
+        }
+
+        .icon {
+            position: absolute;
+            top: 15px;
+            right: 10px;
+            color: #6c757d;
+        }
+
+        button {
+            width: 100%;
+            height: 45px;
+            border: none;
+            outline: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            color: #fff;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: linear-gradient(to right, #764ba2, #667eea);
+            transform: translateY(-2px);
+        }
+
+        .register {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 15px;
+        }
+
+        .register a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .register a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: rgba(231, 76, 60, 0.1);
+            display: none;
+            text-align: center;
+        }
+
+        .loader {
+            display: none;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <form id="loginForm">
+        <h1>Welcome Back</h1>
+
+        <div class="inputbox">
+            <input name="email" id="email" type="email" required>
+            <label for="email">Email</label>
+            <span class="icon">📧</span>
+        </div>
+
+        <div class="inputbox">
+            <input name="password" type="password" id="password" required>
+            <label for="password">Password</label>
+            <span class="icon">🔒</span>
+        </div>
+
+        <button type="submit" id="loginBtn">
+            <span id="btnText">Log in</span>
+            <div class="loader" id="loader"></div>
+        </button>
+
+        <div id="errorMsg" class="error-message">Invalid email or password.</div>
+    </form>
+
+    <div class="register">
+        <p>Don't have an account? <a href="/registeri">Register</a></p>
+    </div>
+</div>
+
+<script>
+    // Check authentication status when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        checkAuthStatus();
+    });
+
+    // Function to check if user is authenticated
+    async function checkAuthStatus() {
+        try {
+            const response = await fetch('/api/users/auth-status', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'include' // Important for cookies
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                if (data.authenticated) {
+                    // User is already logged in, redirect to index
+                    window.location.href = '/index';
+                }
+            }
+        } catch (error) {
+            console.error('Auth check error:', error);
+        }
+    }
+
+    // Login form submission handler
+    document.getElementById('loginForm').addEventListener('submit', async function (e) {
+        e.preventDefault(); // Prevent default form submission
+
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const errorMsg = document.getElementById('errorMsg');
+        const loginBtn = document.getElementById('loginBtn');
+        const btnText = document.getElementById('btnText');
+        const loader = document.getElementById('loader');
+
+        // Validate input fields
+        if (!email || !password) {
+            errorMsg.textContent = "Please fill all fields";
+            errorMsg.style.display = 'block';
+            return;
+        }
+
+        // Show loading state
+        btnText.style.display = 'none';
+        loader.style.display = 'block';
+        loginBtn.disabled = true;
+        errorMsg.style.display = 'none';
+
+        try {
+            // Create FormData object - this will be sent as form data
+            const formData = new FormData();
+            formData.append('email', email);
+            formData.append('password', password);
+
+            const response = await fetch('/api/users/login', {
+                method: 'POST',
+                body: formData,
+                credentials: 'include' // Important for cookies
+            });
+
+            // Reset button state
+            btnText.style.display = 'block';
+            loader.style.display = 'none';
+            loginBtn.disabled = false;
+
+            if (response.ok) {
+                // Login successful - redirect to index page
+                console.log("Login successful, redirecting to index page");
+                errorMsg.style.display = 'none';
+                window.location.href = '/index';
+            } else {
+                // Show appropriate error message based on response
+                const responseText = await response.text();
+                errorMsg.textContent = responseText || "Invalid email or password";
+                errorMsg.style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            errorMsg.textContent = "Connection error. Please try again.";
+            errorMsg.style.display = 'block';
+
+            // Reset button state
+            btnText.style.display = 'block';
+            loader.style.display = 'none';
+            loginBtn.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>

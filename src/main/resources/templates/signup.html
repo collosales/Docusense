@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Register</title>
+    <script defer src="/signup.js" type="text/javascript"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 400px;
+            margin: auto;
+            padding: 1rem;
+        }
+
+        input, select, button {
+            display: block;
+            width: 100%;
+            margin-bottom: 1rem;
+            padding: 0.5rem;
+        }
+
+        label {
+            margin-bottom: 0.2rem;
+            font-weight: bold;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+</head>
+<body>
+<h1>Sign Up</h1>
+<form id="registerForm">
+    <label for="firstName">First Name</label>
+    <input type="text" id="firstName" name="firstName" required/>
+
+    <label for="surname">Surname</label>
+    <input type="text" id="surname" name="surname" required/>
+
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" required/>
+
+    <label for="dept">Department</label>
+    <select id="dept" name="dept" required>
+        <option value="">Select department</option>
+        <option value="SALES">Sales</option>
+        <option value="MARKETING">Marketing</option>
+        <option value="HR">HR</option>
+        <option value="IT">IT</option>
+        <option value="FINANCIAL">Financial</option>
+        <option value="LEGAL">Legal</option>
+        <option value="LOGISTICS">Logistics</option>
+        <option value="TECHNICAL">Technical</option>
+    </select>
+
+    <label for="phoneNumber">Phone Number (optional)</label>
+    <input type="tel" id="phoneNumber" name="phoneNumber"/>
+
+    <label for="officeLocation">Office Location (optional)</label>
+    <input type="text" id="officeLocation" name="officeLocation"/>
+
+    <label for="companyRole">Company Role (optional)</label>
+    <input type="text" id="companyRole" name="companyRole"/>
+
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required/>
+
+    <label for="confirmPassword">Confirm Password</label>
+    <input type="password" id="confirmPassword" name="confirmPassword" required/>
+
+    <button type="submit">Register</button>
+
+    <a href="/logini" class="button"
+       style="display: block; text-align: center; width: 100%; padding: 0.5rem; margin-top: 1rem; background-color: #f0f0f0; text-decoration: none; color: black; border: 1px solid #ccc; border-radius: 3px;">Back
+        to Login</a>
+    <div id="message" class="error"></div>
+</form>
+
+<!-- Removed the unnecessary JavaScript for backToLoginBtn since we're using an anchor tag -->
+</body>
+</html>
