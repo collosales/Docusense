@@ -34,6 +34,10 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
+    public Optional<User> getUserById(long id) {
+        return userRepository.getUserById(id);
+    }
+
     public User authenticate(String email, String password) {
         return userRepository.findByEmail(email)
                 .filter(user -> user.getHashPassword().equals(password))        //check hashed password

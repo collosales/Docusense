@@ -41,6 +41,25 @@ public class Workflow {
     }
 
     /**
+     * Method creates a workflow based on a email list provided
+     * then saves the document and signatures in the db
+     * @param idList list of Ids of users who need to approve the document
+     * @param docu document to create workflow on
+     * @return true if success
+     * throws a NoSuchElementException if users are not found
+     */
+    public boolean createIdWorkflow(List<Long> idList, DocumentMetadata docu){
+        for(Long l : idList){
+            User user = userRepo.getUserById(l).get();
+            Signature sign = new Signature(docu, user);
+            signRepo.save(sign);
+        }
+        docu.setStatus(Status.IN_REVIEW);
+        docuRepo.save(docu);
+        return true;
+    }
+
+    /**
      * Method creates a workflow based on a department list provided
      * then saves the document and signatures in the db
      * @param deptList list of depts of users who need to approve the document

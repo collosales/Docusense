@@ -1,6 +1,8 @@
 package com.doc.docusense.service;
 
+import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.dto.DocumentMetadataResponse;
+import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.util.DocumentDetector;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,15 +12,18 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Optional;
 
 @Service
 public class DocumentService {
 
     private final DocumentDetector detector;
+    private final DocumentRepository docuRepo;
 
     @Autowired
-    public DocumentService(DocumentDetector detector) {
+    public DocumentService(DocumentDetector detector, DocumentRepository docuRepo) {
         this.detector = detector;
+        this.docuRepo = docuRepo;
     }
 
     public String save(MultipartFile file) throws IOException {
@@ -61,6 +66,10 @@ public class DocumentService {
         }
 
         return response;
+    }
+
+    public Optional<DocumentMetadata> getById(long docuID){
+        return docuRepo.getDocumentMetadataById(docuID);
     }
 
 }
