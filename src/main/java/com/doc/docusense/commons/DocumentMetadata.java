@@ -108,7 +108,7 @@ public class DocumentMetadata {
         this.path = path;
     }
 
-*///    @Override
+//    @Override
 //    public boolean equals(Object o) {
 //        if (this == o) return true;
 //        if (!(o instanceof DocumentMetadata that)) return false;
