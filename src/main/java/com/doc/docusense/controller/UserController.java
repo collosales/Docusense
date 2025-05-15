@@ -29,15 +29,12 @@ public class UserController {
 
     private final UserService userService;
 
-    private final UserRepository userRepository;
-
     private final JwtTokenUtil jwtUtil;
 
     @Autowired
-    public UserController(UserService userService, UserRepository userRepository,
+    public UserController(UserService userService,
                           PasswordEncoder passwordEncoder, JwtTokenUtil jwtUtil) {
         this.userService = userService;
-        this.userRepository = userRepository;
         this.jwtUtil = jwtUtil;
     }
 
@@ -58,7 +55,7 @@ public class UserController {
             }
 
             // Check for existing user
-            Optional<User> existingUser = userRepository.findByEmail(dto.getEmail());
+            Optional<User> existingUser = userService.findByEmail(dto.getEmail());
             if (existingUser.isPresent()) {
                 User user = existingUser.get();
                 if (user.isVerified()) {
@@ -72,7 +69,7 @@ public class UserController {
                 String token = JwtTokenUtil.generateToken(dto.getEmail());
                 user.setVerificationToken(token);
                 System.out.println(user.toString());
-                userRepository.save(user);
+                userService.save(user);
                 System.out.println(user.toString());
                 System.out.println("MMMMMMMMM");
                 logger.info("Updated verification token for existing user: {}", dto.getEmail());
@@ -85,7 +82,7 @@ public class UserController {
             logger.info("Successfully registered new user with ID: {}", newUser.getId());
 
             // Verify registration
-            Optional<User> savedUserCheck = userRepository.findByEmail(dto.getEmail());
+            Optional<User> savedUserCheck = userService.findByEmail(dto.getEmail());
             if (!savedUserCheck.isPresent()) {
                 logger.error("User not found after registration: {}", dto.getEmail());
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -133,7 +130,7 @@ public class UserController {
     @GetMapping("/verify")
     public ResponseEntity<String> verifyEmail(@RequestParam("token") String token) {
         String email = jwtUtil.extractEmail(token);
-        Optional<User> userOpt = userRepository.findByEmail(email);
+        Optional<User> userOpt = userService.findByEmail(email);
         if (userOpt.isEmpty() || userOpt.get().getVerificationToken() == null) {
             System.out.println("pipi");
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Token Expired!");
@@ -145,7 +142,7 @@ public class UserController {
         }
         user.setVerificationToken(null);
         user.setVerified(true);
-        userRepository.save(user);
+        userService.save(user);
         System.out.println("cacaca");
         return ResponseEntity.status(HttpStatus.CREATED).body("Email successfully verified!");
     }
