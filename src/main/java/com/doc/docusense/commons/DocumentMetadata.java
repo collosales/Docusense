@@ -39,9 +39,6 @@ public class DocumentMetadata {
     private Status status;
 
 
-    @Column(name = "status")
-    private Status status;
-
     public DocumentMetadata(){}
 
     public DocumentMetadata(String filename, String mimeType, String extension,
