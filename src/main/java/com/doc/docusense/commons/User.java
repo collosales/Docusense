@@ -1,38 +1,61 @@
 package com.doc.docusense.commons;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
 
 @Entity
 @Data
-public class User{
+@Table(name = "USERS")
+public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "id", nullable = false)
-    private int id;
-    @Column(name = "email", nullable = false, unique = true)
-    protected String email;
-    @Column(name = "firstName")
-    protected String firstName;
-    @Column(name = "surname")
-    protected String surname;
-    @Column(name = "phoneNumber", unique = true)
-    protected String phoneNumber;
-    @Column(name = "officeLocation")
-    protected String officeLocation;
-    @Column(name = "dept", nullable = false)
-    protected Dept dept;
-    @Column(name = "companyRole")
-    protected String companyRole;
-    @Column(name = "hashPassword", nullable = false)
-    protected String hashPassword;
-    @Column(name = "admin")
-    protected boolean admin;
+    private Long id;
 
-    public User(String email, String firstName, String surname, String phoneNumber, String officeLocation, Dept dept, String companyRole, String hashPassword) {
+    @Column(name = "email", nullable = false, unique = true)
+    private String email;
+
+    @Column(name = "firstName")
+    private String firstName;
+
+    @Column(name = "surname")
+    private String surname;
+
+    @Column(name = "phoneNumber", unique = true)
+    private String phoneNumber;
+
+    @Column(name = "officeLocation")
+    private String officeLocation;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "dept", nullable = false)
+    private Dept dept;
+
+    @Column(name = "companyRole")
+    private String companyRole;
+
+    @Column(name = "hashPassword", nullable = false)
+    private String hashPassword;
+
+    @Column(name = "admin")
+    private boolean admin;
+
+    @Column(name = "isVerified")
+    private boolean isVerified;
+
+    @Column(name = "verificationToken")
+    private String verificationToken;
+
+    public User(String email, String firstName, String surname, String phoneNumber, String officeLocation, Dept dept,
+                String companyRole, String hashPassword) {
         this.email = email;
         this.firstName = firstName;
         this.surname = surname;
@@ -46,6 +69,14 @@ public class User{
 
     public User() {
 
+    }
+
+    public void setVerificationToken(String verificationToken) {
+        this.verificationToken = verificationToken;
+    }
+
+    public boolean isVerified() {
+        return isVerified;
     }
 
     public String getEmail() {
@@ -112,11 +143,11 @@ public class User{
         this.dept = dept;
     }
 
-    public boolean isUser(){
+    public boolean isUser() {
         return (this instanceof User);
     }
 
-    public boolean isAdmin(){
+    public boolean isAdmin() {
         return admin;
     }
 
@@ -142,20 +173,20 @@ public class User{
     @Override
     public String toString() {
         String person = "Person";
-        if (isUser()){
+        if (isUser()) {
             person = "User";
-        } else if (isAdmin()){
+        } else if (isAdmin()) {
             person = "Admin";
         }
         return person + " is given by " +
-                "email: '" + email + '\'' +
-                ", firstName: '" + firstName + '\'' +
-                ", surname: '" + surname + '\'' +
-                ", phoneNumber: '" + phoneNumber + '\'' +
-                ", office location: '" + officeLocation + '\'' +
-                ", department: " + dept +
-                ", company role: '" + companyRole + '\'' +
-                " and hashed password: '" + hashPassword + '\'';
+            "email: '" + email + '\'' +
+            ", firstName: '" + firstName + '\'' +
+            ", surname: '" + surname + '\'' +
+            ", phoneNumber: '" + phoneNumber + '\'' +
+            ", office location: '" + officeLocation + '\'' +
+            ", department: " + dept +
+            ", company role: '" + companyRole + '\'' +
+            " and hashed password: '" + hashPassword + '\'';
     }
 
     public long getId() {

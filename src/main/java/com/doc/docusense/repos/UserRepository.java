@@ -10,9 +10,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findBySurname(String surname);
 
     // primary key = String (email)
-    Optional<User> findByEmail(String email);   //find user by email
+    Optional<User> findByEmail(String email);
 
-    boolean existsByEmail(String email);        //checks if user already exists
+    boolean existsByEmail(String email);
 
     Optional<User> getUserById(long id);
 }

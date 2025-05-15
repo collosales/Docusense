@@ -111,7 +111,7 @@ public class DocumentController {
      * @return error code if request is not successful or 200 if request was successful
      * Separate the emails with ";" when creating the request body
      */
-    @PutMapping("workflow/{docuId}/createByIds")
+    @PutMapping("workflow/{docuId}/createByEmail")
     public ResponseEntity<?> createWorkflowByEmails(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("emailList") String emailList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if(optional.isEmpty())

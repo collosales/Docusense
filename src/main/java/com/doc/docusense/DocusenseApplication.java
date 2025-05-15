@@ -10,12 +10,10 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 @EntityScan(basePackages = "com.doc.docusense.commons")
 @EnableJpaRepositories("com.doc.docusense.repos")
-@SpringBootApplication (exclude = {SecurityAutoConfiguration.class, UserDetailsServiceAutoConfiguration.class})
+@SpringBootApplication(exclude = {SecurityAutoConfiguration.class, UserDetailsServiceAutoConfiguration.class})
 
 public class DocusenseApplication {
-
-	public static void main(String[] args) {
-		SpringApplication.run(DocusenseApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(DocusenseApplication.class, args);
+    }
 }
