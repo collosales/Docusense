@@ -96,4 +96,12 @@ public class UserService implements UserDetailsService {
         System.out.println("nu e user");
         return null;
     }
+
+    public Optional<User> getUserById(long id) {
+        return userRepository.getUserById(id);
+    }
+
+    public boolean validate(long id){
+        return userRepository.getUserById(id).get().isAdmin();
+    }
 }

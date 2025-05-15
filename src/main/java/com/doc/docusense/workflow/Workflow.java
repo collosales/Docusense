@@ -29,9 +29,28 @@ public class Workflow {
      * @return true if success
      * throws a NoSuchElementException if users are not found
      */
-    public boolean createWorkflow(List<String> emailList, DocumentMetadata docu){
+    public boolean createEmailWorkflow(List<String> emailList, DocumentMetadata docu){
         for(String name : emailList){
             User user = userRepo.findByEmail(name).get();
+            Signature sign = new Signature(docu, user);
+            signRepo.save(sign);
+        }
+        docu.setStatus(Status.IN_REVIEW);
+        docuRepo.save(docu);
+        return true;
+    }
+
+    /**
+     * Method creates a workflow based on a email list provided
+     * then saves the document and signatures in the db
+     * @param idList list of Ids of users who need to approve the document
+     * @param docu document to create workflow on
+     * @return true if success
+     * throws a NoSuchElementException if users are not found
+     */
+    public boolean createIdWorkflow(List<Long> idList, DocumentMetadata docu){
+        for(Long l : idList){
+            User user = userRepo.getUserById(l).get();
             Signature sign = new Signature(docu, user);
             signRepo.save(sign);
         }
@@ -71,6 +90,30 @@ public class Workflow {
         //User user = userRepo.findByEmail(email).get();
         //Signature sign = signRepo.getSignatureByDocument_IdAndPersons_Id(docu.getId(), user.getId()).get();
         Signature sign = signRepo.getSignatureByDocument_IdAndPersonsEmail(docu.getId(), email).get();
+        sign.updateSigned();
+        signRepo.save(sign);
+        return true;
+    }
+
+    /**
+     * Method creates a workflow based on a department list provided
+     * then saves the document and signatures in the db
+     * @param email email of user who approves the document
+     * @param docuId id of document to be signed
+     * @return true if success
+     * throws a NoSuchElementException if signature is not found
+     */
+    public boolean hasSignedDocuId(String email, Long docuId){
+        //User user = userRepo.findByEmail(email).get();
+        //Signature sign = signRepo.getSignatureByDocument_IdAndPersons_Id(docu.getId(), user.getId()).get();
+        Signature sign = signRepo.getSignatureByDocument_IdAndPersonsEmail(docuId, email).get();
+        sign.updateSigned();
+        signRepo.save(sign);
+        return true;
+    }
+
+    public boolean hasSignedDept(Dept dept, Long docuId){
+        Signature sign = signRepo.getSignatureByDeptAndDocument_Id(dept, docuId).get();
         sign.updateSigned();
         signRepo.save(sign);
         return true;
