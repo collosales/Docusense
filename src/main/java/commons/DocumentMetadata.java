@@ -1,9 +1,7 @@
 package commons;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
@@ -14,36 +12,42 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(name = "DOCUMENT")
+@DiscriminatorValue("DOCUMENT")
+@Getter
+@Setter
+@Data
 public class DocumentMetadata {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
-    @Getter
-    @Setter
     private long id;
-    @Getter
+
     @CreationTimestamp
     private LocalDateTime createdAt;
-    @Getter
+
     @UpdateTimestamp
     private LocalDateTime updatedAt;
-    @Getter
-    @Setter
+
+    @Column(name = "filename")
     private String filename;
-    @Getter
-    @Setter
+
+    @Column(name = "mimeType")
     private String mimeType;
-    @Getter
-    @Setter
+
+    @Column(name = "extention") // Consider fixing typo to "extension" if possible in DB too
     private String extension;
-    @Getter
-    @Setter
+
+    @Column(name = "size")
     private long size;
-    @Getter
-    @Setter
+
+    @Column(name = "path")
     private String path;
 
-    public DocumentMetadata(){}
+    @Column(name = "status")
+    private Status status;
+
+    public DocumentMetadata() {}
 
     public DocumentMetadata(String filename, String mimeType, String extension,
                             long size, String path) {
@@ -52,6 +56,7 @@ public class DocumentMetadata {
         this.extension = extension;
         this.size = size;
         this.path = path;
+        this.status = Status.UPLOADED;
     }
 
     @Override
@@ -72,7 +77,6 @@ public class DocumentMetadata {
                 ", mimeType: '" + mimeType + '\'' +
                 ", extension: '" + extension + '\'' +
                 ", size: " + size +
-                "and path: '" + path + '\'';
+                " and path: '" + path + '\'';
     }
 }
-
