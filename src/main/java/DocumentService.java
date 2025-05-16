@@ -1,5 +1,5 @@
-import commons.DocumentMetadata;
-import commons.Status;
+import com.doc.docusense.commons.DocumentMetadata;
+import com.doc.docusense.commons.Status;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

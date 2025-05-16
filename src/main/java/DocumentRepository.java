@@ -1,4 +1,4 @@
-import commons.DocumentMetadata;
+import com.doc.docusense.commons.DocumentMetadata;
 
 import java.util.List;
 

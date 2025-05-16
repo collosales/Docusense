@@ -1,5 +1,5 @@
-import commons.DocumentMetadata;
-import commons.Status;
+import com.doc.docusense.commons.DocumentMetadata;
+import com.doc.docusense.commons.Status;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

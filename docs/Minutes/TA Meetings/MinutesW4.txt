@@ -1,0 +1,44 @@
+Date : 12.05.2025
+Time : 15:00
+Location : DW PC1
+
+Beginning:
+- discussing and approving last week's minutes, agenda
+- discussing today's agenda - nothing to add
+- discussing assignments 5 (introduction-group) - will be finished after the meeting 
+
+Modified requirements:
+- moved from "should haves" to "must haves"
+- moved a bunch of them to "non-functional"
+- after talking with the client, we clarified some of them, so we also added those clarifications to the document
+- the TA will take a look and get back to us
+
+What we worked on:
+- Tudor: workflow, signature, commons changes
+- Matei: admin API endpoints, Spring security configuration
+- Harsh: document controller + tests to be added
+- Marco: file type detection, document service
+- Maria: user controller/repo/service + tests to be added
+
+Deadlines:
+- 20 May: Report (first chapters)
+- 14 May: Improved Introduction
+- settle ENDTERM availability (also ask client and coach)
+--- END OF THE WEEK
+--- Harsh: Tuesday any time (W10), Thursday/Friday after 12 (W10), Friday (W9)
+
+Keep in mind:
+- remind coach about the Midterm room reservation (email)
+- remind client about the Midterm (add details: time, place, room)
+- MORE COMMENTS when coding, more Gitlab interaction (comments on merge requests)
+
+Midterm prep:
+- add a README
+- add an API endpoints description
+- add comments on code
+- presentation should include: Research, Design, Product (Process not really neccessary)
+- presentation should take 20 mins + 10 mins for Q&A
+
+
+Next TA meeting: 20 May, 14:30, probably DW PC1
+
