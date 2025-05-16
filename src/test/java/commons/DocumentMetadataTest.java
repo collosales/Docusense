@@ -13,7 +13,7 @@ class DocumentMetadataTest {
                 "pdf",
                 102400,
                 "/uploads/documents/DocuIntelligence.pdf");
-        assertEquals("The Metadata of the file is given by the id: 0', filename: 'DocuIntelligence.pdf', mimeType: 'application/pdf', extension: 'pdf', size: 102400and path: '/uploads/documents/DocuIntelligence.pdf'", documentMetadata.toString());
+        assertEquals("The Metadata of the file is given by the id: 0', filename: 'DocuIntelligence.pdf', mimeType: 'application/pdf', extension: 'pdf', size: 102400 and path: '/uploads/documents/DocuIntelligence.pdf'", documentMetadata.toString());
     }
 
     @Test
