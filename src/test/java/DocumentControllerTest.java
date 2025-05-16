@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,6 +50,14 @@ class DocumentControllerTest {
     }
 
     @Test
+    void nullGetById() {
+        when(mockService.post(Mockito.any())).thenReturn(documentMetadata);
+        control.add(documentMetadata);
+        when(mockService.getById(documentMetadata.getId())).thenReturn(null);
+        assertEquals(ResponseEntity.badRequest().build(),control.getById(documentMetadata.getId()));
+    }
+
+    @Test
     void addDocument() {
         when(mockService.isValidDocument(documentMetadata)).thenReturn(true);
         when(mockService.post(Mockito.any())).thenReturn(documentMetadata);
@@ -62,19 +71,63 @@ class DocumentControllerTest {
         when(mockService.getById(documentMetadata.getId())).thenReturn(documentMetadata);
         when(mockService.update(documentMetadata.getId(), documentMetadata)).thenReturn(true);
         control.add(documentMetadata);
+        documentMetadata.setSize(204800);
         control.update(documentMetadata.getId(), documentMetadata);
         Mockito.verify(mockService).update(documentMetadata.getId(), documentMetadata);
     }
 
     @Test
+    void notUpdate() {
+        when(mockService.isValidDocument(documentMetadata)).thenReturn(true);
+        when(mockService.getById(documentMetadata.getId())).thenReturn(documentMetadata);
+        when(mockService.update(documentMetadata.getId(), documentMetadata)).thenReturn(false);
+        control.add(documentMetadata);
+        documentMetadata.setSize(204800);
+        control.update(documentMetadata.getId(), documentMetadata);
+        Mockito.verify(mockService).update(documentMetadata.getId(), documentMetadata);
+        assertEquals(ResponseEntity.notFound().build(), control.update(documentMetadata.getId(), documentMetadata));
+    }
+
+    @Test
+    void nullUpdate() {
+        when(mockService.isValidDocument(documentMetadata)).thenReturn(false);
+        when(mockService.getById(documentMetadata.getId())).thenReturn(documentMetadata);
+        control.add(documentMetadata);
+        documentMetadata.setSize(204800);
+        control.update(documentMetadata.getId(), documentMetadata);
+        Mockito.verify(mockService, never()).update(documentMetadata.getId(), documentMetadata);
+        assertEquals(ResponseEntity.badRequest().build(), control.update(documentMetadata.getId(), documentMetadata));
+    }
+
+    @Test
     void delete() {
         when(mockService.getById(documentMetadata.getId())).thenReturn(documentMetadata);
+        when(mockService.isValidDocument(documentMetadata)).thenReturn(true);
         when(mockService.delete(documentMetadata.getId())).thenReturn(true);
         control.add(documentMetadata);
         control.delete(documentMetadata.getId());
         Mockito.verify(mockService).delete(documentMetadata.getId());
     }
-
+    @Test
+    void nullDelete() {
+        when(mockService.getById(documentMetadata.getId())).thenReturn(null);
+        when(mockService.isValidDocument(documentMetadata)).thenReturn(true);
+        control.add(documentMetadata);
+        control.delete(documentMetadata.getId());
+        Mockito.verify(mockService).getById(documentMetadata.getId());
+        Mockito.verify(mockService, never()).delete(documentMetadata.getId());
+        assertEquals(ResponseEntity.notFound().build(), control.delete(documentMetadata.getId()));
+    }
+    @Test
+    void notDelete() {
+        when(mockService.getById(documentMetadata.getId())).thenReturn(documentMetadata);
+        when(mockService.isValidDocument(documentMetadata)).thenReturn(false);
+        control.add(documentMetadata);
+        control.delete(documentMetadata.getId());
+        Mockito.verify(mockService).getById(documentMetadata.getId());
+        Mockito.verify(mockService).delete(documentMetadata.getId());
+        assertEquals(ResponseEntity.badRequest().build(), control.delete(documentMetadata.getId()));
+    }
     @Test
     void getAll() {
         List<DocumentMetadata> testList = new ArrayList<>();

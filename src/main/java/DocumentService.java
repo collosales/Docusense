@@ -43,8 +43,7 @@ public class DocumentService {
         if (!repo.existsById(id)){
             return false;
         }
-        repo.deleteById(id);
-        return true;
+        return repo.deleteById(id);
     }
 
     public List<DocumentMetadata> getAll() {
