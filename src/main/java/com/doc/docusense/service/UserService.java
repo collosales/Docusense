@@ -97,6 +97,17 @@ public class UserService implements UserDetailsService {
         return null;
     }
 
+    public List<User> getUsersByDept(Dept dept) { return userRepository.findByDept(dept); }
+
+    public List<User> getUsersByOffice(String location) {
+        return userRepository.findByOfficeLocation(location);
+    }
+
+    public List<User> getUsersByCompanyRole(String role) {
+        return userRepository.findByCompanyRole(role);
+    }
+
+
     public Optional<User> getUserById(long id) {
         return userRepository.getUserById(id);
     }

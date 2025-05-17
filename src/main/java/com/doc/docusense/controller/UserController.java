@@ -1,5 +1,6 @@
 package com.doc.docusense.controller;
 
+import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.UserRepository;
@@ -129,6 +130,22 @@ public class UserController {
             .map(user -> new ResponseEntity<>(user, HttpStatus.OK))
             .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
+
+    @GetMapping("/department")
+    public ResponseEntity<List<User>> getUsersByDepartment(@RequestParam Dept dept) {
+        return new ResponseEntity<>(userService.getUsersByDept(dept), HttpStatus.OK);
+    }
+
+    @GetMapping("/office")
+    public ResponseEntity<List<User>> getUsersByOffice(@RequestParam String location) {
+        return new ResponseEntity<>(userService.getUsersByOffice(location), HttpStatus.OK);
+    }
+
+    @GetMapping("/role")
+    public ResponseEntity<List<User>> getUsersByCompanyRole(@RequestParam String role) {
+        return new ResponseEntity<>(userService.getUsersByCompanyRole(role), HttpStatus.OK);
+    }
+
 
     @GetMapping("/verify")
     public ResponseEntity<String> verifyEmail(@RequestParam("token") String token) {
