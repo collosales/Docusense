@@ -15,13 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/users")
@@ -145,6 +139,66 @@ public class UserController {
     public ResponseEntity<List<User>> getUsersByCompanyRole(@RequestParam String role) {
         return new ResponseEntity<>(userService.getUsersByCompanyRole(role), HttpStatus.OK);
     }
+
+    @PutMapping("/{email}")
+    public ResponseEntity<User> updateUser(@PathVariable String email, @RequestBody User updatedUser) {
+        Optional<User> userOpt = userService.getUserByEmail(email);
+        if (userOpt.isEmpty()) return ResponseEntity.notFound().build();
+
+        User existing = userOpt.get();
+        existing.setFirstName(updatedUser.getFirstName());
+        existing.setSurname(updatedUser.getSurname());
+        existing.setPhoneNumber(updatedUser.getPhoneNumber());
+        existing.setOfficeLocation(updatedUser.getOfficeLocation());
+        existing.setDept(updatedUser.getDept());
+        existing.setCompanyRole(updatedUser.getCompanyRole());
+        userRepository.save(existing);
+
+        return ResponseEntity.ok(existing);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteUser(@RequestParam String requesterEmail, @PathVariable Long id) {
+        // call should look like this: /api/users/3?requesterEmail=admin@gmail.com
+        Optional<User> requesterOpt = userRepository.findByEmail(requesterEmail);
+
+        // if no email provided for admin check OR if not admin
+        if (requesterOpt.isEmpty() || !requesterOpt.get().isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only admins can delete users!");
+        }
+
+        // if user to be deleted does NOT exist
+        if (!userRepository.existsById(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+
+        userRepository.deleteById(id);
+        return ResponseEntity.ok("User deleted successfully.");
+    }
+
+    @PutMapping("/promote/{id}")
+    public ResponseEntity<String> promoteToAdmin(@RequestParam String requesterEmail, @PathVariable Long id) {
+        // call should look like this: /api/users/3/promote?requesterEmail=admin@gmail.com
+        Optional<User> requesterOpt = userRepository.findByEmail(requesterEmail);
+
+        // if no email provided for admin check OR if not admin
+        if (requesterOpt.isEmpty() || !requesterOpt.get().isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only admins can create admins!");
+        }
+
+        // check if user exists
+        Optional<User> userOpt = userRepository.getUserById(id);
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+
+        // update user
+        User user = userOpt.get();
+        user.setAdmin(true);
+        userRepository.save(user);
+        return ResponseEntity.ok("User promoted to admin.");
+    }
+
 
 
     @GetMapping("/verify")
