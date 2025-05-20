@@ -1,33 +1,84 @@
 package com.doc.docusense.service;
 
+import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.User;
+import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
+import com.doc.docusense.util.JwtTokenUtil;
+import org.springframework.security.core.userdetails.User.UserBuilder;
 import java.util.List;
-
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class UserService {
-
+@Transactional
+public class UserService implements UserDetailsService {
+    @Autowired
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    @Autowired  // constructor-based injection
-    public UserService(UserRepository userRepository) {
+    @Autowired
+    public UserService(UserRepository userRepository, @Lazy PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
+    @Transactional
+    public User registerNewUser(UserRegistrationDTO dto) {
+        User newUser = new User();
+        newUser.setEmail(dto.getEmail());
+        newUser.setFirstName(dto.getFirstName());
+        newUser.setSurname(dto.getSurname());
+        newUser.setPhoneNumber(dto.getPhoneNumber());
+        newUser.setOfficeLocation(dto.getOfficeLocation());
+        newUser.setCompanyRole(dto.getCompanyRole());
 
-    public User registerUser(User user) {
-        if (userRepository.existsByEmail(user.getEmail())) {
-            throw new IllegalArgumentException("Email already exists.");
+        try {
+            newUser.setDept(Dept.valueOf(dto.getDept()));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid department: " + dto.getDept());
         }
-        return userRepository.save(user);
+
+        newUser.setHashPassword(passwordEncoder.encode(dto.getPassword()));
+        newUser.setAdmin(false);
+        newUser.setVerified(false);
+
+        String verificationToken = JwtTokenUtil.generateToken(dto.getEmail());
+        newUser.setVerificationToken(verificationToken);
+
+        User savedUser = userRepository.save(newUser);
+        userRepository.flush(); // Force immediate persistence
+
+        // Added logging to check what's happening
+        System.out.println("User saved with ID: " + savedUser.getId());
+
+        return savedUser;
+    }
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+
+        Optional<User> user = userRepository.findByEmail(username);
+        if (user.isPresent()) {
+            var userObj = user.get();
+            return org.springframework.security.core.userdetails.User.builder()
+                .username(userObj.getEmail())
+                .password(userObj.getHashPassword())
+                .roles("USER")
+                .build();
+        }else{
+            throw new UsernameNotFoundException(username);
+        }
     }
 
     public Optional<User> getUserByEmail(String email) {
@@ -35,9 +86,22 @@ public class UserService {
     }
 
     public User authenticate(String email, String password) {
-        return userRepository.findByEmail(email)
-                .filter(user -> user.getHashPassword().equals(password))        //check hashed password
-                .orElse(null);
+        Optional<User> userOpt = userRepository.findByEmail(email);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            if (passwordEncoder.matches(password, user.getHashPassword())) {
+                return user;
+            }
+        }
+        System.out.println("nu e user");
+        return null;
     }
 
+    public Optional<User> getUserById(long id) {
+        return userRepository.getUserById(id);
+    }
+
+    public boolean validate(long id){
+        return userRepository.getUserById(id).get().isAdmin();
+    }
 }
