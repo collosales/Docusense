@@ -1,5 +1,6 @@
 package com.doc.docusense.repos;
 
+import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.Signature;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -13,4 +14,5 @@ public interface SignatureRepository extends JpaRepository<Signature, Long> {
     Optional<Signature> getSignatureByDocument_IdAndPersonsEmail(long documentId, String email);
     List<Signature> getSignaturesByDocument_Id(long documentId);
 
+    Optional<Signature> getSignatureByDeptAndDocument_Id(Dept dept, Long docuId);
 }

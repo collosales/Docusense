@@ -1,0 +1,45 @@
+Meeting W5 Agenda
+20.05.2025
+15:00
+Maria Tudor
+
+## Introduction 
+- How is everyone doing? Any problems? (2 min)
+- Any announcements from the TA?
+
+## Reminders
+- Reminder for that assignment 7 deadline is TODAY (1 min)
+- The Endterm was set: 26th of June, at 13:00.
+  We should email everyone to let them know (client, coach).
+- Start preparing for the midterm presentation: (2 min)
+	- make a powerpoint presentation
+	- read through the code and come back with any questions you encounter
+	- write down some more questions so we can practice the midterm Q&A 
+
+## Discussion Points
+- Discuss what's left to do for assignment 7 - (5 min)
+  - Did everyone check the TU Write modules for chapters and paragraphs?
+  - We used the Project Plan and improved the parts the TA told us to.
+  - What chapters do we still have to complete? 
+
+    Chapters: Problem analysis, Research Requirements, Development methodology, Product design, Ethical implications of your project and your chosen design)
+
+- Discuss one last time the guidelines of the Midterm - (7 min)
+  - What should the presentation contain? (Research, Design, Product) How many slides?
+  - Should we have a live tutorial for this one as well?
+  - Do we need to print anything for the audience? Some sort of guide/resume?
+  - We need to add a README, an API endpoints documentation, more comments on code. (could also help with each of us understanding everyone's code).
+
+
+## Status Updates
+- Status update: What has everyone been working on? (5 min)
+- Next week's TA meeting - do we have one? (1 min)
+
+## Action Points
+- Summarize action points: Who, what, when? (2 min)
+
+## Feedback
+- TA Feedback (3 min)
+
+## Questions
+- Question round: Does anyone have anything to add before the meeting closes? (1 min)
