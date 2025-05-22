@@ -1,21 +1,17 @@
 package com.doc.docusense.controller;
 
-import com.doc.docusense.dto.DocumentMetadataResponse;
 import com.doc.docusense.facade.DocumentFacade;
-import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(DocumentController.class)
 @Import(DocumentControllerTest.MockConfig.class)
@@ -30,20 +26,34 @@ public class DocumentControllerTest {
     @Autowired
     private DocumentFacade facade;
 
+//    @Autowired
+//    private Workflow workflow;
+//
+//    @Autowired
+//    private UserService userService;
+
     @TestConfiguration
     static class MockConfig {
         @Bean
         public DocumentFacade documentFacade() {
             return mock(DocumentFacade.class);
         }
+//        @Bean
+//        public Workflow workflow() {return mock(Workflow.class);}
+//        @Bean
+//        public UserService userService() {return mock(UserService.class);
+//        }
+
     }
 
-   /* @WithMockUser
+    /*@WithMockUser
     @Test
     void testDetectEndpointReturnsMetadata() throws Exception {
         DocumentMetadataResponse response = new DocumentMetadataResponse();
-       response.setDocumentname("test.txt");
-       response.setMimeType("text/plain");
+        DocumentMetadata documentMetadata = new DocumentMetadata();
+        documentMetadata.setFilename("test.txt");
+        documentMetadata.setMimeType("text/plain");
+        response.setDocumentMetadata(documentMetadata);
         response.setStatus("success");
 
        when(facade.detectFile("uploads/test.txt")).thenReturn(response);
@@ -51,7 +61,8 @@ public class DocumentControllerTest {
        mockMvc.perform(get("/api/documents/detect")
                        .param("documentname", "test.txt"))
                .andExpect(status().isOk())
-               .andExpect(jsonPath("$.documentname").value("test.txt"))
-               .andExpect(jsonPath("$.mimeType").value("text/plain"));
+               .andExpect(jsonPath("$.documentMetadata.filename").value("test.txt"))
+               .andExpect(jsonPath("$.documentMetadata.mimeType").value("text/plain"))
+               .andDo(print());
     }*/
 }

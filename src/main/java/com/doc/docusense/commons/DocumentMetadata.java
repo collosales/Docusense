@@ -29,7 +29,7 @@ public class DocumentMetadata {
     private String filename;
     @Column(name = "mimeType")
     private String mimeType;
-    @Column(name = "extention")
+    @Column(name = "extension")
     private String extension;
     @Column(name = "size")
     private long size;

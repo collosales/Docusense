@@ -8,6 +8,10 @@ import com.doc.docusense.util.JwtTokenUtil;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +25,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import static com.doc.docusense.controller.HtmlController.extractToken;
 
 @RestController
 @RequestMapping("/api/users")
@@ -110,11 +116,77 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(@RequestParam String email, @RequestParam String password) {
-        User user = userService.authenticate(email, password);
-        return user != null
-            ? new ResponseEntity<>("Login successful", HttpStatus.OK)
-            : new ResponseEntity<>("Invalid credentials", HttpStatus.UNAUTHORIZED);
+    public ResponseEntity<?> login(@RequestParam String email, @RequestParam String password,
+                                   HttpServletResponse response) {
+        try {
+            User user = userService.authenticate(email, password);
+
+            if (user != null) {
+                // Check if user is verified
+
+                // Generate JWT token
+                String token = JwtTokenUtil.generateToken(email);
+
+                // Set token in HTTP-only cookie
+                Cookie jwtCookie = new Cookie("jwt_token", token);
+                jwtCookie.setHttpOnly(true);
+                jwtCookie.setPath("/");
+                jwtCookie.setMaxAge(60); // 24 hours
+                // jwtCookie.setSecure(true); // Uncomment for HTTPS
+                response.addCookie(jwtCookie);
+
+                logger.info("User {} logged in successfully", email);
+
+                return ResponseEntity.ok(Map.of(
+                        "success", true,
+                        "message", "Login successful",
+                        "token", token,
+                        "user", Map.of(
+                                "email", user.getEmail(),
+                                "id", user.getId()
+                        )
+                ));
+            } else {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("success", false, "message", "Invalid credentials"));
+            }
+        } catch (Exception e) {
+            logger.error("Login failed for email: {}", email, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("success", false, "message", "Login failed: " + e.getMessage()));
+        }
+    }
+
+    // NEW METHOD - Auth status check endpoint
+    @GetMapping("/auth-status")
+    public ResponseEntity<?> checkAuthStatus(HttpServletRequest request) {
+        try {
+            String token = HtmlController.extractToken(request);
+
+            if (token == null) {
+                return ResponseEntity.ok(Map.of("authenticated", false));
+            }
+
+            if (jwtUtil.validateToken(token)) {
+                String email = jwtUtil.extractEmail(token);
+                Optional<User> userOpt = userRepository.findByEmail(email);
+
+                if (userOpt.isPresent() && userOpt.get().isVerified()) {
+                    User user = userOpt.get();
+                    return ResponseEntity.ok(Map.of(
+                            "authenticated", true,
+                            "email", user.getEmail(),
+                            "userId", user.getId()
+                    ));
+                }
+            }
+
+            return ResponseEntity.ok(Map.of("authenticated", false));
+
+        } catch (Exception e) {
+            logger.error("Auth status check failed", e);
+            return ResponseEntity.ok(Map.of("authenticated", false));
+        }
     }
 
 
