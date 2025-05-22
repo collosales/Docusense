@@ -29,8 +29,8 @@ public class DocumentMetadata {
     private String filename;
     @Column(name = "mimeType")
     private String mimeType;
-//    @Column(name = "extension")
-//    private String extension;
+    @Column(name = "extension")
+    private String extension;
     @Column(name = "size")
     private long size;
     @Column(name = "path")
@@ -45,7 +45,7 @@ public class DocumentMetadata {
                             long size, String path) {
         this.filename = filename;
         this.mimeType = mimeType;
-        //this.extension = extension;
+        this.extension = extension;
         this.size = size;
         this.path = path;
         this.status = Status.UPLOADED;
@@ -133,7 +133,7 @@ public class DocumentMetadata {
                 "id: " + id + '\'' +
                 ", filename: '" + filename + '\'' +
                 ", mimeType: '" + mimeType + '\'' +
-               // ", extension: '" + extension + '\'' +
+                ", extension: '" + extension + '\'' +
                 ", size: " + size +
                 "and path: '" + path + '\'';
     }
