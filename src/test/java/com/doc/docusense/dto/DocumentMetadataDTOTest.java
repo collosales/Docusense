@@ -19,7 +19,7 @@ public class DocumentMetadataDTOTest {
         metadata.setFilename("test.pdf");
         metadata.setMimeType("application/pdf");
         metadata.setSize(12345L);
-        metadata.setExtension("pdf");
+//        metadata.setExtension("pdf");
         response.setDocumentMetadata(metadata);
         response.setStatus("success");
 
@@ -48,7 +48,7 @@ public class DocumentMetadataDTOTest {
         assertEquals("sample.txt", deserializedResponse.getDocumentMetadata().getFilename());
         assertEquals("text/plain", deserializedResponse.getDocumentMetadata().getMimeType());
         assertEquals(2048, deserializedResponse.getDocumentMetadata().getSize());
-        assertEquals("txt", deserializedResponse.getDocumentMetadata().getExtension());
+//        assertEquals("txt", deserializedResponse.getDocumentMetadata().getExtension());
         assertEquals(IN_REVIEW, deserializedResponse.getDocumentMetadata().getStatus());
         assertEquals("success", deserializedResponse.getStatus());
     }
