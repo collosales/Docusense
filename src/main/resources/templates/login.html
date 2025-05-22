@@ -184,6 +184,7 @@
     });
 
     // Function to check if user is authenticated
+    // This will now work correctly
     async function checkAuthStatus() {
         try {
             const response = await fetch('/api/users/auth-status', {
@@ -204,6 +205,34 @@
         } catch (error) {
             console.error('Auth check error:', error);
         }
+    }
+
+    // Updated login function
+    async function login(email, password) {
+        try {
+            const formData = new FormData();
+            formData.append('email', email);
+            formData.append('password', password);
+
+            const response = await fetch('/api/users/login', {
+                method: 'POST',
+                body: formData,
+                credentials: 'include'
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                console.log('Login successful');
+                window.location.href = '/index';
+            } else {
+                alert('Login failed: ' + data.message);
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            alert('Login failed');
+        }
+
     }
 
     // Login form submission handler
