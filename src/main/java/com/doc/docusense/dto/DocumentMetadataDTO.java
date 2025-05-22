@@ -39,4 +39,11 @@ public class DocumentMetadataDTO {
                 ", status='" + status + '\'' +
                 '}';
     }
+//
+//    public static DocumentMetadataDTO convertToDTO(DocumentMetadata documentMetadata, String status) {
+//        DocumentMetadataDTO documentMetadataDTO = new DocumentMetadataDTO();
+//        documentMetadataDTO.setDocumentMetadata(documentMetadata);
+//        documentMetadataDTO.setStatus(status);
+//        return documentMetadataDTO;
+//    }
 }

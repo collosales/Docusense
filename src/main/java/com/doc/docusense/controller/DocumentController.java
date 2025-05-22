@@ -12,6 +12,8 @@ import com.doc.docusense.workflow.Workflow;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -36,12 +38,28 @@ public class DocumentController {
 
     @PostMapping("/upload")
     public ResponseEntity<String> uploadDocument(@RequestParam("document") MultipartFile file) {
+        System.out.println("🔄 Upload endpoint hit - File: " + file.getOriginalFilename());
+        System.out.println("📏 File size: " + file.getSize());
+        System.out.println("🏷️ File content type: " + file.getContentType());
+
+        // Check authentication
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        System.out.println("👤 Current user: " + (auth != null ? auth.getName() : "anonymous"));
+
         try {
             DocumentMetadataDTO savedPath = documentFacade.saveFile(file);
+            System.out.println("✅ Facade returned: " + savedPath.toString());
             return ResponseEntity.ok("Uploaded successfully: " + savedPath.toString());
         } catch (IOException e) {
+            System.err.println("❌ Error in upload: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error saving file: " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println("❌ Unexpected error: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Unexpected error: " + e.getMessage());
         }
     }
 

@@ -24,15 +24,15 @@ async function handleUpload() {
     }
 
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("document", file);
 
     try {
-        const response = await fetch("/documents/upload", {
+        const response = await fetch("/api/documents/upload", {
             method: "POST",
             body: formData
         });
 
-        const result = await response.json();
+        const result = await response.text();
         document.getElementById("serverResponse").textContent =
             JSON.stringify(result, null, 2);
     } catch (error) {
