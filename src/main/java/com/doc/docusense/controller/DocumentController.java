@@ -5,7 +5,7 @@ import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.Status;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.converters.RequestBodyParser;
-import com.doc.docusense.dto.DocumentMetadataResponse;
+import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.facade.DocumentFacade;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.workflow.Workflow;
@@ -37,23 +37,17 @@ public class DocumentController {
     @PostMapping("/upload")
     public ResponseEntity<String> uploadDocument(@RequestParam("document") MultipartFile file) {
         try {
-            String savedPath = documentFacade.saveFile(file);
-            return ResponseEntity.ok("Uploaded successfully: " + savedPath);
+            DocumentMetadataDTO savedPath = documentFacade.saveFile(file);
+            return ResponseEntity.ok("Uploaded successfully: " + savedPath.toString());
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error saving file: " + e.getMessage());
         }
     }
 
-//    @GetMapping("/detect")
-//    public ResponseEntity<String> detectFileType(@RequestParam("filename") String filename) {
-//        String fileType = fileFacade.detectFileType("uploads/" + filename);
-//        return ResponseEntity.ok("Detected type: " + fileType);
-//    }
-
     @GetMapping("/detect")
-    public ResponseEntity<DocumentMetadataResponse> detectDocumentType(@RequestParam("documentname") String documentname) {
-        DocumentMetadataResponse metadata = documentFacade.detectFile("uploads/" + documentname);
+    public ResponseEntity<DocumentMetadataDTO> detectDocumentType(@RequestParam("filename") String filename) {
+        DocumentMetadataDTO metadata = documentFacade.detectFile("uploads/" + filename);
         HttpStatus status = metadata.getStatus().startsWith("error") ? HttpStatus.BAD_REQUEST : HttpStatus.OK;
         return new ResponseEntity<>(metadata, status);
     }

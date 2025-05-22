@@ -1,7 +1,6 @@
 package com.doc.docusense.dto;
 
 import com.doc.docusense.commons.DocumentMetadata;
-import com.doc.docusense.dto.DocumentMetadataResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
@@ -9,13 +8,13 @@ import static com.doc.docusense.commons.Status.IN_REVIEW;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class DocumentMetadataResponseTest {
+public class DocumentMetadataDTOTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
     void testJsonSerialization() throws Exception {
-        DocumentMetadataResponse response = new DocumentMetadataResponse();
+        DocumentMetadataDTO response = new DocumentMetadataDTO();
         DocumentMetadata metadata = new DocumentMetadata();
         metadata.setFilename("test.pdf");
         metadata.setMimeType("application/pdf");
@@ -42,7 +41,7 @@ public class DocumentMetadataResponseTest {
                 """;
 
         DocumentMetadata response = objectMapper.readValue(json, DocumentMetadata.class);
-        DocumentMetadataResponse deserializedResponse = new DocumentMetadataResponse();
+        DocumentMetadataDTO deserializedResponse = new DocumentMetadataDTO();
         deserializedResponse.setDocumentMetadata(response);
         deserializedResponse.setStatus("success");
 

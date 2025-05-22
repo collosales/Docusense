@@ -3,8 +3,7 @@ package com.doc.docusense.facade;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.doc.docusense.commons.DocumentMetadata;
-import com.doc.docusense.dto.DocumentMetadataResponse;
-import com.doc.docusense.facade.DocumentFacade;
+import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.service.DocumentService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,7 +27,7 @@ public class DocumentFacadeTest {
     @Test
     void testFacadeDetectsFileType() {
         String path = "uploads/sample.txt";
-        DocumentMetadataResponse response = new DocumentMetadataResponse();
+        DocumentMetadataDTO response = new DocumentMetadataDTO();
         DocumentMetadata metadata = new DocumentMetadata();
         metadata.setFilename("sample.txt");
         response.setDocumentMetadata(metadata);
@@ -36,7 +35,7 @@ public class DocumentFacadeTest {
 
         when(fileTypeService.detect(path)).thenReturn(response);
 
-        DocumentMetadataResponse result = facade.detectFile(path);
+        DocumentMetadataDTO result = facade.detectFile(path);
 
         assertEquals("sample.txt", result.getDocumentMetadata().getFilename());
         assertEquals("success", result.getStatus());

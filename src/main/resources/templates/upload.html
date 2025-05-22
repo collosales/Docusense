@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Register</title>
+    <script defer src="/upload.js" type="text/javascript"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 400px;
+            margin: auto;
+            padding: 1rem;
+        }
+
+        input, select, button {
+            display: block;
+            width: 100%;
+            margin-bottom: 1rem;
+            padding: 0.5rem;
+        }
+
+        label {
+            margin-bottom: 0.2rem;
+            font-weight: bold;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+</head>
+<body>
+<h1>Upload a Document</h1>
+
+<input type="file" id="fileInput" />
+<button onclick="handleUpload()">Upload</button>
+
+<h2>Selected File Info:</h2>
+<pre id="fileInfo">None</pre>
+
+<h2>Server Response:</h2>
+<pre id="serverResponse">No response yet</pre>
+</body>
+</html>
+
+

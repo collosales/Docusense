@@ -23,9 +23,14 @@ public class HtmlController {
     public String loginPage() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
-            return "redirect:/index";
+            return "redirect:/upload";
         }
         return "login";
+    }
+
+    @GetMapping("/upload")
+    public String upload() {
+        return "upload";
     }
 
     @GetMapping("/registeri")

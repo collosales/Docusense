@@ -1,7 +1,7 @@
 package com.doc.docusense.facade;
 
 import com.doc.docusense.commons.DocumentMetadata;
-import com.doc.docusense.dto.DocumentMetadataResponse;
+import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.service.DocumentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -20,11 +20,12 @@ public class DocumentFacade {
         this.documentService = documentService;
     }
 
-    public String saveFile(MultipartFile file) throws IOException {
-        return documentService.save(file);
+    public DocumentMetadataDTO saveFile(MultipartFile file) throws IOException {
+
+        return documentService.detect(documentService.save(file));
     }
 
-    public DocumentMetadataResponse detectFile(String filePath) {
+    public DocumentMetadataDTO detectFile(String filePath) {
         return documentService.detect(filePath);
     }
 

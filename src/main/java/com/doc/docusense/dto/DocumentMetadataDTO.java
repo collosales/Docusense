@@ -8,13 +8,13 @@ import java.util.Objects;
 
 @Setter
 @Getter
-public class DocumentMetadataResponse {
+public class DocumentMetadataDTO {
     private DocumentMetadata documentMetadata;
     private String status;
 
-    public DocumentMetadataResponse(){}
+    public DocumentMetadataDTO(){}
 
-    public DocumentMetadataResponse(DocumentMetadata documentMetadata, String status) {
+    public DocumentMetadataDTO(DocumentMetadata documentMetadata, String status) {
         this.documentMetadata = documentMetadata;
         this.status = status;
     }
@@ -22,7 +22,7 @@ public class DocumentMetadataResponse {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof DocumentMetadataResponse that)) return false;
+        if (!(o instanceof DocumentMetadataDTO that)) return false;
         return getDocumentMetadata().equals(that.getDocumentMetadata())
                 && getStatus().equals(that.getStatus());
     }
@@ -30,5 +30,13 @@ public class DocumentMetadataResponse {
     @Override
     public int hashCode() {
         return Objects.hash(getDocumentMetadata(), getStatus());
+    }
+
+    @Override
+    public String toString() {
+        return "DocumentMetadataDTO{" +
+                "documentMetadata=" + documentMetadata +
+                ", status='" + status + '\'' +
+                '}';
     }
 }
