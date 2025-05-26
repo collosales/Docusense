@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 
 import java.io.IOException;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
@@ -116,15 +117,15 @@ class DocumentControllerTest {
 //        assertEquals(ResponseEntity.badRequest().build(), control.update(documentMetadata.getId(), documentMetadata));
 //    }
 //
-//    @Test
-//    void delete() {
-//        when(mockFacade.getById(documentMetadata.getId())).thenReturn(documentMetadata);
-//        when(mockFacade.isValidDocument(documentMetadata)).thenReturn(true);
-//        when(mockFacade.delete(documentMetadata.getId())).thenReturn(true);
-//        control.add(documentMetadata);
-//        control.delete(documentMetadata.getId());
-//        Mockito.verify(mockFacade).delete(documentMetadata.getId());
-//    }
+    @Test
+    void delete() {
+        when(mockFacade.getById(documentMetadata.getId())).thenReturn(Optional.of(documentMetadata));
+        when(mockFacade.delete(documentMetadata.getId())).thenReturn(true);
+        control.delete(documentMetadata.getId());
+        Mockito.verify(mockFacade).delete(documentMetadata.getId());
+    }
+
+
 //    @Test
 //    void nullDelete() {
 //        when(mockFacade.getById(documentMetadata.getId())).thenReturn(null);
