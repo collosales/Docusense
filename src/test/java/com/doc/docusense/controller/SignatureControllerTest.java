@@ -54,7 +54,7 @@ class SignatureControllerTest {
     }
 
     @Test
-    void signByIdNullDocument() {
+    void signByIdNullDocument() throws Exception {
         Optional<DocumentMetadata> e = Optional.empty();
         Long id = Long.valueOf(777);
         Mockito.when(facade.getById(id)).thenReturn(e);
