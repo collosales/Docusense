@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -26,11 +27,11 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-@SpringBootTest
+
 @ExtendWith(SpringExtension.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 @SuppressWarnings("OptionalGetWithoutIsPresent")
-@AutoConfigureMockMvc
+@WebMvcTest(SignatureController.class)
 class SignatureControllerTest {
 
 
@@ -38,11 +39,11 @@ class SignatureControllerTest {
     private transient MockMvc mockMvc;
 
     @MockBean
-    private transient Workflow workflow;
+    private Workflow workflow;
+    @MockBean(name = "userService")
+    private UserService userService;
     @MockBean
-    private transient UserService userService;
-    @MockBean
-    private transient DocumentFacade facade;
+    private DocumentFacade facade;
     Optional<DocumentMetadata> optional;
 
     DocumentMetadata docu;
