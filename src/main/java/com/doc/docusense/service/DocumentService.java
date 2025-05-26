@@ -86,7 +86,7 @@ public class DocumentService {
         return docuRepo.findAll();
     }
 
-    public List<DocumentMetadata> searchByKeyword(String keyword) {
+    public List<DocumentMetadata> findByFileNameKeyword(String keyword) {
         return docuRepo.findByFileNameKeyword(keyword);
     }
     public List<DocumentMetadata> getDocumentsByUser(String email) {

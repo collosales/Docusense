@@ -53,13 +53,13 @@ public class DocumentFacade {
         return documentService.getAll();
     }
 
-    public List<DocumentMetadata> searchByKeyword(String keyword) {
+    public List<DocumentMetadata> searchByFileNameKeyword(String keyword) {
         return documentService.findByFileNameKeyword(keyword);
     }
 
 
     public List<DocumentMetadata> getDocumentsByUser(String email) {
-        return documentService.findByUserEmail(email);
+        return documentService.getDocumentsByUser(email);
     }
 
     public boolean isValidDocument(DocumentMetadata documentMetaData) {

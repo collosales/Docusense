@@ -36,20 +36,21 @@ public class DocumentController {
         this.userService = userService;
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<DocumentMetadata> getByPath(@PathVariable String path){
-        Optional<DocumentMetadata> documentMetadata = documentFacade.getById(id);
-        if (!documentMetadata.isPresent()){
-            return ResponseEntity.badRequest().build();
+    @GetMapping("/{path}")
+    public ResponseEntity<?> getByPath(@PathVariable String path){
+        DocumentMetadataDTO documentMetadataResponse = documentFacade.detectFile(path);
+        if (documentMetadataResponse.getStatus().startsWith("error")){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Unexpected error: " + documentMetadataResponse.getStatus());
         }
-        return ResponseEntity.ok(documentMetadata.get());
+        return ResponseEntity.ok(documentMetadataResponse.getDocumentMetadata());
     }
 
 
     @DeleteMapping(path = {"/{id}"})
     public ResponseEntity<DocumentMetadata> delete(@PathVariable long id) {
         Optional<DocumentMetadata> delete = documentFacade.getById(id);
-        if (!delete.isPresent()){
+        if (delete.isEmpty()){
             return ResponseEntity.notFound().build();
         }
         boolean isDeleted = documentFacade.delete(id);
@@ -67,8 +68,8 @@ public class DocumentController {
 
 
     @GetMapping(path = {"", "/"})
-    public ResponseEntity<List<DocumentMetadata>> searchByKeyword(@RequestParam String keyword) {
-        List<DocumentMetadata> results = documentFacade.searchByKeyword(keyword);
+    public ResponseEntity<List<DocumentMetadata>> searchByKeyword(@RequestParam("keyword") String keyword) {
+        List<DocumentMetadata> results = documentFacade.searchByFileNameKeyword(keyword);
         return ResponseEntity.ok(results);
     }
 
@@ -76,7 +77,6 @@ public class DocumentController {
     public ResponseEntity<List<DocumentMetadata>> getDocumentsByUser(@PathVariable String email) {
         List<DocumentMetadata> documents = documentFacade.getDocumentsByUser(email);
         return ResponseEntity.ok(documents);
-        //might have to do some encoding with @ in email as it is a pathvariable
     }
 
     @PostMapping("/upload")

@@ -1,13 +1,12 @@
 package com.doc.docusense.commons;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class DocumentMetadataTest {
 
     @Test
-    void testToString() {
     void getId() {
         DocumentMetadata documentMetadata = new DocumentMetadata("DocuIntelligence.pdf",
             "application/pdf",
@@ -117,10 +116,6 @@ public class DocumentMetadataTest {
                 102400,
                 "/uploads/documents/DocuIntelligence.pdf");
         assertEquals("The Metadata of the file is given by the id: 0', filename: 'DocuIntelligence.pdf', mimeType: 'application/pdf', extension: 'pdf', size: 102400 and path: '/uploads/documents/DocuIntelligence.pdf'", documentMetadata.toString());
-            "application/pdf",
-            "pdf",
-            102400,
-            "/uploads/documents/DocuIntelligence.pdf");
         assertEquals("DocuIntelligence.pdf", documentMetadata.getFilename());
         documentMetadata.setFilename("Docu.pdf");
         assertEquals("Docu.pdf", documentMetadata.getFilename());
@@ -139,10 +134,6 @@ public class DocumentMetadataTest {
                 102400,
                 "/uploads/documents/DocuIntelligence.pdf");
         assertEquals(documentMetadata, documentMetadata2);
-            "application/pdf",
-            "pdf",
-            102400,
-            "/uploads/documents/DocuIntelligence.pdf");
         assertEquals("application/pdf", documentMetadata.getMimeType());
         documentMetadata.setMimeType("docu/pdf");
         assertEquals("docu/pdf", documentMetadata.getMimeType());
@@ -173,10 +164,6 @@ public class DocumentMetadataTest {
                 102400,
                 "/uploads/documents/DocuIntelligence.pdf");
         assertEquals(documentMetadata.hashCode(), documentMetadata2.hashCode());
-            "application/pdf",
-            "pdf",
-            102400,
-            "/uploads/documents/DocuIntelligence.pdf");
         assertEquals(102400, documentMetadata.getSize());
         documentMetadata.setSize(204800);
         assertEquals(204800, documentMetadata.getSize());
@@ -202,7 +189,7 @@ public class DocumentMetadataTest {
             102400,
             "/uploads/documents/DocuIntelligence.pdf");
         assertEquals(
-            "The Metadata of the file is given by the id: 0', filename: 'DocuIntelligence.pdf', mimeType: 'application/pdf', extension: 'pdf', size: 102400and path: '/uploads/documents/DocuIntelligence.pdf'",
+            "The Metadata of the file is given by the id: 0', filename: 'DocuIntelligence.pdf', mimeType: 'application/pdf', extension: 'pdf', size: 102400 and path: '/uploads/documents/DocuIntelligence.pdf'",
             documentMetadata.toString());
     }
 }
