@@ -13,7 +13,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -28,9 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 
-@ExtendWith(SpringExtension.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
-@SuppressWarnings("OptionalGetWithoutIsPresent")
+
 @WebMvcTest(SignatureController.class)
 class SignatureControllerTest {
 
@@ -38,12 +39,30 @@ class SignatureControllerTest {
     @Autowired
     private transient MockMvc mockMvc;
 
-    @MockBean
-    private Workflow workflow;
-    @MockBean(name = "userService")
-    private UserService userService;
-    @MockBean
     private DocumentFacade facade;
+        @TestConfiguration
+        static class TestConfig {
+            private DocumentFacade facade;
+
+            @Bean
+            @Primary
+            public Workflow workflow() {
+                return Mockito.mock(Workflow.class);
+            }
+
+            @Bean
+            @Primary
+            public UserService userService() {
+                return Mockito.mock(UserService.class);
+            }
+
+            @Bean
+            @Primary
+            public static DocumentFacade facade() {
+                return Mockito.mock(DocumentFacade.class);
+            }
+        }
+
     Optional<DocumentMetadata> optional;
 
     DocumentMetadata docu;
@@ -51,7 +70,7 @@ class SignatureControllerTest {
     void setUp() {
         docu = new DocumentMetadata("name", "txt", "txt", Long.valueOf(16534), "b/b/");
         optional = Optional.of(docu);
-
+        facade = TestConfig.facade();
     }
 
     @Test
