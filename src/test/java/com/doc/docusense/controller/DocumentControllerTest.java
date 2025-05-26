@@ -16,9 +16,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -123,38 +126,35 @@ class DocumentControllerTest {
         when(mockFacade.delete(documentMetadata.getId())).thenReturn(true);
         control.delete(documentMetadata.getId());
         Mockito.verify(mockFacade).delete(documentMetadata.getId());
+        assertEquals(ResponseEntity.ok(documentMetadata), control.delete(documentMetadata.getId()));
     }
 
 
-//    @Test
-//    void nullDelete() {
-//        when(mockFacade.getById(documentMetadata.getId())).thenReturn(null);
-//        when(mockFacade.isValidDocument(documentMetadata)).thenReturn(true);
-//        control.add(documentMetadata);
-//        control.delete(documentMetadata.getId());
-//        Mockito.verify(mockFacade).getById(documentMetadata.getId());
-//        Mockito.verify(mockFacade, never()).delete(documentMetadata.getId());
-//        assertEquals(ResponseEntity.notFound().build(), control.delete(documentMetadata.getId()));
-//    }
-//    @Test
-//    void notDelete() {
-//        when(mockFacade.getById(documentMetadata.getId())).thenReturn(documentMetadata);
-//        when(mockFacade.isValidDocument(documentMetadata)).thenReturn(false);
-//        control.add(documentMetadata);
-//        control.delete(documentMetadata.getId());
-//        Mockito.verify(mockFacade).getById(documentMetadata.getId());
-//        Mockito.verify(mockFacade).delete(documentMetadata.getId());
-//        assertEquals(ResponseEntity.badRequest().build(), control.delete(documentMetadata.getId()));
-//    }
-//    @Test
-//    void getAll() {
-//        List<DocumentMetadata> testList = new ArrayList<>();
-//        testList.add(documentMetadata);
-//        testList.add(documentMetadata2);
-//        when(mockFacade.getAll()).thenReturn(testList);
-//        assertEquals(testList, control.getAll().getBody());
-//        Mockito.verify(mockFacade).getAll();
-//    }
+    @Test
+    void nullDelete() {
+        when(mockFacade.getById(documentMetadata.getId())).thenReturn(Optional.empty());
+        when(mockFacade.delete(documentMetadata.getId())).thenReturn(true);
+        control.delete(documentMetadata.getId());
+        Mockito.verify(mockFacade, never()).delete(documentMetadata.getId());
+        assertEquals(ResponseEntity.notFound().build(), control.delete(documentMetadata.getId()));
+    }
+    @Test
+    void notDelete() {
+        when(mockFacade.getById(documentMetadata.getId())).thenReturn(Optional.of(documentMetadata));
+        when(mockFacade.isValidDocument(documentMetadata)).thenReturn(false);
+        control.delete(documentMetadata.getId());
+        Mockito.verify(mockFacade).delete(documentMetadata.getId());
+        assertEquals(ResponseEntity.badRequest().build(), control.delete(documentMetadata.getId()));
+    }
+    @Test
+    void getAll() {
+        List<DocumentMetadata> testList = new ArrayList<>();
+        testList.add(documentMetadata);
+        testList.add(documentMetadata2);
+        when(mockFacade.getAll()).thenReturn(testList);
+        assertEquals(testList, control.getAll().getBody());
+        Mockito.verify(mockFacade).getAll();
+    }
 
     @AfterEach
     public void tearDown() {
