@@ -29,7 +29,7 @@ public class DocumentMetadata {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @Column(name = "filename")
+    @Column(name = "filename", nullable = false)
     private String filename;
 
     @Column(name = "mimeType")

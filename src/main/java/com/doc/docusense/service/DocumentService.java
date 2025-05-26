@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -70,6 +71,24 @@ public class DocumentService {
 
     public Optional<DocumentMetadata> getById(long docuID){
         return docuRepo.getDocumentMetadataById(docuID);
+    }
+
+    public boolean deleteById(long id) {
+        if (!docuRepo.existsById(id)){
+            return false;
+        }
+        return docuRepo.deleteById(id);
+    }
+
+    public List<DocumentMetadata> getAll() {
+        return docuRepo.findAll();
+    }
+
+    public List<DocumentMetadata> searchByKeyword(String keyword) {
+        return docuRepo.findByFileNameKeyword(keyword);
+    }
+    public List<DocumentMetadata> getDocumentsByUser(String email) {
+        return docuRepo.findByUserEmail(email);
     }
 
 }

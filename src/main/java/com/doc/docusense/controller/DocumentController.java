@@ -34,6 +34,49 @@ public class DocumentController {
         this.userService = userService;
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<DocumentMetadata> getByPath(@PathVariable String path){
+        Optional<DocumentMetadata> documentMetadata = documentFacade.getById(id);
+        if (!documentMetadata.isPresent()){
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(documentMetadata.get());
+    }
+
+
+    @DeleteMapping(path = {"/{id}"})
+    public ResponseEntity<DocumentMetadata> delete(@PathVariable long id) {
+        Optional<DocumentMetadata> delete = documentFacade.getById(id);
+        if (!delete.isPresent()){
+            return ResponseEntity.notFound().build();
+        }
+        boolean isDeleted = documentFacade.delete(id);
+        if (!isDeleted){
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(delete.get());
+    }
+
+    @GetMapping(path = {"", "/"})
+    public ResponseEntity<List<DocumentMetadata>> getAll() {
+        List<DocumentMetadata> documents = documentFacade.getAll();
+        return ResponseEntity.ok(documents);
+    }
+
+
+    @GetMapping(path = {"", "/"})
+    public ResponseEntity<List<DocumentMetadata>> searchByKeyword(@RequestParam String keyword) {
+        List<DocumentMetadata> results = documentFacade.searchByKeyword(keyword);
+        return ResponseEntity.ok(results);
+    }
+
+    @GetMapping("/user/{email}")
+    public ResponseEntity<List<DocumentMetadata>> getDocumentsByUser(@PathVariable String email) {
+        List<DocumentMetadata> documents = documentFacade.getDocumentsByUser(email);
+        return ResponseEntity.ok(documents);
+        //might have to do some encoding with @ in email as it is a pathvariable
+    }
+
     @PostMapping("/upload")
     public ResponseEntity<String> uploadFile(@RequestParam("document") MultipartFile file) {
         try {

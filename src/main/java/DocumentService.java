@@ -1,5 +1,6 @@
 import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.Status;
+import com.doc.docusense.repos.DocumentRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -63,7 +64,7 @@ public class DocumentService {
 
 
     public List<DocumentMetadata> searchByKeyword(String keyword) {
-        return repo.findByKeyword(keyword);
+        return repo.findByFileNameKeyword(keyword);
     }
 
 
