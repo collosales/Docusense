@@ -23,7 +23,7 @@ The system uses a microservices approach to ensure scalability and maintainabili
 
 ### Requirements:
 
-* Java 17+ and Spring Boot
+* Java 21+ and Spring Boot
 * Docker (optional)
 * PostgreSQL or H2 (for development)
 
