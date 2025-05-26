@@ -2,82 +2,260 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8"/>
-    <title>Register</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuSense | Register</title>
     <script defer src="/signup.js" type="text/javascript"></script>
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            max-width: 400px;
-            margin: auto;
-            padding: 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 20px 0;
         }
 
-        input, select, button {
-            display: block;
+        .container {
+            position: relative;
+            width: 450px;
+            max-width: 90vw;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .container h1 {
+            color: #333;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .form-row .inputbox {
+            flex: 1;
+        }
+
+        .inputbox {
+            position: relative;
             width: 100%;
-            margin-bottom: 1rem;
-            padding: 0.5rem;
+            margin-bottom: 25px;
         }
 
-        label {
-            margin-bottom: 0.2rem;
-            font-weight: bold;
+        .inputbox input,
+        .inputbox select {
+            width: 100%;
+            padding: 15px 10px;
+            outline: none;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: 0.3s;
+            background: white;
+        }
+
+        .inputbox select {
+            cursor: pointer;
+        }
+
+        .inputbox select option {
+            padding: 10px;
+        }
+
+        .inputbox label {
+            position: absolute;
+            top: 15px;
+            left: 10px;
+            font-size: 16px;
+            color: #6c757d;
+            pointer-events: none;
+            transition: 0.3s;
+        }
+
+        .inputbox input:focus ~ label,
+        .inputbox input:valid ~ label,
+        .inputbox select:focus ~ label,
+        .inputbox select:valid ~ label {
+            top: -10px;
+            left: 10px;
+            font-size: 14px;
+            color: #667eea;
+            background: white;
+            padding: 0 5px;
+        }
+
+        .inputbox input:focus,
+        .inputbox select:focus {
+            border-color: #667eea;
+        }
+
+        .icon {
+            position: absolute;
+            top: 15px;
+            right: 10px;
+            color: #6c757d;
+        }
+
+        button {
+            width: 100%;
+            height: 45px;
+            border: none;
+            outline: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            color: #fff;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            transition: 0.3s;
+            margin-bottom: 15px;
+        }
+
+        button:hover {
+            background: linear-gradient(to right, #764ba2, #667eea);
+            transform: translateY(-2px);
+        }
+
+        .back-to-login {
+            display: block;
+            text-align: center;
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .back-to-login:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
         }
 
         .error {
-            color: red;
+            color: #e74c3c;
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: rgba(231, 76, 60, 0.1);
+            text-align: center;
+            font-size: 14px;
+        }
+
+        /* Responsive design */
+        @media (max-width: 500px) {
+            .container {
+                width: 95vw;
+                padding: 30px 20px;
+            }
+
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+
+            .form-row .inputbox {
+                margin-bottom: 25px;
+            }
         }
     </style>
-    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
 </head>
 <body>
-<h1>Sign Up</h1>
-<form id="registerForm">
-    <label for="firstName">First Name</label>
-    <input type="text" id="firstName" name="firstName" required/>
+<div class="container">
+    <form id="registerForm">
+        <h1>Create Account</h1>
 
-    <label for="surname">Surname</label>
-    <input type="text" id="surname" name="surname" required/>
+        <div class="form-row">
+            <div class="inputbox">
+                <input type="text" id="firstName" name="firstName" required/>
+                <label for="firstName">First Name</label>
+                <span class="icon">👤</span>
+            </div>
 
-    <label for="email">Email</label>
-    <input type="email" id="email" name="email" required/>
+            <div class="inputbox">
+                <input type="text" id="surname" name="surname" required/>
+                <label for="surname">Surname</label>
+                <span class="icon">👤</span>
+            </div>
+        </div>
 
-    <label for="dept">Department</label>
-    <select id="dept" name="dept" required>
-        <option value="">Select department</option>
-        <option value="SALES">Sales</option>
-        <option value="MARKETING">Marketing</option>
-        <option value="HR">HR</option>
-        <option value="IT">IT</option>
-        <option value="FINANCIAL">Financial</option>
-        <option value="LEGAL">Legal</option>
-        <option value="LOGISTICS">Logistics</option>
-        <option value="TECHNICAL">Technical</option>
-    </select>
+        <div class="inputbox">
+            <input type="email" id="email" name="email" required/>
+            <label for="email">Email</label>
+            <span class="icon">📧</span>
+        </div>
 
-    <label for="phoneNumber">Phone Number (optional)</label>
-    <input type="tel" id="phoneNumber" name="phoneNumber"/>
+        <div class="inputbox">
+            <select id="dept" name="dept" required>
+                <option value="">Select department</option>
+                <option value="FINANCIAL">Financial</option>
+                <option value="LEGAL">Legal</option>
+                <option value="LOGISTICS">Logistics</option>
+                <option value="TECHNICAL">Technical</option>
+            </select>
+            <label for="dept">Department</label>
+            <span class="icon">🏢</span>
+        </div>
 
-    <label for="officeLocation">Office Location (optional)</label>
-    <input type="text" id="officeLocation" name="officeLocation"/>
+        <div class="inputbox">
+            <input type="tel" id="phoneNumber" name="phoneNumber"/>
+            <label for="phoneNumber">Phone Number (optional)</label>
+            <span class="icon">📱</span>
+        </div>
 
-    <label for="companyRole">Company Role (optional)</label>
-    <input type="text" id="companyRole" name="companyRole"/>
+        <div class="inputbox">
+            <input type="text" id="officeLocation" name="officeLocation"/>
+            <label for="officeLocation">Office Location (optional)</label>
+            <span class="icon">📍</span>
+        </div>
 
-    <label for="password">Password</label>
-    <input type="password" id="password" name="password" required/>
+        <div class="inputbox">
+            <input type="text" id="companyRole" name="companyRole"/>
+            <label for="companyRole">Company Role (optional)</label>
+            <span class="icon">💼</span>
+        </div>
 
-    <label for="confirmPassword">Confirm Password</label>
-    <input type="password" id="confirmPassword" name="confirmPassword" required/>
+        <div class="form-row">
+            <div class="inputbox">
+                <input type="password" id="password" name="password" required/>
+                <label for="password">Password</label>
+                <span class="icon">🔒</span>
+            </div>
 
-    <button type="submit">Register</button>
+            <div class="inputbox">
+                <input type="password" id="confirmPassword" name="confirmPassword" required/>
+                <label for="confirmPassword">Confirm Password</label>
+                <span class="icon">🔒</span>
+            </div>
+        </div>
 
-    <a href="/logini" class="button"
-       style="display: block; text-align: center; width: 100%; padding: 0.5rem; margin-top: 1rem; background-color: #f0f0f0; text-decoration: none; color: black; border: 1px solid #ccc; border-radius: 3px;">Back
-        to Login</a>
-    <div id="message" class="error"></div>
-</form>
+        <button type="submit">Create Account</button>
 
-<!-- Removed the unnecessary JavaScript for backToLoginBtn since we're using an anchor tag -->
+        <a href="/logini" class="back-to-login">Back to Login</a>
+
+        <div id="message" class="error"></div>
+    </form>
+</div>
 </body>
 </html>

@@ -1,23 +1,8 @@
 package com.doc.docusense.service;
 
-import com.doc.docusense.commons.DocumentMetadata;
-import com.doc.docusense.dto.DocumentMetadataResponse;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DocumentServiceTest {
@@ -48,6 +33,19 @@ class DocumentServiceTest {
 //        assertEquals("success", result.getStatus());
 //    }
 
+//    @Test
+//    void testDetectMetadataSuccess() throws IOException {
+//        Path tempFile = Files.createTempFile("test", ".txt");
+//        Files.writeString(tempFile, "Sample content");
+//
+//        DocumentMetadataDTO result = fileTypeService.detect(tempFile.toString());
+//
+//        assertEquals(tempFile.getFileName().toString(), result.getDocumentMetadata().getFilename());
+//        assertEquals("text/plain", result.getDocumentMetadata().getMimeType());
+//        assertEquals("success", result.getStatus());
+//
+//        Files.deleteIfExists(tempFile);
+//    }
     private DocumentMetadata documentMetadata;
 
     @BeforeEach
@@ -149,7 +147,5 @@ class DocumentServiceTest {
 
         Files.deleteIfExists(tempFile);
     }
-
-
 
 }

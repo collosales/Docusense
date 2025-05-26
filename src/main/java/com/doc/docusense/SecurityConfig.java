@@ -65,7 +65,9 @@ public class SecurityConfig {
                     "/", "/login", "/logini", "/registeri",
                     "/api/users/register", "/api/users/verify",
                     "/api/users/auth-status", "/api/users/login",
-                    "/css/**", "/signup.js", "/images/**", "/webjars/**", "/h2-console/**", "/index"
+                    "/css/**", "/signup.js", "/images/**",
+                        "/webjars/**", "/h2-console/**",
+                        "/upload", "/api/documents/upload"
                 ).permitAll()
 
                 // All other endpoints require authentication
@@ -75,7 +77,7 @@ public class SecurityConfig {
             // Form login configuration
             .formLogin(form -> form
                 .loginPage("/logini")
-                .defaultSuccessUrl("/index", true)
+                .defaultSuccessUrl("/upload", true)
                 .permitAll()
             )
             .logout(logout -> logout

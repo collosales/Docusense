@@ -1,5 +1,6 @@
 package com.doc.docusense.dto;
 
+import com.doc.docusense.commons.Dept;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -16,13 +17,13 @@ public class UserRegistrationDTO {
     private String phoneNumber;
     private String officeLocation;
     private String companyRole;
-    private String dept;
+    private Dept dept;
 
     public UserRegistrationDTO() {
     }
 
     public UserRegistrationDTO(String firstName, String surname, String email,
-                               String password, String confirmPassword, String dept) {
+                               String password, String confirmPassword, Dept dept) {
         this.firstName = firstName;
         this.surname = surname;
         this.email = email;

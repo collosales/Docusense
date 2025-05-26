@@ -1,39 +1,152 @@
 package com.doc.docusense.controller;
 
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import com.doc.docusense.util.JwtTokenUtil;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
 public class HtmlController {
 
-    // Redirect root URL to login
+    @Autowired
+    private JwtTokenUtil jwtTokenUtil;
+
     @GetMapping("/")
-    public String redirectToLogin() {
+    public String redirectToLogin(HttpServletRequest request) {
+//        if (isUserLoggedIn(request)) {
+//            return "redirect:/upload";
+//        }
         return "redirect:/logini";
     }
 
-    @GetMapping("/index")
-    public String home() {
-        return "index";
+    @GetMapping("/upload")
+    public String home(HttpServletRequest request) {
+        if (!isUserLoggedIn(request)) {
+            return "redirect:/logini";
+        }
+        return "upload";
     }
 
     @GetMapping("/logini")
-    public String loginPage() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
-            return "redirect:/index";
+    public String loginPage(HttpServletRequest request) {
+        if (isUserLoggedIn(request)) {
+            return "redirect:/upload";
         }
         return "login";
     }
 
     @GetMapping("/registeri")
-    public String signupPage() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
-            return "redirect:/index";
+    public String signupPage(HttpServletRequest request) {
+        if (isUserLoggedIn(request)) {
+            return "redirect:/upload";
         }
         return "signup";
+    }
+
+    // API endpoint to check authentication status (useful for AJAX calls)
+    @GetMapping("/api/auth/status")
+    @ResponseBody
+    public AuthStatus checkAuthStatus(HttpServletRequest request) {
+        boolean isAuthenticated = isUserLoggedIn(request);
+        String userEmail = null;
+
+        if (isAuthenticated) {
+            String token = extractToken(request);
+            if (token != null) {
+                try {
+                    userEmail = jwtTokenUtil.extractEmail(token);
+                } catch (Exception e) {
+                    // Token is invalid, user is not authenticated
+                    isAuthenticated = false;
+                }
+            }
+        }
+
+        return new AuthStatus(isAuthenticated, userEmail);
+    }
+
+    private boolean isUserLoggedIn(HttpServletRequest request) {
+        try {
+            String token = extractToken(request);
+            if (token == null) {
+                return false;
+            }
+
+            return jwtTokenUtil.validateToken(token);
+
+        } catch (Exception e) {
+            // Any JWT parsing exception means the token is invalid
+            return false;
+        }
+    }
+
+    static String extractToken(HttpServletRequest request) {
+        // Try to get token from Authorization header first (Bearer token)
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
+        }
+
+        // Try to get token from cookie
+        Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if ("jwt_token".equals(cookie.getName()) || "token".equals(cookie.getName())) {
+                    return cookie.getValue();
+                }
+            }
+        }
+
+        // Try to get token from request parameter (for specific use cases)
+        String tokenParam = request.getParameter("token");
+        if (tokenParam != null && !tokenParam.isEmpty()) {
+            return tokenParam;
+        }
+
+        return null;
+    }
+
+    // Helper method to get the authenticated user's email
+    private String getAuthenticatedUserEmail(HttpServletRequest request) {
+        try {
+            String token = extractToken(request);
+            if (token != null && jwtTokenUtil.validateToken(token)) {
+                return jwtTokenUtil.extractEmail(token);
+            }
+        } catch (Exception e) {
+            // Token is invalid
+        }
+        return null;
+    }
+
+    // Response class for API calls
+    public static class AuthStatus {
+        private boolean authenticated;
+        private String email;
+
+        public AuthStatus(boolean authenticated, String email) {
+            this.authenticated = authenticated;
+            this.email = email;
+        }
+
+        public boolean isAuthenticated() {
+            return authenticated;
+        }
+
+        public String getEmail() {
+            return email;
+        }
+
+        public void setAuthenticated(boolean authenticated) {
+            this.authenticated = authenticated;
+        }
+
+        public void setEmail(String email) {
+            this.email = email;
+        }
     }
 }

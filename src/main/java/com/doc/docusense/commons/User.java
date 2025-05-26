@@ -9,9 +9,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Data
+@Getter
+@Setter
 @Table(name = "USERS")
 public class User {
 
@@ -71,87 +75,83 @@ public class User {
 
     }
 
-    public void setVerificationToken(String verificationToken) {
-        this.verificationToken = verificationToken;
-    }
-
-    public boolean isVerified() {
-        return isVerified;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getFirstName() {
-        return firstName;
-    }
-
-    public void setFirstName(String firstName) {
-        this.firstName = firstName;
-    }
-
-    public String getSurname() {
-        return surname;
-    }
-
-    public void setSurname(String surname) {
-        this.surname = surname;
-    }
-
-    public String getPhoneNumber() {
-        return phoneNumber;
-    }
-
-    public void setPhoneNumber(String phoneNumber) {
-        this.phoneNumber = phoneNumber;
-    }
-
-    public String getOfficeLocation() {
-        return officeLocation;
-    }
-
-    public void setOfficeLocation(String officeLocation) {
-        this.officeLocation = officeLocation;
-    }
-
-    public String getCompanyRole() {
-        return companyRole;
-    }
-
-    public void setCompanyRole(String companyRole) {
-        this.companyRole = companyRole;
-    }
-
-    public String getHashPassword() {
-        return hashPassword;
-    }
-
-    public void setHashPassword(String hashPassword) {
-        this.hashPassword = hashPassword;
-    }
-
-    public Dept getDept() {
-        return dept;
-    }
-
-    public void setDept(Dept dept) {
-        this.dept = dept;
-    }
+//    public void setVerificationToken(String verificationToken) {
+//        this.verificationToken = verificationToken;
+//    }
+//
+//    public boolean isVerified() {
+//        return isVerified;
+//    }
+//
+//    public String getEmail() {
+//        return email;
+//    }
+//
+//    public void setEmail(String email) {
+//        this.email = email;
+//    }
+//
+//    public String getFirstName() {
+//        return firstName;
+//    }
+//
+//    public void setFirstName(String firstName) {
+//        this.firstName = firstName;
+//    }
+//
+//    public String getSurname() {
+//        return surname;
+//    }
+//
+//    public void setSurname(String surname) {
+//        this.surname = surname;
+//    }
+//
+//    public String getPhoneNumber() {
+//        return phoneNumber;
+//    }
+//
+//    public void setPhoneNumber(String phoneNumber) {
+//        this.phoneNumber = phoneNumber;
+//    }
+//
+//    public String getOfficeLocation() {
+//        return officeLocation;
+//    }
+//
+//    public void setOfficeLocation(String officeLocation) {
+//        this.officeLocation = officeLocation;
+//    }
+//
+//    public String getCompanyRole() {
+//        return companyRole;
+//    }
+//
+//    public void setCompanyRole(String companyRole) {
+//        this.companyRole = companyRole;
+//    }
+//
+//    public String getHashPassword() {
+//        return hashPassword;
+//    }
+//
+//    public void setHashPassword(String hashPassword) {
+//        this.hashPassword = hashPassword;
+//    }
+//
+//    public Dept getDept() {
+//        return dept;
+//    }
+//
+//    public void setDept(Dept dept) {
+//        this.dept = dept;
+//    }
 
     public boolean isUser() {
-        return (this instanceof User);
+        return true;
     }
 
-    public boolean isAdmin() {
-        return admin;
-    }
-
-//    @Override
+    //    @Override
 //    public boolean equals(Object o) {
 //        if (this == o) return true;
 //        if (!(o instanceof Person that)) return false;

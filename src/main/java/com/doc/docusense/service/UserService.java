@@ -45,7 +45,7 @@ public class UserService implements UserDetailsService {
         newUser.setCompanyRole(dto.getCompanyRole());
 
         try {
-            newUser.setDept(Dept.valueOf(dto.getDept()));
+            newUser.setDept(Dept.valueOf(String.valueOf(dto.getDept())));
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Invalid department: " + dto.getDept());
         }

@@ -4,19 +4,17 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
-import org.apache.commons.lang3.builder.EqualsBuilder;
-import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "DOCUMENT")
-@DiscriminatorValue("DOCUMENT")
+@Table(name = "document") // Use lowercase table name
 @Getter
 @Setter
 @Data
+@DiscriminatorValue("DOCUMENT")
 public class DocumentMetadata {
 
     @Id
@@ -24,18 +22,20 @@ public class DocumentMetadata {
     private long id;
 
     @CreationTimestamp
+    @Column(name = "created_at") // Explicitly map to snake_case
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
+    @Column(name = "updated_at") // Explicitly map to snake_case
     private LocalDateTime updatedAt;
 
-    @Column(name = "filename", nullable = false)
+    @Column(name = "filename")
     private String filename;
 
-    @Column(name = "mimeType")
+    @Column(name = "mime_type")
     private String mimeType;
 
-    @Column(name = "extention") // Consider fixing typo to "extension" if possible in DB too
+    @Column(name = "EXTENTION")
     private String extension;
 
     @Column(name = "size")
@@ -45,38 +45,50 @@ public class DocumentMetadata {
     private String path;
 
     @Column(name = "status")
+    @Enumerated(EnumType.STRING)
     private Status status;
 
-    public DocumentMetadata() {}
+    public DocumentMetadata(){}
 
     public DocumentMetadata(String filename, String mimeType, String extension,
                             long size, String path) {
         this.filename = filename;
         this.mimeType = mimeType;
-        this.extension = extension;
+        this.extension = detectExtension(filename);
         this.size = size;
         this.path = path;
         this.status = Status.UPLOADED;
     }
 
-    @Override
-    public boolean equals(Object obj) {
-        return EqualsBuilder.reflectionEquals(this, obj);
-    }
+    public static String detectExtension(String filename) {
+        if (filename == null || filename.trim().isEmpty()) {
+            return "";
+        }
 
-    @Override
-    public int hashCode() {
-        return HashCodeBuilder.reflectionHashCode(this);
+        // Remove any path separators and get just the filename
+        String cleanFilename = filename.substring(filename.lastIndexOf('/') + 1);
+        cleanFilename = cleanFilename.substring(cleanFilename.lastIndexOf('\\') + 1);
+
+        // Find the last dot
+        int lastDotIndex = cleanFilename.lastIndexOf('.');
+
+        // If no dot found, or dot is at the beginning (hidden files), return empty string
+        if (lastDotIndex == -1 || lastDotIndex == 0) {
+            return "";
+        }
+
+        // Extract extension and convert to lowercase
+        return cleanFilename.substring(lastDotIndex + 1).toLowerCase().trim();
     }
 
     @Override
     public String toString() {
         return "The Metadata of the file is given by the " +
-                "id: " + id + '\'' +
-                ", filename: '" + filename + '\'' +
-                ", mimeType: '" + mimeType + '\'' +
-                ", extension: '" + extension + '\'' +
-                ", size: " + size +
-                " and path: '" + path + '\'';
+            "id: " + id + '\'' +
+            ", filename: '" + filename + '\'' +
+            ", mimeType: '" + mimeType + '\'' +
+            ", extension: '" + extension + '\'' +
+            ", size: " + size +
+            "and path: '" + path + '\'';
     }
 }
