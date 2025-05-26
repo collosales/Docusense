@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
@@ -106,5 +108,24 @@ public class SignatureController {
             return false;
         }
         return true;
+    }
+
+    @PostMapping("/workflow/{docuId}/test/{userId}/")
+    public ResponseEntity<?> createWorkflowTest(@PathVariable long docuId, @PathVariable long userId) {
+        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+        if (optional.isEmpty())
+            return ResponseEntity.status(404).body("File not found");
+        Optional<User> optionalUser = userService.getUserById(userId);
+        if (optionalUser.isEmpty())
+            return ResponseEntity.status(406).body("User not found");
+
+        List<Long> ids = new ArrayList<>();
+        ids.add(userId);
+        try {
+            workflow.createIdWorkflow(ids, optional.get());
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(406).body("User not found");
+        }
+        return ResponseEntity.ok().build();
     }
 }
