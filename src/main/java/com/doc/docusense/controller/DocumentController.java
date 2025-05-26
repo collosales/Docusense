@@ -71,7 +71,7 @@ public class DocumentController {
     }
 
     /**
-     * Returns the current status of a document in workflow
+     * Updates then returns the current status of a document in workflow
      * @param docuId id of document
      * @return status of document workflow
      */

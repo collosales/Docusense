@@ -35,7 +35,7 @@ public class SignatureController {
      * This will also try to sign the document using the user's department if
      * a signature with the id is not present
      */
-    @PostMapping("/sign/{docuId}")
+    @PostMapping("/{docuId}")
     public ResponseEntity<String> signById(@PathVariable long docuId, @RequestParam("userId") Long userId) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if(optional.isEmpty())
@@ -61,7 +61,7 @@ public class SignatureController {
      * This will also try to sign the document using the user's department if
      * a signature with the id is not present
      */
-    @PostMapping("/sign/{docuId}/email")
+    @PostMapping("/{docuId}/email")
     public ResponseEntity<String> signByEmail(@PathVariable long docuId, @RequestParam("email") String email) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if(optional.isEmpty())
@@ -85,7 +85,7 @@ public class SignatureController {
      * @param userId id of user signing
      * @return error code if request is not successful or 200 if request was successful
      */
-    @PostMapping("/sign/{docuId}/dept")
+    @PostMapping("/{docuId}/dept")
     public ResponseEntity<String> signByDept(@PathVariable long docuId, @RequestParam("userId") Long userId) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if(optional.isEmpty())
