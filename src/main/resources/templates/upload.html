@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Upload</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .upload-section {
+            background: #f8f9ff;
+            border: 2px dashed #667eea;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 15px 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .file-input-label:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+
+        .upload-button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .upload-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .upload-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .info-section {
+            margin-bottom: 25px;
+        }
+
+        .info-section h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+            font-weight: 500;
+        }
+
+        .info-box {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 0 10px 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            min-height: 60px;
+        }
+
+        .success {
+            color: #22c55e;
+            font-weight: 600;
+        }
+
+        .error {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .file-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .drag-over {
+            border-color: #22c55e !important;
+            background: #f0fdf4 !important;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📄 Document Upload</h1>
+
+    <div class="upload-section" id="dropZone">
+        <div class="file-icon">📁</div>
+        <label for="fileInput" class="file-input-label">
+            Choose File
+        </label>
+        <input type="file" id="fileInput" class="file-input" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png">
+        <p style="margin-top: 10px; color: #666;">or drag and drop a file here</p>
+        <button id="uploadButton" class="upload-button" disabled>
+            Upload Document
+        </button>
+    </div>
+
+    <div class="info-section">
+        <h3>📋 File Information</h3>
+        <div id="fileInfo" class="info-box">No file selected</div>
+    </div>
+
+    <div class="info-section">
+        <h3>🔄 Server Response</h3>
+        <div id="serverResponse" class="info-box">Ready to upload...</div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const fileInput = document.getElementById("fileInput");
+        const fileInfo = document.getElementById("fileInfo");
+        const uploadButton = document.getElementById("uploadButton");
+        const dropZone = document.getElementById("dropZone");
+        const serverResponse = document.getElementById("serverResponse");
+
+        // File input change handler
+        fileInput.addEventListener("change", handleFileSelect);
+
+        // Drag and drop handlers
+        dropZone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropZone.classList.add("drag-over");
+        });
+
+        dropZone.addEventListener("dragleave", () => {
+            dropZone.classList.remove("drag-over");
+        });
+
+        dropZone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropZone.classList.remove("drag-over");
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect();
+            }
+        });
+
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            if (file) {
+                fileInfo.innerHTML = `<strong>✅ File Selected:</strong>
+📁 Name: ${file.name}
+📏 Size: ${(file.size / 1024).toFixed(2)} KB
+🏷️ Type: ${file.type || 'Unknown'}
+📅 Modified: ${new Date(file.lastModified).toLocaleString()}`;
+                uploadButton.disabled = false;
+                uploadButton.style.background = "linear-gradient(135deg, #667eea 0%, #764ba2 100%)";
+            } else {
+                fileInfo.textContent = "No file selected";
+                uploadButton.disabled = true;
+                uploadButton.style.background = "#ccc";
+            }
+        }
+
+        // Upload button click handler
+        uploadButton.addEventListener("click", handleUpload);
+    });
+
+    async function handleUpload() {
+        const fileInput = document.getElementById("fileInput");
+        const file = fileInput.files[0];
+        const serverResponse = document.getElementById("serverResponse");
+        const uploadButton = document.getElementById("uploadButton");
+
+        if (!file) {
+            alert("Please select a file first.");
+            return;
+        }
+
+        // Update UI for upload state
+        uploadButton.disabled = true;
+        uploadButton.innerHTML = '<span class="loading"></span>Uploading...';
+        serverResponse.innerHTML = "🔄 Uploading file...";
+
+        const formData = new FormData();
+        formData.append("document", file);
+
+        console.log("🚀 Sending request to: /api/documents/upload");
+        console.log("📄 File being uploaded:", file.name);
+
+        try {
+            const response = await fetch("/api/documents/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            console.log("📡 Response status:", response.status);
+            console.log("📋 Response headers:", [...response.headers.entries()]);
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            const result = await response.text();
+            console.log("✅ Server response:", result);
+
+            serverResponse.innerHTML = `<span class="success">✅ SUCCESS!</span>
+${result}`;
+
+        } catch (error) {
+            console.error("❌ Upload error:", error);
+            serverResponse.innerHTML = `<span class="error">❌ UPLOAD FAILED</span>
+Error: ${error.message}
+
+💡 Troubleshooting:
+* Check if your Spring Boot server is running
+* Verify the server is running on the expected port
+* Check browser console (F12) for more details
+* Ensure the endpoint /api/documents/upload exists`;
+        } finally {
+            // Reset button state
+            uploadButton.disabled = false;
+            uploadButton.innerHTML = "Upload Document";
+        }
+    }
+
+    // Test server connection on page load
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            console.log("🔍 Testing server connection...");
+            const response = await fetch("/api/documents/test", { method: "GET" });
+            console.log("🔗 Server connection test:", response.status);
+        } catch (error) {
+            console.warn("⚠️ Server connection test failed:", error.message);
+        }
+    });
+</script>
+</body>
+</html>
+
+
