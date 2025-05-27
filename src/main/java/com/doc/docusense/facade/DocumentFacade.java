@@ -28,7 +28,7 @@ public class DocumentFacade {
         this.documentRepository = documentRepository;
     }
 
-    public DocumentMetadataDTO saveFile(MultipartFile file) throws IOException {
+    public DocumentMetadataDTO saveFile(MultipartFile file) throws IOException, Exception {
 
         return documentService.detect(documentService.save(file));
     }
@@ -60,6 +60,10 @@ public class DocumentFacade {
 
     public List<DocumentMetadata> getDocumentsByUser(String email) {
         return documentService.getDocumentsByUser(email);
+    }
+
+    public List<DocumentMetadata> getDocumentsByExtension(String extension) {
+        return documentService.getDocumentsByExtension(extension);
     }
 
     public boolean isValidDocument(DocumentMetadata documentMetaData) {

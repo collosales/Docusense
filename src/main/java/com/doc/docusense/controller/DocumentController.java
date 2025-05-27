@@ -67,7 +67,7 @@ public class DocumentController {
     }
 
 
-    @GetMapping(path = {"", "/"})
+    @GetMapping("/search")
     public ResponseEntity<List<DocumentMetadata>> searchByKeyword(@RequestParam("keyword") String keyword) {
         List<DocumentMetadata> results = documentFacade.searchByFileNameKeyword(keyword);
         return ResponseEntity.ok(results);
@@ -76,6 +76,12 @@ public class DocumentController {
     @GetMapping("/user/{email}")
     public ResponseEntity<List<DocumentMetadata>> getDocumentsByUser(@PathVariable String email) {
         List<DocumentMetadata> documents = documentFacade.getDocumentsByUser(email);
+        return ResponseEntity.ok(documents);
+    }
+
+    @GetMapping("/extensions/{extension}")
+    public ResponseEntity<List<DocumentMetadata>> getDocumentsByExtension(@PathVariable String extension){
+        List<DocumentMetadata> documents = documentFacade.getDocumentsByExtension(extension);
         return ResponseEntity.ok(documents);
     }
 
