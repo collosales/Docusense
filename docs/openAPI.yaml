@@ -1,0 +1,698 @@
+openapi: 3.0.0
+info:
+  title: DocuSense API
+  version: 1.0.0
+  description: >
+    DocuSense is an internal document management system that supports document uploads, workflows, and simulated AI services. 
+    The User API supports secure account management with role-based access control: User < Admin. 
+    Admins manage accounts and roles, while users manage profiles. Endpoints ensure data security with hashed passwords and JWTs. 
+    Real AI and full frontend features are planned for future development.
+
+servers:
+  - url: http://localhost:8080/api
+tags:
+  - name: User
+    description: Everything related to the users.
+  - name: Admin
+    description: Everything related to the admin.
+  - name: Document
+    description: Everything related to the documents.
+  - name: Signature
+    description: Everything related to the signatures.
+  - name: HTML
+    description: Everything related to the HTML conversion.
+
+
+paths:
+
+  ### User Endpoints ##################################################################################
+
+  /users/register:
+    post:
+      tags:
+        - User
+      summary: Register a new user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistration'
+            example:
+              email: "ana.banana@example.com"
+              firstName: "Ana"
+              surname: "Banana"
+              phoneNumber: "123456789"
+              officeLocation: "Amsterdam"
+              dept: "TECHNICAL"
+              companyRole: "Developer"
+              password: "Apple123"
+              confirmPassword: "Apple123"
+      responses:
+        '201':
+          description: User successfully registered
+          content:
+            application/json:
+              example:
+                message: "User registered successfully. Please verify your email."
+                userId: 42
+                email: "ana.banana@example.com"
+        '400':
+          description: Bad request (e.g., password mismatch)
+        '409':
+          description: User already exists
+        '500':
+          description: Server error
+
+  /users/login:
+    post:
+      tags:
+        - User
+      summary: User login.
+      parameters:
+        - in: query
+          name: email
+          schema: { type: string }
+          required: true
+        - in: query
+          name: password
+          schema: { type: string }
+          required: true
+      responses:
+        '200':
+          description: Login successful
+          content:
+            text/plain:
+              example: "Login successful"
+        '401':
+          description: Invalid credentials
+        '500':
+          description: Server error
+
+  /users:
+    get:
+      tags:
+        - User
+      summary: Retrieve all users.
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              example:
+                - id: 1
+                  email: "admin@docu.com"
+                  firstName: "Admin"
+                  dept: "TECHNICAL"
+                  admin: true
+                - id: 2
+                  email: "ana.ban@example.com"
+                  firstName: "Ana"
+                  dept: "LEGAL"
+                  admin: false
+
+  /users/auth-status:
+    get:
+      tags:
+        - User
+      summary: Check authentication status.
+      description: >
+        Checks if a valid JWT token is present and associated with a verified user. 
+        Returns the authentication status along with user information if authenticated.
+      responses:
+        '200':
+          description: Auth status response
+          content:
+            application/json:
+              example:
+                authenticated: true
+                email: "ana.ban@example.com"
+                userId: 33
+
+
+  /users/{email}:
+    get:
+      tags:
+        - User
+      summary: Retrieve user by email.
+      parameters:
+        - in: path
+          name: email
+          schema: { type: string }
+          required: true
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              example:
+                id: 2
+                email: "ana.ban@example.com"
+                firstName: "Ana"
+                dept: "LEGAL"
+                admin: false
+        '404':
+          description: User not found
+
+  /users/verify:
+    get:
+      tags:
+        - User
+      summary: Verify user email with token.
+      parameters:
+        - in: query
+          name: token
+          schema: { type: string }
+          required: true
+      responses:
+        '201':
+          description: Email verified successfully
+          content:
+            text/plain:
+              example: "Email successfully verified!"
+        '403':
+          description: Invalid or expired token
+
+
+  ### Document Endpoints ###########################################################################
+
+  /documents/upload:
+    post:
+      tags:
+        - Document
+      summary: Upload a document.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                document:
+                  type: string
+                  format: binary
+                  description: The file to upload.
+      responses:
+        '200':
+          description: Document uploaded successfully
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "Uploaded successfully: DocumentMetadataDTO{path='files/invoice.pdf', size=123456, type='application/pdf'}"
+        '500':
+          description: Error during upload or unexpected error
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "Error saving file: File system error (disk full)"
+
+  /documents/detect:
+    get:
+      tags:
+        - Document
+      summary: Detect document type by filename.
+      parameters:
+        - in: query
+          name: filename
+          required: true
+          schema:
+            type: string
+          description: Name of the file to detect (e.g., "invoice.pdf").
+      responses:
+        '200':
+          description: Successfully retrieved document metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentMetadataDTO'
+              examples:
+                example-1:
+                  summary: Example response
+                  value:
+                    path: "uploads/invoice.pdf"
+                    size: 123456
+                    type: "application/pdf"
+                    status: "success"
+        '400':
+          description: Error retrieving document metadata (e.g., file not found or invalid)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentMetadataDTO'
+              examples:
+                example-1:
+                  summary: Error response
+                  value:
+                    path: "uploads/nonexistentfile.pdf"
+                    size: 0
+                    type: ""
+                    status: "error: file not found"
+
+  /workflow/{docuId}:
+    get:
+      tags:
+        - Document
+      summary: Returns the current status of a document in workflow.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document whose workflow status is requested
+      responses:
+        '200':
+          description: Status of the document workflow
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "APPROVED"
+        '404':
+          description: Document not found
+          content:
+            text/plain:
+              example: "File not found"
+
+  /workflow/{docuId}/createByIds:
+    put:
+      tags:
+        - Document
+      summary: Creates a workflow for a document by specifying user IDs.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to create workflow for
+        - in: query
+          name: userId
+          required: true
+          schema:
+            type: integer
+          description: ID of the user creating the workflow
+        - in: query
+          name: idList
+          required: true
+          schema:
+            type: string
+          description: Semicolon-separated list of user IDs to include in the workflow (e.g., "1;2;3")
+      responses:
+        '200':
+          description: Workflow created successfully
+        '404':
+          description: Document not found
+          content:
+            text/plain:
+              example: "File not found"
+        '406':
+          description: Invalid request (user not found or targets list empty)
+          content:
+            text/plain:
+              examples:
+                userNotFound:
+                  summary: User not found
+                  value: "User not found"
+                targetsEmpty:
+                  summary: Empty targets
+                  value: "Targets list is empty"
+        '401':
+          description: Unauthorized - Not an admin
+          content:
+            text/plain:
+              example: "Not an admin"
+
+
+  /workflow/{docuId}/createByEmail:
+    put:
+      tags:
+        - Document
+      summary: Creates a workflow for a document by specifying user emails.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to create workflow for
+        - in: query
+          name: userId
+          required: true
+          schema:
+            type: integer
+          description: ID of the user creating the workflow
+        - in: query
+          name: emailList
+          required: true
+          schema:
+            type: string
+          description: Semicolon-separated list of user emails to include in the workflow (e.g., "ana@example.com;ioana@example.com")
+      responses:
+        '200':
+          description: Workflow created successfully
+        '404':
+          description: Document not found
+          content:
+            text/plain:
+              example: "File not found"
+        '406':
+          description: Invalid request (user not found or targets list empty)
+          content:
+            text/plain:
+              examples:
+                userNotFound:
+                  summary: User not found
+                  value: "User not found"
+                targetsEmpty:
+                  summary: Empty targets
+                  value: "Targets list is empty"
+        '401':
+          description: Unauthorized - Not an admin
+          content:
+            text/plain:
+              example: "Not an admin"
+
+
+  /workflow/{docuId}/createByDepts:
+    put:
+      tags:
+        - Document
+      summary: Creates a workflow for a document by specifying departments.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to create workflow for
+        - in: query
+          name: userId
+          required: true
+          schema:
+            type: integer
+          description: ID of the user creating the workflow
+        - in: query
+          name: deptList
+          required: true
+          schema:
+            type: string
+          description: Semicolon-separated list of department names to include in the workflow (e.g., "TECHNICAL;LEGAL")
+      responses:
+        '200':
+          description: Workflow created successfully
+        '404':
+          description: Document not found
+          content:
+            text/plain:
+              example: "File not found"
+        '406':
+          description: Invalid request (user not found or targets list empty)
+          content:
+            text/plain:
+              examples:
+                userNotFound:
+                  summary: User not found
+                  value: "User not found"
+                targetsEmpty:
+                  summary: Empty department list
+                  value: "Targets not found"
+        '401':
+          description: Unauthorized - Not an admin
+          content:
+            text/plain:
+              example: "Not an admin"
+
+
+  ### Signature Endpoints ##########################################################################
+
+
+  /sign/{docuId}:
+    post:
+      tags:
+        - Signature
+      summary: Sign a document by user ID.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to be signed
+        - in: query
+          name: userId
+          required: true
+          schema:
+            type: integer
+          description: ID of the user signing the document
+      responses:
+        '200':
+          description: Signature successfully added or already valid
+        '404':
+          description: Document or signature not found
+          content:
+            text/plain:
+              example: "File not found" # Or "Signature not valid for this document"
+        '406':
+          description: User not found
+          content:
+            text/plain:
+              example: "User not found"
+
+
+  /sign/{docuId}/email:
+    post:
+      tags:
+        - Signature
+      summary: Sign a document by user email.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to be signed
+        - in: query
+          name: email
+          required: true
+          schema:
+            type: string
+          description: Email of the user signing the document
+      responses:
+        '200':
+          description: Signature successfully added or already valid
+        '404':
+          description: Document or signature not found
+          content:
+            text/plain:
+              example: "File not found" # Or "Signature not valid for this document"
+        '406':
+          description: User not found
+          content:
+            text/plain:
+              example: "User not found"
+
+  /sign/{docuId}/dept:
+    post:
+      tags:
+        - Signature
+      summary: Sign a document by user’s department.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to be signed
+        - in: query
+          name: userId
+          required: true
+          schema:
+            type: integer
+          description: ID of the user whose department signs the document
+      responses:
+        '200':
+          description: Department signature successfully added
+        '404':
+          description: Document or signature not valid
+          content:
+            text/plain:
+              example: "File not found" # Or "Signature not valid for this document"
+        '406':
+          description: User not found
+          content:
+            text/plain:
+              example: "User not found"
+
+
+
+  ### HTML Conversion Endpoint ########################################################################
+
+
+  /:
+    get:
+      tags:
+        - HTML
+      summary: Redirects to the login page.
+      responses:
+        '302':
+          description: Redirect to login page
+          content:
+            text/html:
+              example: "<html><body>Redirecting to /logini</body></html>"
+
+  /upload:
+    get:
+      tags:
+        - HTML
+      summary: Upload page (if user is authenticated).
+      responses:
+        '200':
+          description: Upload page returned
+          content:
+            text/html:
+              example: "<html><body>Upload Page</body></html>"
+        '302':
+          description: Redirect to login if unauthenticated
+          content:
+            text/html:
+              example: "<html><body>Redirecting to /logini</body></html>"
+
+  /logini:
+    get:
+      tags:
+        - HTML
+      summary: Login page (if user not logged in).
+      responses:
+        '200':
+          description: Login page returned
+          content:
+            text/html:
+              example: "<html><body>Login Page</body></html>"
+        '302':
+          description: Redirect to upload if already logged in
+          content:
+            text/html:
+              example: "<html><body>Redirecting to /upload</body></html>"
+
+  /registeri:
+    get:
+      tags:
+        - HTML
+      summary: Registration page (if user not signed up).
+      responses:
+        '200':
+          description: Registration page returned
+          content:
+            text/html:
+              example: "<html><body>Signup Page</body></html>"
+        '302':
+          description: Redirect to upload if already logged in
+          content:
+            text/html:
+              example: "<html><body>Redirecting to /upload</body></html>"
+
+
+  /api/auth/status:
+    get:
+      tags:
+        - HTML
+      summary: Check the current authentication status of the user.
+      description: >
+        Checks if the request contains a valid JWT token. 
+        Returns an object indicating whether the user is authenticated and the user's email if authenticated.
+      responses:
+        '200':
+          description: Authentication status response
+          content:
+            application/json:
+              example:
+                authenticated: true
+                userEmail: "ana.ban@example.com"
+        '401':
+          description: User is not authenticated or token is invalid
+          content:
+            application/json:
+              example:
+                authenticated: false
+                userEmail: null
+
+
+
+components:
+  schemas:
+    DocumentMetadataDTO:
+      type: object
+      properties:
+        path:
+          type: string
+          description: The file path where the document is stored.
+          example: "uploads/invoice.pdf"
+        size:
+          type: integer
+          description: The size of the document in bytes.
+          example: 123456
+        type:
+          type: string
+          description: The MIME type of the document.
+          example: "application/pdf"
+        status:
+          type: string
+          description: Status of the detection process.
+          example: "success"
+
+    UserRegistration:
+      type: object
+      description: Details required for registering a new user.
+      properties:
+        email:
+          type: string
+          description: User's email address.
+          example: "jane.doe@example.com"
+        firstName:
+          type: string
+          description: User's first name.
+          example: "Jane"
+        surname:
+          type: string
+          description: User's surname.
+          example: "Doe"
+        phoneNumber:
+          type: string
+          description: User's contact phone number.
+          example: "+1234567890"
+        officeLocation:
+          type: string
+          description: User's office location.
+          example: "Amsterdam"
+        department:
+          type: string
+          description: Department the user belongs to.
+          example: "LEGAL"
+        companyRole:
+          type: string
+          description: User's role within the company.
+          example: "Accountant"
+        password:
+          type: string
+          description: User's chosen password.
+          example: "mere123MERE"
+        confirmPassword:
+          type: string
+          description: Confirmation of user's chosen password.
+          example: "mere123MERE"
+
+    SignatureRequest:
+      type: object
+      description: Request for signing a document.
+      properties:
+        documentId:
+          type: integer
+          description: ID of the document to sign.
+          example: 101
+        signatureData:
+          type: string
+          description: Encoded or textual signature data.
+          example: "Ana Banana Signature"
