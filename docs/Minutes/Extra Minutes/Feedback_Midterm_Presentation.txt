@@ -1,0 +1,34 @@
+----- Feedback Midterm Presentation -----
+
+
+
+* Presentation itself *
+
+ -> "INTRODUCTION" - better:
+    - engage the "not technical" audience, by mentioning the "PROBLEM ANALYSIS"
+    - mention real-life "USE CASES" (eg.: an editing company - each editor reviews a paper in a certain order = workflow)
+    - COMPARISON with other apps - Why is our app better? - the other apps are missing some level of customization (see project plan)
+
+ -> more VISUAL representations (eg.: workflow)
+ -> have the "Use Cases" connected with the "Requirements" - or just overall more connections throughout the presentation
+ -> talk less about the requirements (also no screenshots, more effort into visuals)
+ -> instead of "Risks", use "Risk solutions" as a title
+ -> have more REASONING for the design choices you make
+ -> overall better flow of the presentation - more coherent
+ -> mention current PROGRESS
+ -> improve DEMO - prepare a script for testing workflow/ add minimalist UI, showcase as many features as you can (eg.: have auto-filled email/ password/ etc.)
+ -> have clearer SOURCES/ references (maybe on the paper you give to people etc.)
+ -> Q&A - only 1 person answering a question at a time
+ 
+ 
+
+* Project itself *
+
+ -> be more CREATIVE:
+     - add new requirements/ features)
+     - add password constraints, email domain constraints (use existing libraries)
+     - add a message to inform user of too large files (MAX SIZE = ...)
+ -> PLAN better: weekly sprints etc.
+ -> TESTING insufficient
+ -> to be implemented - REJECT signing workflows - what happens afterwards? go back to previous signer? talk about it with the client.
+
