@@ -47,7 +47,11 @@ public class HtmlController {
         return "signup";
     }
 
-    // API endpoint to check authentication status (useful for AJAX calls)
+    /**
+     * API endpoint to check authentication status (useful for AJAX calls).
+     * @param request HttpServletRequest containing the potential JWT token
+     * @return AuthStatus object containing the authentication state and user's email (if authenticated)
+     */
     @GetMapping("/api/auth/status")
     @ResponseBody
     public AuthStatus checkAuthStatus(HttpServletRequest request) {
@@ -69,6 +73,11 @@ public class HtmlController {
         return new AuthStatus(isAuthenticated, userEmail);
     }
 
+    /**
+     * Checks if the user is logged in.
+     * @param request HttpServletRequest containing the JWT token
+     * @return true if the user is authenticated (valid token), false otherwise
+     */
     private boolean isUserLoggedIn(HttpServletRequest request) {
         try {
             String token = extractToken(request);
@@ -84,6 +93,12 @@ public class HtmlController {
         }
     }
 
+    /**
+     * Extracts the JWT token from the HTTP request.
+     * Checks in order: Authorization header, cookies, and request parameter.
+     * @param request HttpServletRequest containing the JWT token
+     * @return the extracted JWT token if present, otherwise null
+     */
     static String extractToken(HttpServletRequest request) {
         // Try to get token from Authorization header first (Bearer token)
         String authHeader = request.getHeader("Authorization");
@@ -110,7 +125,11 @@ public class HtmlController {
         return null;
     }
 
-    // Helper method to get the authenticated user's email
+    /**
+     * Helper method to get the authenticated user's email.
+     * @param request HttpServletRequest containing the JWT token
+     * @return the authenticated user's email if token is valid, otherwise null
+     */
     private String getAuthenticatedUserEmail(HttpServletRequest request) {
         try {
             String token = extractToken(request);

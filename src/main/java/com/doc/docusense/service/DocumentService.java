@@ -39,34 +39,49 @@ public class DocumentService {
 //        return detector.probeMimeType(filePath);
 //    }
 
+    /**
+     * Detects metadata of a document from its file path.
+     *
+     * This method checks if the file exists, retrieves its details (name, size, path, MIME type),
+     * stores this metadata in the database, and returns a response DTO with the results.
+     *
+     * @param filePath the path to the document file
+     * @return DocumentMetadataDTO containing the document's metadata and status of the detection
+     */
     public DocumentMetadataDTO detect(String filePath) {
+        // Create "path" object & initialize the response DTO and the metadata entity
         Path path = Paths.get(filePath);
         DocumentMetadataDTO response = new DocumentMetadataDTO();
         DocumentMetadata documentMetadata = new DocumentMetadata();
+
+        // Check if the file exists on the path
         if (!Files.exists(path)) {
             response.setStatus("error: file not found");
             return response;
         }
 
         try {
+            // Get the metadata from the file details
             documentMetadata.setFilename(path.getFileName().toString());
             documentMetadata.setSize(Files.size(path));
             documentMetadata.setPath(filePath);
 
+            // Detect the file type (default = "unknown" if unavailable)
             String mime = Files.probeContentType(path);
             documentMetadata.setMimeType(mime != null ? mime : "unknown");
 
-            // Get extension
+            // Get file extension
             String filename = path.getFileName().toString();
             int dotIndex = filename.lastIndexOf(".");
             //documentMetadata.setExtension(dotIndex != -1 ? filename.substring(dotIndex + 1) : "none");
+
             response.setDocumentMetadata(documentMetadata);
             docuRepo.save(documentMetadata);
             response.setStatus("success");
+
         } catch (IOException e) {
             response.setStatus("error: " + e.getMessage());
         }
-
         return response;
     }
 

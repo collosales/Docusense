@@ -36,8 +36,19 @@ public class DocumentController {
         this.userService = userService;
     }
 
+    /**
+     * Handles the uploading of a document to the server.
+     *
+     * This endpoint accepts a multipart form file (e.g., from a form or API call)
+     * and attempts to save it using the DocumentFacade.
+     * It returns a success message with metadata if the upload succeeds, or a 500 error if an error occurs.
+     *
+     * @param file the uploaded document as a MultipartFile (from the request parameter "document")
+     * @return ResponseEntity containing a success message with metadata, or an error message (500)
+     */
     @PostMapping("/upload")
     public ResponseEntity<String> uploadDocument(@RequestParam("document") MultipartFile file) {
+        // Output the file info
         System.out.println("🔄 Upload endpoint hit - File: " + file.getOriginalFilename());
         System.out.println("📏 File size: " + file.getSize());
         System.out.println("🏷️ File content type: " + file.getContentType());
@@ -47,15 +58,20 @@ public class DocumentController {
         System.out.println("👤 Current user: " + (auth != null ? auth.getName() : "anonymous"));
 
         try {
+            // Successful upload
             DocumentMetadataDTO savedPath = documentFacade.saveFile(file);
             System.out.println("✅ Facade returned: " + savedPath.toString());
             return ResponseEntity.ok("Uploaded successfully: " + savedPath.toString());
+
         } catch (IOException e) {
+            // File saving fails (IO exception)
             System.err.println("❌ Error in upload: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error saving file: " + e.getMessage());
+
         } catch (Exception e) {
+            // Unexpected internal errors
             System.err.println("❌ Unexpected error: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -63,6 +79,15 @@ public class DocumentController {
         }
     }
 
+    /**
+     * Detects and retrieves the metadata of a specified document based on its filename.
+     *
+     * This endpoint processes a GET request with the filename as a query parameter,
+     * locates the document, and returns its metadata (e.g., size, type, status).
+     *
+     * @param filename the name of the document file to detect
+     * @return  ResponseEntity containing DocumentMetadataDTO with file details and HTTP status
+     */
     @GetMapping("/detect")
     public ResponseEntity<DocumentMetadataDTO> detectDocumentType(@RequestParam("filename") String filename) {
         DocumentMetadataDTO metadata = documentFacade.detectFile("uploads/" + filename);
@@ -96,13 +121,21 @@ public class DocumentController {
     @PutMapping("workflow/{docuId}/createByIds")
     public ResponseEntity<?> createWorkflow(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("idList") String idList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
+
+        // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
+
+        // Signing users list is empty
         if(idList == null || idList.equals(""))
             return ResponseEntity.status(406).body("Targets list is empty");
+
+        // User is NOT an admin
         if(!userService.validate(userId))
             return ResponseEntity.status(401).body("Not an admin");
 
@@ -126,13 +159,21 @@ public class DocumentController {
     @PutMapping("workflow/{docuId}/createByEmail")
     public ResponseEntity<?> createWorkflowByEmails(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("emailList") String emailList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
+
+        // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
+
+        // Signing users' emails list is empty
         if(emailList == null || emailList.equals(""))
             return ResponseEntity.status(406).body("Targets list is empty");
+
+        // User is NOT an admin
         if(!userService.validate(userId))
             return ResponseEntity.status(401).body("Not an admin");
 
@@ -156,13 +197,21 @@ public class DocumentController {
     @PutMapping("workflow/{docuId}/createByDepts")
     public ResponseEntity<?> createWorkflowByDept(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("deptList") String deptList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
+
+        // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
+
+        // Signing users' departments list is empty
         if(deptList == null || deptList.equals(""))
             return ResponseEntity.status(406).body("Targets not found");
+
+        // User is NOT an admin
         if(!userService.validate(userId))
             return ResponseEntity.status(401).body("Not an admin");
 

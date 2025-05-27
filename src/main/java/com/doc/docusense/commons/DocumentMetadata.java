@@ -60,6 +60,11 @@ public class DocumentMetadata {
         this.status = Status.UPLOADED;
     }
 
+    /**
+     * Detect file extension (type).
+     * @param filename the name of the file to be inspected
+     * @return the file extension String
+     */
     public static String detectExtension(String filename) {
         if (filename == null || filename.trim().isEmpty()) {
             return "";
