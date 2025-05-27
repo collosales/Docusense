@@ -42,23 +42,37 @@ public class UserController {
         this.jwtUtil = jwtUtil;
     }
 
+    /**
+     * Handles user registration requests.
+     *
+     * This method accepts a UserRegistrationDTO object from the request body,
+     * performs validation checks (password matching and email presence),
+     * checks for existing users, generates or updates verification tokens,
+     * and registers new users if they do not already exist.
+     *
+     * @param dto UserRegistrationDTO object containing registration information
+     * @return ResponseEntity with status and message indicating the registration result
+     */
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@RequestBody UserRegistrationDTO dto) {
         System.out.println("adadawdawd");
         try {
+            // Extract email from request body
             logger.info("Received registration request for email: {}", dto.getEmail());
 
-            // Validation
+            // Check if password matches
             if (!dto.getPassword().equals(dto.getConfirmPassword())) {
                 logger.warn("Password mismatch for email: {}", dto.getEmail());
                 return ResponseEntity.badRequest().body("Passwords do not match");
             }
+
+            // Check if provided email is valid
             if (dto.getEmail() == null || dto.getEmail().isEmpty()) {
                 logger.warn("Empty email received");
                 return ResponseEntity.badRequest().body("Email is required");
             }
 
-            // Check for existing user
+            // Check if user already exists
             Optional<User> existingUser = userRepository.findByEmail(dto.getEmail());
             if (existingUser.isPresent()) {
                 User user = existingUser.get();
@@ -92,7 +106,6 @@ public class UserController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Registration failed: User not saved");
             }
-
             System.out.println("ccccccccd");
 
             return ResponseEntity.ok()
@@ -110,6 +123,18 @@ public class UserController {
 
     }
 
+    /**
+     * Handles user login requests.
+     *
+     * This method authenticates the user by checking their provided email and password.
+     * If authentication is successful, it generates a JWT token, sets it in an HTTP-only cookie,
+     * and returns user details along with the token. Otherwise, it responds with unauthorized status.
+     *
+     * @param email user's email provided as a request parameter
+     * @param password user's password provided as a request parameter
+     * @param response HttpServletResponse used to set the JWT token cookie
+     * @return ResponseEntity with status and message indicating the login result
+     */
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestParam String email, @RequestParam String password,
                                    HttpServletResponse response) {
@@ -122,11 +147,11 @@ public class UserController {
                 // Generate JWT token
                 String token = JwtTokenUtil.generateToken(email);
 
-                // Set token in HTTP-only cookie
+                // Set token in HTTP-only cookie (so it cannot be accessed via JavaScript in the browser)
                 Cookie jwtCookie = new Cookie("jwt_token", token);
                 jwtCookie.setHttpOnly(true);
                 jwtCookie.setPath("/");
-                jwtCookie.setMaxAge(60); // 24 hours
+                jwtCookie.setMaxAge(60); // 24 hours OR 1 hour = 60 sec?
                 // jwtCookie.setSecure(true); // Uncomment for HTTPS
                 response.addCookie(jwtCookie);
 
@@ -152,20 +177,37 @@ public class UserController {
         }
     }
 
-    // NEW METHOD - Auth status check endpoint
+    /**
+     * Checks the authentication status of the current user based on a JWT token.
+     *
+     * Extracts the JWT token from the request headers (e.g., Authorization header).
+     * Validates the token to ensure it is properly signed and not expired.
+     * Looks up the user by the email extracted from the token.
+     * Confirms the user's verification status.
+     *
+     * Exceptions are caught and logged to ensure the method fails 'gracefully'.
+     *
+     * @param request the HTTP servlet request containing headers and other metadata
+     * @return a ResponseEntity containing the authentication status JSON
+     */
     @GetMapping("/auth-status")
     public ResponseEntity<?> checkAuthStatus(HttpServletRequest request) {
         try {
+            // Extract the JWT token from the request header
             String token = HtmlController.extractToken(request);
 
+            // No token provided => user not authenticated
             if (token == null) {
                 return ResponseEntity.ok(Map.of("authenticated", false));
             }
 
+            // Validate the JWT token
             if (jwtUtil.validateToken(token)) {
+                // Extract email from token and look up the user in the database
                 String email = jwtUtil.extractEmail(token);
                 Optional<User> userOpt = userRepository.findByEmail(email);
 
+                // User found and verified => return "authenticated = true" + user_info
                 if (userOpt.isPresent() && userOpt.get().isVerified()) {
                     User user = userOpt.get();
                     return ResponseEntity.ok(Map.of(
@@ -176,9 +218,11 @@ public class UserController {
                 }
             }
 
+            // Invalid token / user not verified
             return ResponseEntity.ok(Map.of("authenticated", false));
 
         } catch (Exception e) {
+            // Unexpected errors
             logger.error("Auth status check failed", e);
             return ResponseEntity.ok(Map.of("authenticated", false));
         }
@@ -190,6 +234,12 @@ public class UserController {
         return userService.getAllUsers();
     }
 
+
+    /**
+     * Retrieves a user by their email.
+     * @param email of the user to retrieve
+     * @return ResponseEntity containing the User object if found, or 404 Not Found if not.
+     */
     @GetMapping("/{email}")
     public ResponseEntity<User> getUserByEmail(@PathVariable String email) {
         return userService.getUserByEmail(email)
@@ -338,23 +388,42 @@ public class UserController {
 
 
 
+    /**
+     * Endpoint to verify a user's email using a JWT token.
+     * If the token is valid and matches the user's verification token,
+     * the user's account is marked as verified.
+     *
+     * @param token the verification JWT token
+     * @return ResponseEntity with a verification result message
+     */
     @GetMapping("/verify")
     public ResponseEntity<String> verifyEmail(@RequestParam("token") String token) {
+        // Extract email from token
         String email = jwtUtil.extractEmail(token);
+
+        // Find user by email
         Optional<User> userOpt = userRepository.findByEmail(email);
+
+        // Check if user exists & token is valid
         if (userOpt.isEmpty() || userOpt.get().getVerificationToken() == null) {
-            System.out.println("pipi");
+            System.out.println("user not exists || invalid token");
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Token Expired!");
         }
+
         User user = userOpt.get();
+
+        // Validate token and match it with stored token
         if (!jwtUtil.validateToken(token) || !token.equals(user.getVerificationToken())) {
-            System.out.println("part");
+            System.out.println("not validated token || token not match with stored");
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Token Expired!");
         }
+
+        // Mark user as verified
         user.setVerificationToken(null);
         user.setVerified(true);
         userRepository.save(user);
-        System.out.println("cacaca");
+
+        System.out.println("email verified yey");
         return ResponseEntity.status(HttpStatus.CREATED).body("Email successfully verified!");
     }
 }
