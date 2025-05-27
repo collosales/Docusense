@@ -34,6 +34,16 @@ public class UserService implements UserDetailsService {
         return userRepository.findAll();
     }
 
+    /**
+     * Registers a new user in the system by mapping the data from the UserRegistrationDTO to a User entity.
+     * Validates the provided department and encodes the password.
+     * Sets the user as unverified and generates a verification token.
+     * Saves the user and returns the persisted entity.
+     *
+     * @param dto UserRegistrationDTO containing the new user's data
+     * @return the newly created and persisted User entity
+     * @throws IllegalArgumentException if the provided department is invalid
+     */
     @Transactional
     public User registerNewUser(UserRegistrationDTO dto) {
         User newUser = new User();
@@ -65,6 +75,13 @@ public class UserService implements UserDetailsService {
 
         return savedUser;
     }
+
+    /**
+     * Loads a user's details by their email (username) for authentication purposes.
+     * @param username the email of the user
+     * @return UserDetails containing the user's email, hashed password, and assigned roles
+     * @throws UsernameNotFoundException if the user is not found
+     */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
@@ -96,6 +113,17 @@ public class UserService implements UserDetailsService {
         System.out.println("nu e user");
         return null;
     }
+
+    public List<User> getUsersByDept(Dept dept) { return userRepository.findByDept(dept); }
+
+    public List<User> getUsersByOffice(String location) {
+        return userRepository.findByOfficeLocation(location);
+    }
+
+    public List<User> getUsersByCompanyRole(String role) {
+        return userRepository.findByCompanyRole(role);
+    }
+
 
     public Optional<User> getUserById(long id) {
         return userRepository.getUserById(id);
