@@ -50,13 +50,14 @@ public class SecurityConfig {
         http
             // Disable CSRF for APIs and H2 console
             .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/api/**", "/h2-console/**")
+                .ignoringRequestMatchers("/api/**", "/h2-console/**", "/api/sign/**")
             )
 
             // Allow frame access for H2 console
             .headers(headers -> headers
                 .frameOptions(frame -> frame.sameOrigin())
             )
+
 
             // Configure endpoint access rules
             .authorizeHttpRequests(auth -> auth
@@ -67,7 +68,7 @@ public class SecurityConfig {
                     "/api/users/auth-status", "/api/users/login",
                     "/css/**", "/signup.js", "/images/**",
                         "/webjars/**", "/h2-console/**",
-                        "/upload", "/api/documents/upload"
+                        "/upload", "/api/documents/upload", "/api/sign/**"
                 ).permitAll()
 
                 // All other endpoints require authentication
