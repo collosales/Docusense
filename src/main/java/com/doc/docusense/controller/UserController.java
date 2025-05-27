@@ -1,5 +1,6 @@
 package com.doc.docusense.controller;
 
+import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.UserRepository;
@@ -18,13 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import static com.doc.docusense.controller.HtmlController.extractToken;
 
@@ -121,7 +116,6 @@ public class UserController {
                 ));
 
         } catch (Exception e) {
-            // Server error handling
             logger.error("Registration failed", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body("Registration failed: " + e.getMessage());
@@ -252,6 +246,147 @@ public class UserController {
             .map(user -> new ResponseEntity<>(user, HttpStatus.OK))
             .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
+
+
+    /**
+     * Retrieves a list of users belonging to a specified department.
+     * @param dept requested parameter - the department where to search for users
+     * @return ResponseEntity containing a list of users or error messages(404, 400)
+     */
+    @GetMapping("/department")
+    public ResponseEntity<?> getUsersByDepartment(@RequestParam Dept dept) {
+        try {
+            List<User> users = userService.getUsersByDept(dept);
+
+            // No users found in the department
+            if (users.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("No users found for department: " + dept);
+            }
+            return ResponseEntity.ok(users);
+        } catch (IllegalArgumentException e) {
+            // The provided dept is not a valid enum value = department doesn't exist
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Invalid department value provided: " + dept);
+        }
+    }
+
+    /**
+     * Retrieves a list of users belonging to a specified office.
+     * @param location requested parameter - the office where to search for users
+     * @return ResponseEntity containing a list of users or error messages(404)
+     */
+    @GetMapping("/office")
+    public ResponseEntity<?> getUsersByOffice(@RequestParam String location) {
+        List<User> users = userService.getUsersByOffice(location);
+
+        // No users found in the office
+        if (users.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("No users found for office location: " + location);
+        }
+        return ResponseEntity.ok(users);
+    }
+
+    /**
+     * Retrieves a list of users with a specified role.
+     * @param role requested parameter - the role to search users by
+     * @return ResponseEntity containing a list of users or error messages(404)
+     */
+    @GetMapping("/role")
+    public ResponseEntity<?> getUsersByCompanyRole(@RequestParam String role) {
+        List<User> users = userService.getUsersByCompanyRole(role);
+
+        // No users found with the provided role
+        if (users.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("No users found for company role: " + role);
+        }
+        return ResponseEntity.ok(users);
+    }
+
+    /**
+     * Update user details of an existing user, identified by their email.
+     * @param email of the user to be updates
+     * @param updatedUser updated information provided in the request body
+     * @return ResponseEntity with the updated user or an error message (404).
+     */
+    @PutMapping("/{email}")
+    public ResponseEntity<User> updateUser(@PathVariable String email, @RequestBody User updatedUser) {
+        Optional<User> userOpt = userService.getUserByEmail(email);
+        // User not found
+        if (userOpt.isEmpty()) return ResponseEntity.notFound().build();
+
+        // Update user's details
+        User existing = userOpt.get();
+        existing.setFirstName(updatedUser.getFirstName());
+        existing.setSurname(updatedUser.getSurname());
+        existing.setPhoneNumber(updatedUser.getPhoneNumber());
+        existing.setOfficeLocation(updatedUser.getOfficeLocation());
+        existing.setDept(updatedUser.getDept());
+        existing.setCompanyRole(updatedUser.getCompanyRole());
+        userRepository.save(existing);
+
+        return ResponseEntity.ok(existing);
+    }
+
+    /**
+     * Deletes a user identified by their ID, only if the requester is an admin.
+     * Call should look like this: /api/users/3?requesterEmail=admin@gmail.com
+     *
+     * @param requesterEmail email of admin who wants to perform the delete action
+     * @param id of the user to be deleted
+     * @return ResponseEntity with the status of the operation (200, 403, 404)
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteUser(@RequestParam String requesterEmail, @PathVariable Long id) {
+        Optional<User> requesterOpt = userRepository.findByEmail(requesterEmail);
+
+        // If no email provided for admin check OR if not admin
+        if (requesterOpt.isEmpty() || !requesterOpt.get().isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only admins can delete users!");
+        }
+
+        // If user to be deleted does NOT exist
+        if (!userRepository.existsById(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+
+        userRepository.deleteById(id);
+        return ResponseEntity.ok("User deleted successfully.");
+    }
+
+    /**
+     * Promotes a user to admin role, only if the requester is an admin.
+     * Call should look like this: /api/users/3/promote?requesterEmail=admin@gmail.com
+     *
+     * @param requesterEmail email of the admin who wants to promote a user
+     * @param id of the user to be promoted
+     * @return ResponseEntity with the status of the operation (200, 403, 404)
+     */
+    @PutMapping("/promote/{id}")
+    public ResponseEntity<String> promoteToAdmin(@RequestParam String requesterEmail, @PathVariable Long id) {
+        Optional<User> requesterOpt = userRepository.findByEmail(requesterEmail);
+
+        // If no email provided for admin check OR if not admin
+        if (requesterOpt.isEmpty() || !requesterOpt.get().isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Only admins can create admins!");
+        }
+
+        // Check if user exists
+        Optional<User> userOpt = userRepository.getUserById(id);
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+
+        // Update user
+        User user = userOpt.get();
+        user.setAdmin(true);
+        userRepository.save(user);
+        return ResponseEntity.ok("User promoted to admin.");
+    }
+
+
 
     /**
      * Endpoint to verify a user's email using a JWT token.

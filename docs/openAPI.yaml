@@ -25,7 +25,7 @@ tags:
 
 paths:
 
-  ### User Endpoints ##################################################################################
+  ### User Endpoints ###############################################
 
   /users/register:
     post:
@@ -154,6 +154,247 @@ paths:
         '404':
           description: User not found
 
+
+    put:
+      tags:
+        - User
+      summary: Update user information by email.
+      parameters:
+        - in: path
+          name: email
+          schema:
+            type: string
+          required: true
+          description: Email of the user to update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistration'
+            example:
+              firstName: "John"
+              surname: "Doe"
+              phoneNumber: "+123456789"
+              officeLocation: "Rotterdam"
+              dept: "LEGAL"
+              companyRole: "Manager"
+      responses:
+        '200':
+          description: User updated successfully
+          content:
+            application/json:
+              example:
+                id: 42
+                email: "john.doe@example.com"
+                firstName: "John"
+                surname: "Doe"
+                phoneNumber: "+123456789"
+                officeLocation: "Rotterdam"
+                dept: "LEGAL"
+                companyRole: "Manager"
+                admin: false
+                isVerified: true
+        '404':
+          description: User not found
+
+  /users/department:
+    get:
+      tags:
+        - User
+      summary: Get users by department.
+      parameters:
+        - in: query
+          name: dept
+          required: true
+          schema:
+            type: string
+            enum:
+              - TECHNICAL
+              - LEGAL
+              - FINANCIAL
+              - LOGISTICS
+      responses:
+        '200':
+          description: List of users in the specified department
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserRegistration'
+              examples:
+                example-1:
+                  summary: Example response
+                  value:
+                    - id: 1
+                      email: "tech@docusense.com"
+                      firstName: "Tech"
+                      dept: "TECHNICAL"
+                      admin: false
+                    - id: 2
+                      email: "dev@docusense.com"
+                      firstName: "Developer"
+                      dept: "TECHNICAL"
+                      admin: false
+        '400':
+          description: Bad request (e.g., missing or invalid department)
+          content:
+            text/plain:
+              example: "Invalid department value provided."
+        '404':
+          description: No users found for the specified department
+          content:
+            text/plain:
+              example: "No users found for department: TECHNICAL"
+
+  /users/office:
+    get:
+      tags:
+        - User
+      summary: Get users by office location.
+      parameters:
+        - in: query
+          name: location
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of users in the specified office location
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserRegistration'
+              examples:
+                example-1:
+                  summary: Example response
+                  value:
+                    - id: 3
+                      email: "paris@docusense.com"
+                      firstName: "Pierre"
+                      officeLocation: "Paris"
+                      admin: false
+                    - id: 4
+                      email: "rome@docusense.com"
+                      firstName: "Romeo"
+                      officeLocation: "Rome"
+                      admin: false
+
+  /users/role:
+    get:
+      tags:
+        - User
+      summary: Get users by company role.
+      parameters:
+        - in: query
+          name: role
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of users with the specified company role
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserRegistration'
+              examples:
+                example-1:
+                  summary: Example response
+                  value:
+                    - id: 5
+                      email: "manager@docusense.com"
+                      firstName: "Mandy"
+                      companyRole: "Manager"
+                      admin: true
+                    - id: 6
+                      email: "staff@docusense.com"
+                      firstName: "Steve"
+                      companyRole: "Staff"
+                      admin: false
+
+  /users/{id}:
+    delete:
+      tags:
+        - Admin
+      summary: Delete a user by ID (Admin only)
+      description: >
+        Deletes a user identified by their ID, only if the requester is an admin.
+        Request must include the requester's email as a query parameter and it should look like this: /api/users/3?requesterEmail=admin@gmail.com
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the user to delete
+        - in: query
+          name: requesterEmail
+          schema:
+            type: string
+          required: true
+          description: Email of the admin requesting the deletion
+      responses:
+        '200':
+          description: User deleted successfully
+          content:
+            text/plain:
+              example: "User deleted successfully."
+        '403':
+          description: Only admins can delete users
+          content:
+            text/plain:
+              example: "Only admins can delete users!"
+        '404':
+          description: User not found
+          content:
+            text/plain:
+              example: "User not found."
+
+  /users/promote/{id}:
+    put:
+      tags:
+        - Admin
+      summary: Promote a user to admin (Admin only)
+      description: >
+        Promotes a user to admin role by ID, only if the requester is an admin. 
+        Request must include the requester's email as a query parameter and it should look like this: /api/users/3/promote?requesterEmail=admin@gmail.com
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID of the user to promote
+        - in: query
+          name: requesterEmail
+          required: true
+          schema:
+            type: string
+          description: Email of the requester (must be admin)
+      responses:
+        '200':
+          description: User promoted to admin
+          content:
+            text/plain:
+              example: "User promoted to admin."
+        '403':
+          description: Requester is not authorized (not an admin or email missing)
+          content:
+            text/plain:
+              example: "Only admins can create admins!"
+        '404':
+          description: User to be promoted not found
+          content:
+            text/plain:
+              example: "User not found."
+
+
   /users/verify:
     get:
       tags:
@@ -174,7 +415,7 @@ paths:
           description: Invalid or expired token
 
 
-  ### Document Endpoints ###########################################################################
+  ### Document Endpoints ##########################################
 
   /documents/upload:
     post:
@@ -426,7 +667,7 @@ paths:
               example: "Not an admin"
 
 
-  ### Signature Endpoints ##########################################################################
+  ### Signature Endpoints #############################################
 
 
   /sign/{docuId}:
@@ -528,7 +769,7 @@ paths:
 
 
 
-  ### HTML Conversion Endpoint ########################################################################
+  ### HTML Conversion Endpoint #######################################
 
 
   /:
