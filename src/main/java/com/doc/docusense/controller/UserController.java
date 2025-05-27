@@ -30,15 +30,12 @@ public class UserController {
 
     private final UserService userService;
 
-    private final UserRepository userRepository;
-
     private final JwtTokenUtil jwtUtil;
 
     @Autowired
     public UserController(UserService userService, UserRepository userRepository,
                           PasswordEncoder passwordEncoder, JwtTokenUtil jwtUtil) {
         this.userService = userService;
-        this.userRepository = userRepository;
         this.jwtUtil = jwtUtil;
     }
 
@@ -73,7 +70,7 @@ public class UserController {
             }
 
             // Check if user already exists
-            Optional<User> existingUser = userRepository.findByEmail(dto.getEmail());
+            Optional<User> existingUser = userService.getUserByEmail(dto.getEmail());
             if (existingUser.isPresent()) {
                 User user = existingUser.get();
                 if (user.isVerified()) {
@@ -87,7 +84,7 @@ public class UserController {
                 String token = JwtTokenUtil.generateToken(dto.getEmail());
                 user.setVerificationToken(token);
                 System.out.println(user.toString());
-                userRepository.save(user);
+                userService.saveUser(user);
                 System.out.println(user.toString());
                 System.out.println("MMMMMMMMM");
                 logger.info("Updated verification token for existing user: {}", dto.getEmail());
@@ -100,7 +97,7 @@ public class UserController {
             logger.info("Successfully registered new user with ID: {}", newUser.getId());
 
             // Verify registration
-            Optional<User> savedUserCheck = userRepository.findByEmail(dto.getEmail());
+            Optional<User> savedUserCheck = userService.getUserByEmail(dto.getEmail());
             if (!savedUserCheck.isPresent()) {
                 logger.error("User not found after registration: {}", dto.getEmail());
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -205,7 +202,7 @@ public class UserController {
             if (jwtUtil.validateToken(token)) {
                 // Extract email from token and look up the user in the database
                 String email = jwtUtil.extractEmail(token);
-                Optional<User> userOpt = userRepository.findByEmail(email);
+                Optional<User> userOpt = userService.getUserByEmail(email);
 
                 // User found and verified => return "authenticated = true" + user_info
                 if (userOpt.isPresent() && userOpt.get().isVerified()) {
@@ -325,7 +322,7 @@ public class UserController {
         existing.setOfficeLocation(updatedUser.getOfficeLocation());
         existing.setDept(updatedUser.getDept());
         existing.setCompanyRole(updatedUser.getCompanyRole());
-        userRepository.save(existing);
+        userService.saveUser(existing);
 
         return ResponseEntity.ok(existing);
     }
@@ -340,7 +337,7 @@ public class UserController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteUser(@RequestParam String requesterEmail, @PathVariable Long id) {
-        Optional<User> requesterOpt = userRepository.findByEmail(requesterEmail);
+        Optional<User> requesterOpt = userService.getUserByEmail(requesterEmail);
 
         // If no email provided for admin check OR if not admin
         if (requesterOpt.isEmpty() || !requesterOpt.get().isAdmin()) {
@@ -348,11 +345,11 @@ public class UserController {
         }
 
         // If user to be deleted does NOT exist
-        if (!userRepository.existsById(id)) {
+        if (!userService.existsById(id)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
         }
 
-        userRepository.deleteById(id);
+        userService.deleteById(id);
         return ResponseEntity.ok("User deleted successfully.");
     }
 
@@ -366,7 +363,7 @@ public class UserController {
      */
     @PutMapping("/promote/{id}")
     public ResponseEntity<String> promoteToAdmin(@RequestParam String requesterEmail, @PathVariable Long id) {
-        Optional<User> requesterOpt = userRepository.findByEmail(requesterEmail);
+        Optional<User> requesterOpt = userService.getUserByEmail(requesterEmail);
 
         // If no email provided for admin check OR if not admin
         if (requesterOpt.isEmpty() || !requesterOpt.get().isAdmin()) {
@@ -374,7 +371,7 @@ public class UserController {
         }
 
         // Check if user exists
-        Optional<User> userOpt = userRepository.getUserById(id);
+        Optional<User> userOpt = userService.getUserById(id);
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
         }
@@ -382,7 +379,7 @@ public class UserController {
         // Update user
         User user = userOpt.get();
         user.setAdmin(true);
-        userRepository.save(user);
+        userService.saveUser(user);
         return ResponseEntity.ok("User promoted to admin.");
     }
 
@@ -402,7 +399,7 @@ public class UserController {
         String email = jwtUtil.extractEmail(token);
 
         // Find user by email
-        Optional<User> userOpt = userRepository.findByEmail(email);
+        Optional<User> userOpt = userService.getUserByEmail(email);
 
         // Check if user exists & token is valid
         if (userOpt.isEmpty() || userOpt.get().getVerificationToken() == null) {
@@ -421,7 +418,7 @@ public class UserController {
         // Mark user as verified
         user.setVerificationToken(null);
         user.setVerified(true);
-        userRepository.save(user);
+        userService.saveUser(user);
 
         System.out.println("email verified yey");
         return ResponseEntity.status(HttpStatus.CREATED).body("Email successfully verified!");
