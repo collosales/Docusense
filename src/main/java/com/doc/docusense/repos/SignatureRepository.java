@@ -15,4 +15,5 @@ public interface SignatureRepository extends JpaRepository<Signature, Long> {
     List<Signature> getSignaturesByDocument_Id(long documentId);
 
     Optional<Signature> getSignatureByDeptAndDocument_Id(Dept dept, Long docuId);
+    List<Signature> findAllByDocumentIdAndAndCustomStatus(long docuId, String status);
 }

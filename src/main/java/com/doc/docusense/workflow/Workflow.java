@@ -3,22 +3,27 @@ package com.doc.docusense.workflow;
 import com.doc.docusense.commons.*;
 import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.repos.SignatureRepository;
+import com.doc.docusense.repos.StatusRepository;
 import com.doc.docusense.repos.UserRepository;
+import com.doc.docusense.service.StatusManager;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 @Service
 public class Workflow {
     private transient final UserRepository userRepo;
     private transient final DocumentRepository docuRepo;
     private transient final SignatureRepository signRepo;
+    private transient final StatusRepository statusRepository;
 
-    public Workflow(UserRepository userRepo, DocumentRepository docuRepo, SignatureRepository signRepo) {
+    private StatusManager statusManager;
+    public Workflow(UserRepository userRepo, DocumentRepository docuRepo, SignatureRepository signRepo, StatusRepository statusRepository) {
         this.userRepo = userRepo;
         this.docuRepo = docuRepo;
         this.signRepo = signRepo;
+        this.statusRepository = statusRepository;
+
     }
 
     /**
@@ -142,4 +147,43 @@ public class Workflow {
         else
             return Status.IN_REVIEW;
     }
+
+    public String checkAndUpdateCustomStatus(DocumentMetadata docu, String status){
+        List<Signature> targets = signRepo.findAllByDocumentIdAndAndCustomStatus(docu.getId(), status);
+        boolean all = true;
+        if(targets.isEmpty())
+            return "UPLOADED";
+        for(Signature s : targets){
+            if(!s.isSigned())
+                all = false;
+        }
+        if(all) {
+            if(docu.getStatus_index() == docu.getMax_index())
+            {
+                docu.setStatus(Status.COMPLETED);
+            }
+            docu.setStatus_index(docu.getStatus_index() + 1);
+        }
+        return String.valueOf(statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index()));
+    }
+
+    public String signCustomByEmail( long docuId, String email) throws NoSuchElementException {
+        Optional<Signature> target = signRepo.getSignatureByDocument_IdAndPersonsEmail(docuId, email);
+        boolean all = true;
+        if(!target.get().isEnabled())
+            return "Not signing yet.";
+        target.get().updateSigned();
+        signRepo.save(target.get());
+        return "Success";
+    }
+
+    public int countByDocument(long id){
+        List<Custom_Status> statuses = statusRepository.findAllByDocument(id);
+        Set<String> count = new HashSet<>();
+        for(Custom_Status c : statuses)
+            count.add(c.getName());
+        return count.size();
+    }
+
+
 }
