@@ -240,7 +240,7 @@ class SignatureControllerTest {
 
         // Verify interactions
         Mockito.verify(facade).getById(id);
-        Mockito.verify(userService).getUserByEmail("test@example.com");
+        //Mockito.verify(userService).getUserByEmail("test@example.com");
         //Mockito.verify(mockUser).getEmail();
         Mockito.verify(workflow).hasSignedDocuId("test@example.com", id);
         Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());

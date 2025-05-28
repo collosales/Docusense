@@ -33,7 +33,5 @@ class UserControllerTest {
     void getUserByEmail() {
     }
 
-    @Test
-    void verifyEmail() {
-    }
+
 }
