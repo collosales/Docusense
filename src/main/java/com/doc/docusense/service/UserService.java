@@ -132,4 +132,14 @@ public class UserService implements UserDetailsService {
     public boolean validate(long id){
         return userRepository.getUserById(id).get().isAdmin();
     }
+
+    public boolean existsById(Long id) { return userRepository.existsById(id); }
+
+    public void deleteById(Long id) { userRepository.deleteById(id); }
+
+    public void saveUser(User user) { userRepository.save(user); }
+
+    public Optional<User> findByEmail(String email) {
+        return userRepository.findByEmail(email);
+    }
 }
