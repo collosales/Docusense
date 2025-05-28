@@ -69,6 +69,14 @@
             background: white;
         }
 
+        .inputbox input.valid {
+            border-color: #28a745;
+        }
+
+        .inputbox input.invalid {
+            border-color: #dc3545;
+        }
+
         .inputbox select {
             cursor: pointer;
         }
@@ -111,6 +119,85 @@
             color: #6c757d;
         }
 
+        .validation-icon {
+            position: absolute;
+            top: 15px;
+            right: 35px;
+            display: none;
+        }
+
+        .validation-message {
+            font-size: 12px;
+            margin-top: 5px;
+            color: #dc3545;
+            display: none;
+        }
+
+        .validation-message.success {
+            color: #28a745;
+        }
+
+        .password-strength {
+            margin-top: 5px;
+            display: none;
+        }
+
+        .strength-bar {
+            height: 4px;
+            background-color: #e9ecef;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+
+        .strength-fill {
+            height: 100%;
+            transition: all 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .strength-text {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .strength-weak {
+            background-color: #dc3545;
+            color: #dc3545;
+        }
+
+        .strength-medium {
+            background-color: #ffc107;
+            color: #ffc107;
+        }
+
+        .strength-strong {
+            background-color: #28a745;
+            color: #28a745;
+        }
+
+        .password-requirements {
+            font-size: 11px;
+            color: #6c757d;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .requirement {
+            margin: 2px 0;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .requirement.met {
+            color: #28a745;
+        }
+
+        .requirement-icon {
+            font-size: 10px;
+        }
+
         button {
             width: 100%;
             height: 45px;
@@ -126,9 +213,15 @@
             margin-bottom: 15px;
         }
 
-        button:hover {
+        button:hover:not(:disabled) {
             background: linear-gradient(to right, #764ba2, #667eea);
             transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
         }
 
         .back-to-login {
@@ -161,6 +254,18 @@
             background-color: rgba(231, 76, 60, 0.1);
             text-align: center;
             font-size: 14px;
+            display: none;
+        }
+
+        .success {
+            color: #28a745;
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: rgba(40, 167, 69, 0.1);
+            text-align: center;
+            font-size: 14px;
+            display: none;
         }
 
         /* Responsive design */
@@ -191,12 +296,16 @@
                 <input type="text" id="firstName" name="firstName" required/>
                 <label for="firstName">First Name</label>
                 <span class="icon">👤</span>
+                <span class="validation-icon" id="firstNameValidation"></span>
+                <div class="validation-message" id="firstNameMessage"></div>
             </div>
 
             <div class="inputbox">
                 <input type="text" id="surname" name="surname" required/>
                 <label for="surname">Surname</label>
                 <span class="icon">👤</span>
+                <span class="validation-icon" id="surnameValidation"></span>
+                <div class="validation-message" id="surnameMessage"></div>
             </div>
         </div>
 
@@ -204,6 +313,8 @@
             <input type="email" id="email" name="email" required/>
             <label for="email">Email</label>
             <span class="icon">📧</span>
+            <span class="validation-icon" id="emailValidation"></span>
+            <div class="validation-message" id="emailMessage"></div>
         </div>
 
         <div class="inputbox">
@@ -222,6 +333,8 @@
             <input type="tel" id="phoneNumber" name="phoneNumber"/>
             <label for="phoneNumber">Phone Number (optional)</label>
             <span class="icon">📱</span>
+            <span class="validation-icon" id="phoneValidation"></span>
+            <div class="validation-message" id="phoneMessage"></div>
         </div>
 
         <div class="inputbox">
@@ -241,21 +354,448 @@
                 <input type="password" id="password" name="password" required/>
                 <label for="password">Password</label>
                 <span class="icon">🔒</span>
+                <span class="validation-icon" id="passwordValidation"></span>
+                <div class="validation-message" id="passwordMessage"></div>
+
+                <div class="password-strength" id="passwordStrength">
+                    <div class="strength-bar">
+                        <div class="strength-fill" id="strengthFill"></div>
+                    </div>
+                    <div class="strength-text" id="strengthText">Password Strength</div>
+                </div>
+
+                <div class="password-requirements" id="passwordRequirements">
+                    <div class="requirement" id="lengthReq">
+                        <span class="requirement-icon">✗</span>
+                        <span>At least 8 characters</span>
+                    </div>
+                    <div class="requirement" id="uppercaseReq">
+                        <span class="requirement-icon">✗</span>
+                        <span>One uppercase letter</span>
+                    </div>
+                    <div class="requirement" id="lowercaseReq">
+                        <span class="requirement-icon">✗</span>
+                        <span>One lowercase letter</span>
+                    </div>
+                    <div class="requirement" id="numberReq">
+                        <span class="requirement-icon">✗</span>
+                        <span>One number</span>
+                    </div>
+                    <div class="requirement" id="specialReq">
+                        <span class="requirement-icon">✗</span>
+                        <span>One special character (!@#$%^&*)</span>
+                    </div>
+                </div>
             </div>
 
             <div class="inputbox">
                 <input type="password" id="confirmPassword" name="confirmPassword" required/>
                 <label for="confirmPassword">Confirm Password</label>
                 <span class="icon">🔒</span>
+                <span class="validation-icon" id="confirmPasswordValidation"></span>
+                <div class="validation-message" id="confirmPasswordMessage"></div>
             </div>
         </div>
 
-        <button type="submit">Create Account</button>
+        <button type="submit" id="submitBtn">Create Account</button>
 
         <a href="/logini" class="back-to-login">Back to Login</a>
 
         <div id="message" class="error"></div>
+        <div id="successMessage" class="success"></div>
     </form>
 </div>
+
+<script>
+    // Validation patterns
+    const patterns = {
+        email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+        name: /^[a-zA-Z\s'-]{2,50}$/,
+        phone: /^[\+]?[1-9][\d]{0,15}$/,
+        password: {
+            length: /.{8,}/,
+            uppercase: /[A-Z]/,
+            lowercase: /[a-z]/,
+            number: /[0-9]/,
+            special: /[!@#$%^&*(),.?":{}|<>]/
+        }
+    };
+
+    // Form validation state
+    const validationState = {
+        firstName: false,
+        surname: false,
+        email: false,
+        password: false,
+        confirmPassword: false,
+        phoneNumber: true // Optional field starts as valid
+    };
+
+    // Setup validation when DOM loads
+    document.addEventListener('DOMContentLoaded', function() {
+        setupValidation();
+    });
+
+    function setupValidation() {
+        // Name validation
+        document.getElementById('firstName').addEventListener('input', () => validateName('firstName'));
+        document.getElementById('firstName').addEventListener('blur', () => validateName('firstName'));
+
+        document.getElementById('surname').addEventListener('input', () => validateName('surname'));
+        document.getElementById('surname').addEventListener('blur', () => validateName('surname'));
+
+        // Email validation
+        document.getElementById('email').addEventListener('input', validateEmail);
+        document.getElementById('email').addEventListener('blur', validateEmail);
+
+        // Phone validation (optional)
+        document.getElementById('phoneNumber').addEventListener('input', validatePhone);
+        document.getElementById('phoneNumber').addEventListener('blur', validatePhone);
+
+        // Password validation
+        document.getElementById('password').addEventListener('input', validatePassword);
+        document.getElementById('password').addEventListener('focus', showPasswordRequirements);
+        document.getElementById('password').addEventListener('blur', hidePasswordRequirements);
+
+        // Confirm password validation
+        document.getElementById('confirmPassword').addEventListener('input', validateConfirmPassword);
+        document.getElementById('confirmPassword').addEventListener('blur', validateConfirmPassword);
+
+        // Form submission
+        document.getElementById('registerForm').addEventListener('submit', handleFormSubmit);
+    }
+
+    function validateName(fieldName) {
+        const input = document.getElementById(fieldName);
+        const validation = document.getElementById(fieldName + 'Validation');
+        const message = document.getElementById(fieldName + 'Message');
+        const value = input.value.trim();
+
+        if (!value) {
+            input.className = '';
+            validation.style.display = 'none';
+            message.style.display = 'none';
+            validationState[fieldName] = false;
+            return false;
+        }
+
+        if (patterns.name.test(value)) {
+            input.className = 'valid';
+            validation.innerHTML = '✓';
+            validation.style.color = '#28a745';
+            validation.style.display = 'block';
+            message.style.display = 'none';
+            validationState[fieldName] = true;
+            return true;
+        } else {
+            input.className = 'invalid';
+            validation.innerHTML = '✗';
+            validation.style.color = '#dc3545';
+            validation.style.display = 'block';
+            message.textContent = 'Name must be 2-50 characters, letters only';
+            message.style.display = 'block';
+            validationState[fieldName] = false;
+            return false;
+        }
+    }
+
+    function validateEmail() {
+        const input = document.getElementById('email');
+        const validation = document.getElementById('emailValidation');
+        const message = document.getElementById('emailMessage');
+        const value = input.value.trim();
+
+        if (!value) {
+            input.className = '';
+            validation.style.display = 'none';
+            message.style.display = 'none';
+            validationState.email = false;
+            return false;
+        }
+
+        if (patterns.email.test(value)) {
+            input.className = 'valid';
+            validation.innerHTML = '✓';
+            validation.style.color = '#28a745';
+            validation.style.display = 'block';
+            message.style.display = 'none';
+            validationState.email = true;
+            return true;
+        } else {
+            input.className = 'invalid';
+            validation.innerHTML = '✗';
+            validation.style.color = '#dc3545';
+            validation.style.display = 'block';
+            message.textContent = 'Please enter a valid email address';
+            message.style.display = 'block';
+            validationState.email = false;
+            return false;
+        }
+    }
+
+    function validatePhone() {
+        const input = document.getElementById('phoneNumber');
+        const validation = document.getElementById('phoneValidation');
+        const message = document.getElementById('phoneMessage');
+        const value = input.value.trim();
+
+        // Optional field - valid if empty
+        if (!value) {
+            input.className = '';
+            validation.style.display = 'none';
+            message.style.display = 'none';
+            validationState.phoneNumber = true;
+            return true;
+        }
+
+        if (patterns.phone.test(value)) {
+            input.className = 'valid';
+            validation.innerHTML = '✓';
+            validation.style.color = '#28a745';
+            validation.style.display = 'block';
+            message.style.display = 'none';
+            validationState.phoneNumber = true;
+            return true;
+        } else {
+            input.className = 'invalid';
+            validation.innerHTML = '✗';
+            validation.style.color = '#dc3545';
+            validation.style.display = 'block';
+            message.textContent = 'Please enter a valid phone number';
+            message.style.display = 'block';
+            validationState.phoneNumber = false;
+            return false;
+        }
+    }
+
+    function validatePassword() {
+        const input = document.getElementById('password');
+        const validation = document.getElementById('passwordValidation');
+        const message = document.getElementById('passwordMessage');
+        const password = input.value;
+
+        if (!password) {
+            input.className = '';
+            validation.style.display = 'none';
+            message.style.display = 'none';
+            updatePasswordStrength(0);
+            updateRequirements(password);
+            validationState.password = false;
+            // Also revalidate confirm password
+            validateConfirmPassword();
+            return false;
+        }
+
+        // Check individual requirements
+        const requirements = {
+            length: patterns.password.length.test(password),
+            uppercase: patterns.password.uppercase.test(password),
+            lowercase: patterns.password.lowercase.test(password),
+            number: patterns.password.number.test(password),
+            special: patterns.password.special.test(password)
+        };
+
+        updateRequirements(password);
+
+        // Calculate strength
+        const metRequirements = Object.values(requirements).filter(Boolean).length;
+        const strength = Math.min(metRequirements / 5, 1);
+        updatePasswordStrength(strength);
+
+        // Password is valid if it meets at least 4 requirements
+        if (metRequirements >= 4) {
+            input.className = 'valid';
+            validation.innerHTML = '✓';
+            validation.style.color = '#28a745';
+            validation.style.display = 'block';
+            message.style.display = 'none';
+            validationState.password = true;
+            // Revalidate confirm password when password changes
+            validateConfirmPassword();
+            return true;
+        } else {
+            input.className = 'invalid';
+            validation.innerHTML = '✗';
+            validation.style.color = '#dc3545';
+            validation.style.display = 'block';
+            message.textContent = 'Password must meet the requirements below';
+            message.style.display = 'block';
+            validationState.password = false;
+            // Revalidate confirm password when password changes
+            validateConfirmPassword();
+            return false;
+        }
+    }
+
+    function validateConfirmPassword() {
+        const passwordInput = document.getElementById('password');
+        const confirmInput = document.getElementById('confirmPassword');
+        const validation = document.getElementById('confirmPasswordValidation');
+        const message = document.getElementById('confirmPasswordMessage');
+
+        const password = passwordInput.value;
+        const confirmPassword = confirmInput.value;
+
+        if (!confirmPassword) {
+            confirmInput.className = '';
+            validation.style.display = 'none';
+            message.style.display = 'none';
+            validationState.confirmPassword = false;
+            return false;
+        }
+
+        if (password === confirmPassword && password.length > 0) {
+            confirmInput.className = 'valid';
+            validation.innerHTML = '✓';
+            validation.style.color = '#28a745';
+            validation.style.display = 'block';
+            message.style.display = 'none';
+            validationState.confirmPassword = true;
+            return true;
+        } else {
+            confirmInput.className = 'invalid';
+            validation.innerHTML = '✗';
+            validation.style.color = '#dc3545';
+            validation.style.display = 'block';
+            message.textContent = 'Passwords do not match';
+            message.style.display = 'block';
+            validationState.confirmPassword = false;
+            return false;
+        }
+    }
+
+    function updatePasswordStrength(strength) {
+        const strengthFill = document.getElementById('strengthFill');
+        const strengthText = document.getElementById('strengthText');
+        const passwordStrength = document.getElementById('passwordStrength');
+
+        if (strength === 0) {
+            passwordStrength.style.display = 'none';
+            return;
+        }
+
+        passwordStrength.style.display = 'block';
+
+        const percentage = strength * 100;
+        strengthFill.style.width = percentage + '%';
+
+        if (strength < 0.4) {
+            strengthFill.className = 'strength-fill strength-weak';
+            strengthText.textContent = 'Weak';
+            strengthText.className = 'strength-text strength-weak';
+        } else if (strength < 0.8) {
+            strengthFill.className = 'strength-fill strength-medium';
+            strengthText.textContent = 'Medium';
+            strengthText.className = 'strength-text strength-medium';
+        } else {
+            strengthFill.className = 'strength-fill strength-strong';
+            strengthText.textContent = 'Strong';
+            strengthText.className = 'strength-text strength-strong';
+        }
+    }
+
+    function updateRequirements(password) {
+        const requirements = {
+            lengthReq: patterns.password.length.test(password),
+            uppercaseReq: patterns.password.uppercase.test(password),
+            lowercaseReq: patterns.password.lowercase.test(password),
+            numberReq: patterns.password.number.test(password),
+            specialReq: patterns.password.special.test(password)
+        };
+
+        Object.keys(requirements).forEach(reqId => {
+            const element = document.getElementById(reqId);
+            const icon = element.querySelector('.requirement-icon');
+
+            if (requirements[reqId]) {
+                element.classList.add('met');
+                icon.textContent = '✓';
+            } else {
+                element.classList.remove('met');
+                icon.textContent = '✗';
+            }
+        });
+    }
+
+    function showPasswordRequirements() {
+        document.getElementById('passwordRequirements').style.display = 'block';
+    }
+
+    function hidePasswordRequirements() {
+        const password = document.getElementById('password').value;
+        if (!password) {
+            document.getElementById('passwordRequirements').style.display = 'none';
+        }
+    }
+
+    function isFormValid() {
+        // Check required fields
+        const requiredFields = ['firstName', 'surname', 'email', 'password', 'confirmPassword'];
+        const dept = document.getElementById('dept').value;
+
+        // Check if department is selected
+        const isDeptValid = dept !== '';
+
+        // Check all validation states
+        const allFieldsValid = requiredFields.every(field => validationState[field]);
+
+        return allFieldsValid && isDeptValid && validationState.phoneNumber;
+    }
+
+    function updateSubmitButton() {
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = !isFormValid();
+    }
+
+    function handleFormSubmit(e) {
+        e.preventDefault();
+
+        const messageDiv = document.getElementById('message');
+        const successDiv = document.getElementById('successMessage');
+
+        // Hide previous messages
+        messageDiv.style.display = 'none';
+        successDiv.style.display = 'none';
+
+        // Validate all fields
+        const isValid = isFormValid() &&
+            validateName('firstName') &&
+            validateName('surname') &&
+            validateEmail() &&
+            validatePassword() &&
+            validateConfirmPassword() &&
+            validatePhone();
+
+        if (!isValid) {
+            messageDiv.textContent = 'Please fix all validation errors before submitting';
+            messageDiv.style.display = 'block';
+            return;
+        }
+
+        // Check if department is selected
+        if (!document.getElementById('dept').value) {
+            messageDiv.textContent = 'Please select a department';
+            messageDiv.style.display = 'block';
+            return;
+        }
+
+        // If validation passes, you can proceed with form submission
+        // The existing signup.js file will handle the actual submission
+        successDiv.textContent = 'All validations passed! Processing registration...';
+        successDiv.style.display = 'block';
+
+        // Allow the original form submission logic to proceed
+        // (This assumes your signup.js handles the actual API call)
+    }
+
+    // Add input listeners to update submit button state
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('input', updateSubmitButton);
+            input.addEventListener('change', updateSubmitButton);
+        });
+    });
+</script>
 </body>
 </html>
