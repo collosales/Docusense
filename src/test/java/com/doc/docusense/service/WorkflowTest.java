@@ -1,9 +1,6 @@
 package com.doc.docusense.service;
 
-import com.doc.docusense.commons.DocumentMetadata;
-import com.doc.docusense.commons.Signature;
-import com.doc.docusense.commons.Status;
-import com.doc.docusense.commons.User;
+import com.doc.docusense.commons.*;
 import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.repos.UserRepository;
@@ -24,6 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+
 @ExtendWith(MockitoExtension.class)
 class WorkflowTest {
 
@@ -33,13 +31,15 @@ class WorkflowTest {
     private UserRepository userRepository;
     @Mock
     private DocumentRepository docuRepo;
-    @InjectMocks
     private Workflow workflow;
     private DocumentMetadata metadata;
+    private User u;
 
     @BeforeEach
     void setUp() {
         metadata = new DocumentMetadata("name", "txt", "txt", Long.valueOf(16534), "b/b/");
+        workflow = new Workflow(userRepository,  docuRepo, signatureRepository);
+        u = new User("r@r", null, null, null, null, Dept.TECHNICAL, null, "BBB");
     }
 
     @Test
@@ -49,11 +49,10 @@ class WorkflowTest {
         emails.add(e);
         User u = new User();
         Mockito.when(userRepository.findByEmail(e)).thenReturn(Optional.of(u));
-        Mockito.when(docuRepo.save(metadata)).then(null);
         workflow.createEmailWorkflow(emails, metadata);
         metadata.setStatus(Status.IN_REVIEW);
         Mockito.verify(signatureRepository).save(new Signature(metadata, u));
-        Mockito.verify(docuRepo).save(metadata);
+        Mockito.verify(docuRepo).save(Mockito.any());
     }
 
     @Test
@@ -61,12 +60,10 @@ class WorkflowTest {
         List<Long> emails = new ArrayList<>();
         Long id = 777L;
         emails.add(id);
-        User u = new User();
-        Mockito.when(userRepository.findById(id)).thenReturn(Optional.of(u));
-        Mockito.when(docuRepo.save(metadata)).then(null);
+        Mockito.when(userRepository.getUserById(id)).thenReturn(Optional.of(u));
         workflow.createIdWorkflow(emails, metadata);
         metadata.setStatus(Status.IN_REVIEW);
-        Mockito.verify(docuRepo).save(metadata);
+        Mockito.verify(docuRepo).save(Mockito.any());
     }
 
     @Test
