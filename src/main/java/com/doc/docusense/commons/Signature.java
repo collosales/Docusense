@@ -52,10 +52,4 @@ public class Signature {
         this.dept = dept;
         this.isSigned = false;
     }
-
-
-    public boolean updateSigned() {
-        this.isSigned = true;
-        return isSigned;
-    }
 }

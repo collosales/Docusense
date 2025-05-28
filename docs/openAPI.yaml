@@ -417,6 +417,142 @@ paths:
 
   ### Document Endpoints ##########################################
 
+  /documents/{path}:
+    get:
+      summary: Detect file by path
+      parameters:
+        - name: path
+          in: path
+          required: true
+          description: Path to the file
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File detected successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentMetadata'
+              examples:
+                example-1:
+                  summary: Example response
+                  value:
+                    path: "uploads/invoice.pdf"
+                    size: 123456
+                    type: "application/pdf"
+        '400':
+          description: File detection failed
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /documents/{id}:
+    delete:
+      tags:
+        - Document
+      summary: Delete a document.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID of the document which will be deleted
+      responses:
+        '200':
+          description: Document successfully deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentMetadata'
+              examples:
+                example-1:
+                  summary: Example response
+                  value:
+                    path: "uploads/invoice.pdf"
+                    size: 123456
+                    type: "application/pdf"
+        '400':
+          description: Bad request – deletion failed
+        '404':
+          description: Document not found
+
+  /documents:
+    get:
+      summary: Get all documents
+      responses:
+        '200':
+          description: List of all documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentMetadata'
+
+  /documents/search:
+    get:
+      summary: Search documents by keyword
+      parameters:
+        - name: keyword
+          in: query
+          required: true
+          description: Keyword to search in filenames
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentMetadata'
+
+  /documents/user/{email}:
+    get:
+      summary: Get documents by email of a user
+      parameters:
+        - name: email
+          in: path
+          required: true
+          description: Email of a user
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Documents associated with the user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentMetadata'
+
+  /documents/extensions/{extension}:
+    get:
+      summary: Get documents by file extension
+      parameters:
+        - name: extension
+          in: path
+          required: true
+          description: File extension
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Documents with the specified extension
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentMetadata'
+
+
   /documents/upload:
     post:
       tags:
@@ -864,6 +1000,22 @@ paths:
 
 components:
   schemas:
+    DocumentMetadata:
+      type: object
+      properties:
+        path:
+          type: string
+          description: The file path where the document is stored.
+          example: "uploads/invoice.pdf"
+        size:
+          type: integer
+          description: The size of the document in bytes.
+          example: 123456
+        type:
+          type: string
+          description: The MIME type of the document.
+          example: "application/pdf"
+
     DocumentMetadataDTO:
       type: object
       properties:

@@ -1,68 +1,580 @@
 package com.doc.docusense.controller;
 
+import com.doc.docusense.commons.Dept;
+import com.doc.docusense.commons.DocumentMetadata;
+import com.doc.docusense.commons.Status;
+import com.doc.docusense.commons.User;
+import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.facade.DocumentFacade;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
+import com.doc.docusense.service.UserService;
+import com.doc.docusense.workflow.Workflow;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.multipart.MultipartFile;
 
-import static org.mockito.Mockito.mock;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Optional;
 
-@WebMvcTest(DocumentController.class)
-@Import(DocumentControllerTest.MockConfig.class)
-public class DocumentControllerTest {
+import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-    @Autowired
+@ExtendWith(MockitoExtension.class)
+class DocumentControllerTest {
+
     private MockMvc mockMvc;
+    @Mock
+    private Workflow workflow;
+    @Mock
+    private UserService userMockService;
+    @Mock
+    private DocumentFacade mockFacade;
+    @InjectMocks
+    private DocumentController control;
 
-//    @MockBean //will need a different option at some point since this is marked as deprecated
-//    private FileFacade facade;
+    private User user;
+    private DocumentMetadata documentMetadata;
+    private DocumentMetadata documentMetadata2;
+    private DocumentMetadataDTO documentMetadataDTO;
 
-    @Autowired
-    private DocumentFacade facade;
-
-//    @Autowired
-//    private Workflow workflow;
-//
-//    @Autowired
-//    private UserService userService;
-
-    @TestConfiguration
-    static class MockConfig {
-        @Bean
-        public DocumentFacade documentFacade() {
-            return mock(DocumentFacade.class);
-        }
-//        @Bean
-//        public Workflow workflow() {return mock(Workflow.class);}
-//        @Bean
-//        public UserService userService() {return mock(UserService.class);
-//        }
-
+    @BeforeEach
+    void setup(){
+        user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
+        documentMetadata = new DocumentMetadata("DocuIntelligence.pdf",
+                "application/pdf",
+                "pdf",
+                102400,
+                "/uploads/documents/DocuIntelligence.pdf");
+        documentMetadata2 = new DocumentMetadata("DocuIntelligence.docx",
+                "application/docx",
+                "docx",
+                204800,
+                "/uploads/documents/DocuIntelligence.docx");
+        documentMetadataDTO = new DocumentMetadataDTO(documentMetadata, "OK");
+        mockMvc = MockMvcBuilders.standaloneSetup(control).build();
     }
 
-    /*@WithMockUser
     @Test
-    void testDetectEndpointReturnsMetadata() throws Exception {
-        DocumentMetadataResponse response = new DocumentMetadataResponse();
-        DocumentMetadata documentMetadata = new DocumentMetadata();
-        documentMetadata.setFilename("test.txt");
-        documentMetadata.setMimeType("text/plain");
-        response.setDocumentMetadata(documentMetadata);
-        response.setStatus("success");
+    void getByPath() throws Exception {
+        String path = "DocuIntelligence.pdf";
+        when(mockFacade.detectFile(anyString())).thenReturn(documentMetadataDTO);
+        mockMvc.perform(get("/api/documents/{path}", path)
+                        .contentType(MediaType.APPLICATION_JSON))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.id").value(0))
+                        .andExpect(jsonPath("$.filename").value("DocuIntelligence.pdf"))
+                        .andExpect(jsonPath("$.mimeType").value("application/pdf"))
+                        .andExpect(jsonPath("$.extension").value("pdf"))
+                        .andExpect(jsonPath("$.size").value(102400))
+                        .andExpect(jsonPath("$.path").value("/uploads/documents/DocuIntelligence.pdf"))
+                        .andReturn();
+    }
 
-       when(facade.detectFile("uploads/test.txt")).thenReturn(response);
+    @Test
+    void getByPathError() throws Exception{
+        documentMetadataDTO.setStatus("error: unknown");
+        String path = "DocuIntelligence.pdf";
+        when(mockFacade.detectFile(anyString())).thenReturn(documentMetadataDTO);
+        mockMvc.perform(get("/api/documents/{path}", path)
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("error: unknown")))
+                .andReturn();
+    }
 
-       mockMvc.perform(get("/api/documents/detect")
-                       .param("documentname", "test.txt"))
-               .andExpect(status().isOk())
-               .andExpect(jsonPath("$.documentMetadata.filename").value("test.txt"))
-               .andExpect(jsonPath("$.documentMetadata.mimeType").value("text/plain"))
-               .andDo(print());
-    }*/
+    @Test
+    void uploadDocument() throws Exception {
+        MockMultipartFile mockDocument = new MockMultipartFile(
+                "document",
+                "DocuIntelligence.pdf",
+                "application/pdf",
+                new byte[102400]
+        );
+
+        when(mockFacade.saveFile(any(MultipartFile.class))).thenReturn(documentMetadataDTO);
+
+        mockMvc.perform(multipart("/api/documents/upload")
+                        .file(mockDocument)
+                        .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Uploaded successfully")))
+                .andExpect(content().string(containsString("DocuIntelligence.pdf")))
+                .andReturn();
+
+        verify(mockFacade, times(1)).saveFile(any(MultipartFile.class));
+    }
+
+    @Test
+    void uploadDocumentIOErr() throws Exception {
+        MockMultipartFile mockDocument = new MockMultipartFile(
+                "document",
+                "DocuIntelligence.pdf",
+                "application/pdf",
+                new byte[102400]
+        );
+
+        doThrow(new IOException("IO error unknown cause")).when(mockFacade).saveFile(any(MultipartFile.class));
+
+        mockMvc.perform(multipart("/api/documents/upload")
+                        .file(mockDocument)
+                        .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().is5xxServerError())
+                .andExpect(content().string(containsString("Error saving file: ")))
+                .andExpect(content().string(containsString("IO error unknown cause")));
+
+        verify(mockFacade, times(1)).saveFile(any(MultipartFile.class));
+    }
+
+    @Test
+    void uploadDocumentErr() throws Exception {
+        MockMultipartFile mockDocument = new MockMultipartFile(
+                "document",
+                "DocuIntelligence.pdf",
+                "application/pdf",
+                new byte[102400]
+        );
+
+        doThrow(new Exception("normal error unknown cause")).when(mockFacade).saveFile(any(MultipartFile.class));
+
+        mockMvc.perform(multipart("/api/documents/upload")
+                        .file(mockDocument)
+                        .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().is5xxServerError())
+                .andExpect(content().string(containsString("Unexpected error: ")))
+                .andExpect(content().string(containsString("normal error unknown cause")));
+
+        verify(mockFacade, times(1)).saveFile(any(MultipartFile.class));
+    }
+
+
+    @Test
+    void searchByKeyword() throws Exception {
+        List<DocumentMetadata> testList = new ArrayList<>();
+        testList.add(documentMetadata);
+        testList.add(documentMetadata2);
+        when(mockFacade.searchByFileNameKeyword("Docusense")).thenReturn(testList);
+        mockMvc.perform(get("/api/documents/search")
+                        .param("keyword", "Docusense")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].filename").value("DocuIntelligence.pdf"))
+                .andExpect(jsonPath("$[1].filename").value("DocuIntelligence.docx"))
+                .andReturn();
+        verify(mockFacade, times(1)).searchByFileNameKeyword("Docusense");
+    }
+
+    @Test
+    void getDocumentsByUser() throws Exception {
+        List<DocumentMetadata> testList = new ArrayList<>();
+        testList.add(documentMetadata);
+        testList.add(documentMetadata2);
+        String emailer = "harshm1624@gmail.com";
+        when(mockFacade.getDocumentsByUser(emailer)).thenReturn(testList);
+        mockMvc.perform(get("/api/documents/user/{email}", emailer)
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].filename").value("DocuIntelligence.pdf"))
+                .andExpect(jsonPath("$[1].filename").value("DocuIntelligence.docx"))
+                .andReturn();
+        verify(mockFacade, times(1)).getDocumentsByUser(emailer);
+    }
+
+    @Test
+    void getDocumentsByExtension() throws Exception {
+        List<DocumentMetadata> testList = new ArrayList<>();
+        testList.add(documentMetadata);
+        String extension = "pdf";
+        when(mockFacade.getDocumentsByExtension(extension)).thenReturn(testList);
+        mockMvc.perform(get("/api/documents/extensions/{extension}", extension)
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].filename").value("DocuIntelligence.pdf"))
+                .andReturn();
+        verify(mockFacade, times(1)).getDocumentsByExtension(extension);
+    }
+
+    @Test
+    void detectDocumentType() throws Exception {
+        when(mockFacade.detectFile(anyString())).thenReturn(documentMetadataDTO);
+        mockMvc.perform(get("/api/documents/detect")
+                        .queryParam("filename", "DocuIntelligence.pdf")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.documentMetadata.filename").value("DocuIntelligence.pdf"));
+        verify(mockFacade, times(1)).detectFile(anyString());
+    }
+
+    @Test
+    void detectNotDocumentType() throws Exception {
+        documentMetadataDTO.setStatus("error: unknown");
+        when(mockFacade.detectFile(anyString())).thenReturn(documentMetadataDTO);
+        mockMvc.perform(get("/api/documents/detect")
+                        .queryParam("filename", "DocuIntelligence.pdf")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.documentMetadata.filename").value("DocuIntelligence.pdf"));
+        verify(mockFacade, times(1)).detectFile(anyString());
+    }
+
+    @Test
+    void getStatus() throws Exception {
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(workflow.checkAndUpdateStatus(documentMetadata)).thenReturn(Status.UPLOADED);
+        mockMvc.perform(get("/api/documents/workflow/{docuId}", documentMetadata.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("UPLOADED")));
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(workflow, times(1)).checkAndUpdateStatus(documentMetadata);
+    }
+
+    @Test
+    void getNotStatus() throws Exception {
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
+        mockMvc.perform(get("/api/documents/workflow/{docuId}", documentMetadata.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("File not found")));
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(workflow, never()).checkAndUpdateStatus(any());
+    }
+
+    @Test
+    void createWorkflow() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        when(workflow.createIdWorkflow(any(), any())).thenReturn(true);
+        when(userMockService.validate(0)).thenReturn(true);
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByIds", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("idList", user.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(userMockService, times(1)).getUserById(anyLong());
+        verify(workflow, times(1)).createIdWorkflow(any(),any());
+        verify(userMockService, times(1)).validate(anyLong());
+    }
+
+    @Test
+    void createWorkflowNoFile() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByIds", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("idList", user.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("File not found")));
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(userMockService, never()).getUserById(anyLong());
+        verify(workflow, never()).createIdWorkflow(any(),any());
+        verify(userMockService, never()).validate(anyLong());
+    }
+
+    @Test
+    void createWorkflowNoUser() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.empty());
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByIds", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("idList", user.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string(containsString("User not found")));
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(userMockService, times(1)).getUserById(anyLong());
+        verify(workflow, never()).createIdWorkflow(any(),any());
+        verify(userMockService, never()).validate(anyLong());
+    }
+
+    @Test
+    void createWorkflowEmptyList() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByIds", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("idList", "")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string(containsString("Targets list is empty")));
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(userMockService, times(1)).getUserById(anyLong());
+        verify(workflow, never()).createIdWorkflow(any(),any());
+        verify(userMockService, never()).validate(anyLong());
+    }
+
+    @Test
+    void createWorkflowNotAdmin() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        when(userMockService.validate(0)).thenReturn(false);
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByIds", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("idList", user.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(containsString("Not an admin")));
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(userMockService, times(1)).getUserById(anyLong());
+        verify(workflow, never()).createIdWorkflow(any(),any());
+        verify(userMockService, times(1)).validate(anyLong());
+    }
+
+    @Test
+    void createWorkflowErr() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        doThrow(new NoSuchElementException("Not found")).when(workflow).createIdWorkflow(any(), any());
+        when(userMockService.validate(0)).thenReturn(true);
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByIds", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("idList", user.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string(containsString("User not found")));
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(userMockService, times(1)).getUserById(anyLong());
+        verify(workflow, times(1)).createIdWorkflow(any(),any());
+        verify(userMockService, times(1)).validate(anyLong());
+    }
+
+    @Test
+    void createWorkflowByEmails() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        when(workflow.createEmailWorkflow(any(), any())).thenReturn(true);
+        when(userMockService.validate(0)).thenReturn(true);
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByEmail", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("emailList", user.getEmail())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(userMockService, times(1)).getUserById(anyLong());
+        verify(workflow, times(1)).createEmailWorkflow(any(),any());
+        verify(userMockService, times(1)).validate(anyLong());
+    }
+
+    @Test
+    void createWorkflowByEmailsNoFile() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByEmail", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("emailList", user.getEmail())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("File not found")));
+    }
+
+    @Test
+    void createWorkflowByEmailsNoUser() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.empty());
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByEmail", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("emailList", user.getEmail())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string(containsString("User not found")));
+    }
+
+    @Test
+    void createWorkflowByEmailsEmptyList() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByEmail", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("emailList", "")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string(containsString("Targets list is empty")));
+    }
+
+    @Test
+    void createWorkflowByEmailsNotAdmin() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        when(userMockService.validate(0)).thenReturn(false);
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByEmail", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("emailList", user.getEmail())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(containsString("Not an admin")));
+    }
+
+    @Test
+    void createWorkflowByEmailsErr() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        doThrow(new NoSuchElementException("Not found")).when(workflow).createEmailWorkflow(any(), any());
+        when(userMockService.validate(0)).thenReturn(true);
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByEmail", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("emailList", user.getEmail())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string(containsString("User not found")));
+    }
+
+    @Test
+    void createWorkflowByDept() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        when(workflow.createDeptWorkflow(any(), any())).thenReturn(true);
+        when(userMockService.validate(0)).thenReturn(true);
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByDepts", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("deptList", user.getDept().name())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+        verify(userMockService, times(1)).getUserById(anyLong());
+        verify(workflow, times(1)).createDeptWorkflow(any(),any());
+        verify(userMockService, times(1)).validate(anyLong());
+    }
+
+    @Test
+    void createWorkflowByDeptNoFile() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByDepts", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("deptList", user.getDept().name())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("File not found")));
+    }
+
+    @Test
+    void createWorkflowByDeptNoUser() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.empty());
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByDepts", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("deptList", user.getDept().name())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string(containsString("User not found")));
+    }
+
+    @Test
+    void createWorkflowByDeptEmptyList() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByDepts", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("deptList", "")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string(containsString("Targets not found")));
+    }
+
+    @Test
+    void createWorkflowByDeptNotAdmin() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        when(userMockService.validate(0)).thenReturn(false);
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByDepts", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("deptList", user.getDept().name())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(containsString("Not an admin")));
+    }
+
+    @Test
+    void createWorkflowByDeptErr() throws Exception {
+        user.setId((long) 0);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        when(userMockService.getUserById(anyLong())).thenReturn(Optional.of(user));
+        doThrow(new NoSuchElementException("Not found")).when(workflow).createDeptWorkflow(any(), any());
+        when(userMockService.validate(0)).thenReturn(true);
+        mockMvc.perform(put("/api/documents/workflow/{docuId}/createByDepts", documentMetadata.getId())
+                        .param("userId", user.getId().toString())
+                        .param("deptList", user.getDept().name())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string(containsString("User not found")));
+    }
+
+
+    @Test
+    void delete() {
+        when(mockFacade.getById(documentMetadata.getId())).thenReturn(Optional.of(documentMetadata));
+        when(mockFacade.delete(documentMetadata.getId())).thenReturn(true);
+        control.delete(documentMetadata.getId());
+        verify(mockFacade).delete(documentMetadata.getId());
+        assertEquals(ResponseEntity.ok(documentMetadata), control.delete(documentMetadata.getId()));
+    }
+
+
+    @Test
+    void nullDelete() {
+        when(mockFacade.getById(documentMetadata.getId())).thenReturn(Optional.empty());
+        when(mockFacade.delete(documentMetadata.getId())).thenReturn(true);
+        control.delete(documentMetadata.getId());
+        verify(mockFacade, never()).delete(documentMetadata.getId());
+        assertEquals(ResponseEntity.notFound().build(), control.delete(documentMetadata.getId()));
+    }
+    @Test
+    void notDelete() {
+        when(mockFacade.getById(documentMetadata.getId())).thenReturn(Optional.of(documentMetadata));
+        when(mockFacade.isValidDocument(documentMetadata)).thenReturn(false);
+        control.delete(documentMetadata.getId());
+        verify(mockFacade).delete(documentMetadata.getId());
+        assertEquals(ResponseEntity.badRequest().build(), control.delete(documentMetadata.getId()));
+    }
+    @Test
+    void getAll() {
+        List<DocumentMetadata> testList = new ArrayList<>();
+        testList.add(documentMetadata);
+        testList.add(documentMetadata2);
+        when(mockFacade.getAll()).thenReturn(testList);
+        assertEquals(testList, control.getAll().getBody());
+        verify(mockFacade).getAll();
+    }
+
+    @AfterEach
+    public void tearDown() {
+        Mockito.reset(mockFacade);
+    }
 }
