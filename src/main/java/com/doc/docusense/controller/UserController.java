@@ -237,8 +237,9 @@ public class UserController {
      * @param email of the user to retrieve
      * @return ResponseEntity containing the User object if found, or 404 Not Found if not.
      */
-    @GetMapping("/{email}")
+    @GetMapping("/{email:.+}")
     public ResponseEntity<User> getUserByEmail(@PathVariable String email) {
+        // Regex (:.+) tells Spring to match everything after /users/, including dots and special characters
         return userService.getUserByEmail(email)
             .map(user -> new ResponseEntity<>(user, HttpStatus.OK))
             .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));

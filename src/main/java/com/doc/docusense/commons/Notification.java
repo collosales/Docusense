@@ -1,15 +1,13 @@
 package com.doc.docusense.commons;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Entity
+@Data
 @Getter
 @Setter
 @NoArgsConstructor @AllArgsConstructor
@@ -22,7 +20,7 @@ public class Notification {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "recipient_id", nullable = false)  // Foreign key
+    @JoinColumn(name = "recipient_id", referencedColumnName = "id", nullable = false)  // Foreign key
     private User recipient;
 
     @Column(name = "message", nullable = false, length = 500)
@@ -35,15 +33,20 @@ public class Notification {
     private LocalDateTime notified_at;
 
     @ManyToOne
-    @JoinColumn(name = "document_id")   // Foreign key - nullable?
+    @JoinColumn(name = "document_id", referencedColumnName = "id")   // WORKFLOW??
     private DocumentMetadata document;
+
+    @OneToOne
+    @JoinColumn(name = "signature_id", referencedColumnName = "id")
+    private Signature signature;
 
 
     // Default Constructor - notification unread, time = now
-    public Notification(User recipient, String message, DocumentMetadata document) {
+    public Notification(User recipient, String message, DocumentMetadata document, Signature signature) {
         this.recipient = recipient;
         this.message = message;
         this.document = document;
+        this.signature = signature;
         this.isRead = false;
         this.notified_at = LocalDateTime.now();
     }
@@ -57,6 +60,7 @@ public class Notification {
                 ", isRead=" + isRead +
                 ", notified_at=" + notified_at +
                 ", documentId='" + (document != null ? document.getId() : "none") +
+                ", signatureId='" + (signature != null ? signature.getId() : "none") +
                 '}';
     }
 
