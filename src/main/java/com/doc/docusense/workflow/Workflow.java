@@ -6,6 +6,7 @@ import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.repos.StatusRepository;
 import com.doc.docusense.repos.UserRepository;
 import com.doc.docusense.service.StatusManager;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -18,6 +19,7 @@ public class Workflow {
     private transient final StatusRepository statusRepository;
 
     private StatusManager statusManager;
+    @Autowired
     public Workflow(UserRepository userRepo, DocumentRepository docuRepo, SignatureRepository signRepo, StatusRepository statusRepository) {
         this.userRepo = userRepo;
         this.docuRepo = docuRepo;
@@ -178,7 +180,7 @@ public class Workflow {
     }
 
     public int countByDocument(long id){
-        List<Custom_Status> statuses = statusRepository.findAllByDocument(id);
+        List<Custom_Status> statuses = statusRepository.findAllByDocumentId(id);
         Set<String> count = new HashSet<>();
         for(Custom_Status c : statuses)
             count.add(c.getName());
