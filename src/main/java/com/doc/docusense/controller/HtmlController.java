@@ -39,6 +39,14 @@ public class HtmlController {
         return "login";
     }
 
+    @GetMapping("/viewDocs")
+    public String viewDocs(HttpServletRequest request) {
+        if (isUserLoggedIn(request)) {
+            return "redirect:/documents";
+        }
+        return "login";
+    }
+
     @GetMapping("/registeri")
     public String signupPage(HttpServletRequest request) {
         if (isUserLoggedIn(request)) {

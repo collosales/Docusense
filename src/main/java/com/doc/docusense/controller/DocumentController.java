@@ -8,7 +8,9 @@ import com.doc.docusense.converters.RequestBodyParser;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.facade.DocumentFacade;
 import com.doc.docusense.service.UserService;
+import com.doc.docusense.util.JwtTokenUtil;
 import com.doc.docusense.workflow.Workflow;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,9 +20,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/documents")
@@ -222,6 +223,18 @@ public class DocumentController {
             return ResponseEntity.status(406).body("User not found");
         }
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/mine")
+    public ResponseEntity<?> getMyFiles(HttpServletRequest request) {
+        String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
+        try {
+            List<DocumentMetadata> docs = workflow.getAllMine(userEmail);
+            return ResponseEntity.ok().body(docs);
+        } catch (NoSuchElementException e)
+        {
+            return ResponseEntity.status(404).body("File not found");
+        }
     }
 
 

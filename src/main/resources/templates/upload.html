@@ -152,6 +152,15 @@
             margin-right: 10px;
         }
 
+        #docs{
+            position: absolute;
+            top: 10vh;
+            right : 20vw;
+            width: 50px;
+            height: 30px;
+            background-color: #00f2fe;
+        }
+
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
@@ -165,7 +174,7 @@
 <body>
 <div class="container">
     <h1>📄 Document Upload</h1>
-
+    <button id="docs"><a href="/viewDocs" class="back-to-login">View my documents</a></button>
     <div class="upload-section" id="dropZone">
         <div class="file-icon">📁</div>
         <label for="fileInput" class="file-input-label">

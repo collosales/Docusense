@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Documents</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 300;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      opacity: 0.9;
+      font-size: 1.1rem;
+    }
+
+    .content {
+      padding: 30px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+      font-size: 1.1rem;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #4facfe;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .document-list {
+      list-style: none;
+    }
+
+    .document-item {
+      background: #f8f9fa;
+      margin-bottom: 15px;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      border: 1px solid #e9ecef;
+      overflow: hidden;
+    }
+
+    .document-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+      border-color: #4facfe;
+    }
+
+    .document-link {
+      display: block;
+      padding: 20px 25px;
+      text-decoration: none;
+      color: #333;
+      font-size: 1.1rem;
+      position: relative;
+    }
+
+    .document-link:hover {
+      color: #4facfe;
+    }
+
+    .document-link::after {
+      content: '→';
+      position: absolute;
+      right: 25px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.3rem;
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+
+    .document-link:hover::after {
+      opacity: 1;
+      right: 20px;
+    }
+
+    .error {
+      background: #ffe6e6;
+      color: #d63384;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid #f5c6cb;
+    }
+
+    .error-icon {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #666;
+    }
+
+    .empty-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      opacity: 0.3;
+    }
+
+    .empty-state h3 {
+      margin-bottom: 10px;
+      font-weight: 400;
+    }
+
+    .refresh-btn {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 1rem;
+      margin-top: 20px;
+      transition: transform 0.2s ease;
+    }
+
+    .refresh-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+    }
+
+    @media (max-width: 600px) {
+      .header h1 {
+        font-size: 2rem;
+      }
+
+      .content {
+        padding: 20px;
+      }
+
+      .document-link {
+        padding: 15px 20px;
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>My Documents</h1>
+    <p>Click on any document to sign it</p>
+  </div>
+  <div class="content">
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      Loading your documents...
+    </div>
+    <div id="error" class="error" style="display: none;">
+      <div class="error-icon">⚠️</div>
+      <div id="error-message"></div>
+      <button class="refresh-btn" onclick="loadDocuments()">Try Again</button>
+    </div>
+    <div id="empty" class="empty-state" style="display: none;">
+      <div class="empty-icon">📄</div>
+      <h3>No documents found</h3>
+      <p>You don't have any documents to sign at the moment.</p>
+      <button class="refresh-btn" onclick="loadDocuments()">Refresh</button>
+    </div>
+    <ul id="document-list" class="document-list" style="display: none;"></ul>
+  </div>
+</div>
+
+<script>
+  // Function to get JWT token from localStorage, sessionStorage, or cookies
+  function getAuthToken() {
+    // Try localStorage first
+    let token = localStorage.getItem('token') || localStorage.getItem('jwt') || localStorage.getItem('authToken');
+
+    if (!token) {
+      // Try sessionStorage
+      token = sessionStorage.getItem('token') || sessionStorage.getItem('jwt') || sessionStorage.getItem('authToken');
+    }
+
+    if (!token) {
+      // Try to get from cookies
+      const cookies = document.cookie.split(';');
+      for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split('=');
+        if (name === 'token' || name === 'jwt' || name === 'authToken') {
+          token = value;
+          break;
+        }
+      }
+    }
+
+    return token;
+  }
+
+  // Function to load documents from the API
+  async function loadDocuments() {
+    const loading = document.getElementById('loading');
+    const error = document.getElementById('error');
+    const empty = document.getElementById('empty');
+    const documentList = document.getElementById('document-list');
+
+    // Show loading, hide others
+    loading.style.display = 'block';
+    error.style.display = 'none';
+    empty.style.display = 'none';
+    documentList.style.display = 'none';
+
+    try {
+      const token = getAuthToken();
+      const headers = {};
+
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch('/mine', {
+        method: 'GET',
+        headers: headers
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const documents = await response.json();
+
+      // Hide loading
+      loading.style.display = 'none';
+
+      if (!documents || documents.length === 0) {
+        empty.style.display = 'block';
+        return;
+      }
+
+      // Display documents
+      documentList.innerHTML = '';
+      documents.forEach(document => {
+        const listItem = document.createElement('li');
+        listItem.className = 'document-item';
+
+        const link = document.createElement('a');
+        link.href = `sign.html?docuId=${document.id}&filename=${encodeURIComponent(document.filename)}`;
+        link.className = 'document-link';
+        link.textContent = document.filename;
+
+        listItem.appendChild(link);
+        documentList.appendChild(listItem);
+      });
+
+      documentList.style.display = 'block';
+
+    } catch (err) {
+      console.error('Error loading documents:', err);
+      loading.style.display = 'none';
+      error.style.display = 'block';
+      document.getElementById('error-message').textContent =
+              `Failed to load documents: ${err.message}`;
+    }
+  }
+
+  // Load documents when page loads
+  document.addEventListener('DOMContentLoaded', loadDocuments);
+</script>
+</body>
+</html>

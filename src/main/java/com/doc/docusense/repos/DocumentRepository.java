@@ -10,4 +10,6 @@ import java.util.Optional;
 public interface DocumentRepository  extends JpaRepository<DocumentMetadata, Long> {
     Optional<DocumentMetadata> getDocumentMetadataById(long documentID);
     Optional<DocumentMetadata> getDocumentMetadataByPath(String path);
+
+
 }

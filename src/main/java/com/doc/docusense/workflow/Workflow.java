@@ -185,5 +185,16 @@ public class Workflow {
         return count.size();
     }
 
+    public List<DocumentMetadata> getAllMine(String email) throws NoSuchElementException{
+        Optional<User> opt = userRepo.findByEmail(email);
+        List<Signature> alls = signRepo.findAllByPersonsId(opt.get().getId());
+        List<DocumentMetadata> docs = new ArrayList<>();
+        for(Signature s : alls){
+            if(!docs.contains(s.getDocument()))
+                docs.add(s.getDocument());
+        }
+        return docs;
+    }
+
 
 }
