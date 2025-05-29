@@ -369,7 +369,7 @@ class UserControllerTest {
             {
               "firstName": "Harry",
               "surname": "Mister",
-              "email": "harshmishra@gmail.com",
+              "email": "  ",
               "password": "Wordertoken1@",
               "confirmPassword": "Wordertoken1@",
               "phoneNumber": "+123456789",
