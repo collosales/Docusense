@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -54,11 +55,838 @@ class UserControllerTest {
     }
 
     @Test
-    void createUserByAdmin() {
+    void createUserByAdmin() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            newUser.setId((long) 123);
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
+            doNothing().when(userService).saveUser(any());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.message").value("User created successfully"))
+                    .andExpect(jsonPath("$.userId").value(newUser.getId()))
+                    .andExpect(jsonPath("$.userEmail").value("harshmishra@gmail.com"))
+                    .andExpect(jsonPath("$.createdBy").value(user.getEmail()));
+
+            verify(userService, times(2)).findByEmail(anyString());
+            verify(userService, times(1)).saveUser(any());
+            verify(passwordEncoder, times(1)).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
     }
 
     @Test
-    void createUser() {
+    void createUserByAdminNullToken() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = null;
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
+
+            verify(userService, never()).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, never()).extractEmail(token);
+            verify(jwtUtil, never()).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminNotValidated() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(jwtUtil.validateToken(anyString())).thenReturn(false);
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Authentication required - invalid token"));
+
+            verify(userService, never()).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, never()).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+
+    @Test
+    void createUserByAdminNullEmail() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(null);
+
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Invalid authentication token"));
+
+            verify(userService, never()).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminEmptyEmail() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(" ");
+
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Invalid authentication token"));
+
+            verify(userService, never()).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminNoUser() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn( Optional.empty());
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User not found"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminNotAdmin() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            user.setAdmin(false);
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Only admins can create users"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminNullDTOEmail() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": null,
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Email is required"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminEmptydtoEmail() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Email is required"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminNullFirstName() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": null,
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("First name is required"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminEmptyFirstName() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "  ",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("First name is required"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminNullPassword() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": null,
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Password is required"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminEmptyPassword() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "  ",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Password is required"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminNullDepartment() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": null
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Department is required"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminUnvalidFormatEmail() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Invalid email format"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminWeakPassword() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "a",
+              "confirmPassword": "a",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Password does not meet security requirements"));
+
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminUserAlreadyExists() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            newUser.setId((long) 123);
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.of(newUser));
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User with this email already exists"));
+
+            verify(userService, times(2)).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+            verify(passwordEncoder, never()).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminException() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            newUser.setId((long) 123);
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
+            doThrow(new Exception("normal error with an unknown cause")).when(userService).saveUser(any());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User creation failed due to server error. " + "normal error with an unknown cause"));
+
+            verify(userService, times(2)).findByEmail(anyString());
+            verify(userService, times(1)).saveUser(any());
+            verify(passwordEncoder, times(1)).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUserByAdminDataIntegrityException() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertoken1@",
+              "confirmPassword": "Wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            newUser.setId((long) 123);
+            String token = "token";
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
+            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
+            doThrow(new DataIntegrityViolationException("data integrity error with an unknown cause")).when(userService).saveUser(any());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(post("/api/users/create/admin")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value( "User creation failed due to data conflict"));
+
+            verify(userService, times(2)).findByEmail(anyString());
+            verify(userService, times(1)).saveUser(any());
+            verify(passwordEncoder, times(1)).encode(any());
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void createUser() throws Exception {
+        String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "wordertoken1@",
+              "confirmPassword": "wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+        User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+        newUser.setId((long) 0);
+        when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
+        doNothing().when(userService).saveUser(any());
+        when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
+
+
+        mockMvc.perform(post("/api/users/create")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(userDTOJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("User registered successfully"))
+                .andExpect(jsonPath("$.email").value("harshmishra@gmail.com"));
+
+        verify(userService, times(1)).saveUser(any());
+        verify(userService, times(1)).findByEmail(anyString());
+        verify(passwordEncoder, times(1)).encode(any());
+    }
+
+    @Test
+    void createUserAlreadyExists() throws Exception {
+        String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "wordertoken1@",
+              "confirmPassword": "wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+        User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+        newUser.setId((long) 0);
+
+        when(userService.findByEmail(anyString())).thenReturn(Optional.of(newUser));
+        mockMvc.perform(post("/api/users/create")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(userDTOJson))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("User with this email already exists"));
+
+        verify(userService, never()).saveUser(any());
+        verify(userService, times(1)).findByEmail(anyString());
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    void createUserException() throws Exception {
+        String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "wordertoken1@",
+              "confirmPassword": "wordertoken1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+        User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+        newUser.setId((long) 0);
+        when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
+        doThrow(new Exception("normal error with an unknown cause")).when(userService).saveUser(any());
+        when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
+
+        mockMvc.perform(post("/api/users/create")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(userDTOJson))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("User registration failed: " + "normal error with an unknown cause"));
+
+        verify(userService, times(1)).saveUser(any());
+        verify(userService, times(1)).findByEmail(anyString());
+        verify(passwordEncoder, times(1)).encode(any());
     }
 
     @Test
@@ -701,11 +1529,4 @@ class UserControllerTest {
             verify(userService, times(1)).getAllUsers();
         }
     }
-
-
-    @Test
-    void getUserByEmail() {
-    }
-
-
 }

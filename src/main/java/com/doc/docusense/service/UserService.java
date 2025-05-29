@@ -137,7 +137,7 @@ public class UserService implements UserDetailsService {
 
     public void deleteById(Long id) { userRepository.deleteById(id); }
 
-    public void saveUser(User user) { userRepository.save(user); }
+    public void saveUser(User user) throws Exception { userRepository.save(user); }
 
     public Optional<User> findByEmail(String email) throws Exception {
         return userRepository.findByEmail(email);
