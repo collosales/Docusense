@@ -5,9 +5,6 @@ import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.UserRepository;
 import com.doc.docusense.util.JwtTokenUtil;
-import org.springframework.security.core.userdetails.User.UserBuilder;
-import java.util.List;
-import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -16,6 +13,9 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -30,7 +30,7 @@ public class UserService implements UserDetailsService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public List<User> getAllUsers() {
+    public List<User> getAllUsers() throws Exception {
         return userRepository.findAll();
     }
 

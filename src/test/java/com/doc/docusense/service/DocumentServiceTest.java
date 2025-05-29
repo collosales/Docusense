@@ -50,7 +50,6 @@ class DocumentServiceTest {
         Files.writeString(tempFile, "Sample content");
 
         DocumentMetadataDTO result = fileTypeService.detect(tempFile.toString());
-
         assertEquals(tempFile.getFileName().toString(), result.getDocumentMetadata().getFilename());
         assertEquals("text/plain", result.getDocumentMetadata().getMimeType());
         assertEquals("success", result.getStatus());
