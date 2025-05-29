@@ -283,7 +283,7 @@
         listItem.className = 'document-item';
 
         const link = document.createElement('a');
-        link.href = `sign.html?docuId=${doc.id}&filename=${encodeURIComponent(doc.filename)}`;
+        link.href = `sign?docuId=${doc.id}&filename=${encodeURIComponent(doc.filename)}`;
         link.className = 'document-link';
         link.textContent = doc.filename;
 
