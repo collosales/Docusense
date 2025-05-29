@@ -154,7 +154,7 @@ public class SignatureController {
         }
     }
 
-    @PostMapping("/{docuId}/customWdocuId")
+    @PutMapping("/{docuId}/customWdocuId")
     public ResponseEntity<String> createEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
         String params = request.getParameter("params");
@@ -189,7 +189,7 @@ public class SignatureController {
         }
     }
 
-    @PostMapping("/{docuId}/customWdocuId")
+    @PostMapping("/{docuId}/signcustomWdocuId")
     public ResponseEntity<String> signEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         String params = request.getParameter("sign");
         String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
