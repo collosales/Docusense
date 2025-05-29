@@ -90,7 +90,7 @@ public class Workflow {
         //User user = userRepo.findByEmail(email).get();
         //Signature sign = signRepo.getSignatureByDocument_IdAndPersons_Id(docu.getId(), user.getId()).get();
         Signature sign = signRepo.getSignatureByDocument_IdAndPersonsEmail(docu.getId(), email).get();
-        sign.updateSigned();
+        sign.setSigned(true);
         signRepo.save(sign);
         return true;
     }
@@ -107,14 +107,14 @@ public class Workflow {
         //User user = userRepo.findByEmail(email).get();
         //Signature sign = signRepo.getSignatureByDocument_IdAndPersons_Id(docu.getId(), user.getId()).get();
         Signature sign = signRepo.getSignatureByDocument_IdAndPersonsEmail(docuId, email).get();
-        sign.updateSigned();
+        sign.setSigned(true);
         signRepo.save(sign);
         return true;
     }
 
     public boolean hasSignedDept(Dept dept, Long docuId){
         Signature sign = signRepo.getSignatureByDeptAndDocument_Id(dept, docuId).get();
-        sign.updateSigned();
+        sign.setSigned(true);
         signRepo.save(sign);
         return true;
     }

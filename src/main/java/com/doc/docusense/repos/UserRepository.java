@@ -1,6 +1,9 @@
 package com.doc.docusense.repos;
 
+import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.User;
+
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -15,4 +18,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
 
     Optional<User> getUserById(long id);
+
+    List<User> findByDept(Dept dept);
+
+    List<User> findByOfficeLocation(String officeLocation);
+
+    List<User> findByCompanyRole(String companyRole);
+
+
 }

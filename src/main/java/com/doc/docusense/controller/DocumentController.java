@@ -36,8 +36,118 @@ public class DocumentController {
         this.userService = userService;
     }
 
+    /**
+     * Retrieves document based on given file path.
+     *
+     * This endpoint accepts a document path as a path variable and tries to detect the document
+     * using the document facade. If the operation fails or returns an error status, a 400
+     * Bad Request response is returned.
+     *
+     * @param path the path to the document
+     * @return ResponseEntity containing the document metadata, or a Bad Request error message if retrieval fails
+     */
+    @GetMapping("/{path}")
+    public ResponseEntity<?> getByPath(@PathVariable String path){
+        DocumentMetadataDTO documentMetadataResponse = documentFacade.detectFile(path);
+        if (documentMetadataResponse.getStatus().startsWith("error")){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Unexpected error: " + documentMetadataResponse.getStatus());
+        }
+        return ResponseEntity.ok(documentMetadataResponse.getDocumentMetadata());
+    }
+
+    /**
+     * Deletes a document by its unique id.
+     *
+     * This endpoint looks up a document by id and attempts to delete it using the document facade.
+     * In the case the document is not found, a 404 response is returned. If the deletion fails, a 400 response is returned.
+     *
+     * @param id the unique id of the document to be deleted
+     * @return ResponseEntity containing the deleted document metadata, or an error response (which could be the 400 or 404 error message)
+     */
+    @DeleteMapping(path = {"/{id}"})
+    public ResponseEntity<DocumentMetadata> delete(@PathVariable long id) {
+        Optional<DocumentMetadata> delete = documentFacade.getById(id);
+        if (delete.isEmpty()){
+            return ResponseEntity.notFound().build();
+        }
+        boolean isDeleted = documentFacade.delete(id);
+        if (!isDeleted){
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(delete.get());
+    }
+
+    /**
+     * Retrieves all documents stored in the system.
+     *
+     * This endpoint returns a list of all document metadata available through the document facade.
+     *
+     * @return ResponseEntity containing a list of DocumentMetadata
+     */
+    @GetMapping(path = {"", "/"})
+    public ResponseEntity<List<DocumentMetadata>> getAll() {
+        List<DocumentMetadata> documents = documentFacade.getAll();
+        return ResponseEntity.ok(documents);
+    }
+
+    /**
+     * Searches documents by a keyword in their filenames.
+     *
+     * This endpoint searches the stored documents for any that contain the given keyword
+     * in their file name and returns a list of the matching documents.
+     *
+     * @param keyword the keyword to search for in document filenames
+     * @return ResponseEntity containing a list of matching DocumentMetadata
+     */
+    @GetMapping("/search")
+    public ResponseEntity<List<DocumentMetadata>> searchByKeyword(@RequestParam("keyword") String keyword) {
+        List<DocumentMetadata> results = documentFacade.searchByFileNameKeyword(keyword);
+        return ResponseEntity.ok(results);
+    }
+
+    /**
+     * Retrieves all documents associated with a user's email.
+     *
+     * This endpoint returns a list of documents signed by the user identified by the given email.
+     *
+     * @param email the email address of the user
+     * @return ResponseEntity containing a list of DocumentMetadata which are related to user
+     */
+    @GetMapping("/user/{email}")
+    public ResponseEntity<List<DocumentMetadata>> getDocumentsByUser(@PathVariable String email) {
+        List<DocumentMetadata> documents = documentFacade.getDocumentsByUser(email);
+        return ResponseEntity.ok(documents);
+    }
+
+    /**
+     * Retrieves documents filtered by the document extension.
+     *
+     * This endpoint returns a list of documents that have the specified document extension (for instance pdf, docx, txt).
+     *
+     * @param extension the document extension to filter by
+     * @return ResponseEntity containing a list of matching DocumentMetadata
+     */
+    @GetMapping("/extensions/{extension}")
+    public ResponseEntity<List<DocumentMetadata>> getDocumentsByExtension(@PathVariable String extension){
+        List<DocumentMetadata> documents = documentFacade.getDocumentsByExtension(extension);
+        return ResponseEntity.ok(documents);
+    }
+
+
+ /**
+     * Handles the uploading of a document to the server.
+     *
+     * This endpoint accepts a multipart form file (e.g., from a form or API call)
+     * and attempts to save it using the DocumentFacade.
+     * It returns a success message with metadata if the upload succeeds, or a 500 error if an error occurs.
+     *
+     * @param file the uploaded document as a MultipartFile (from the request parameter "document")
+     * @return ResponseEntity containing a success message with metadata, or an error message (500)
+     */
     @PostMapping("/upload")
     public ResponseEntity<String> uploadDocument(@RequestParam("document") MultipartFile file) {
+        // Output the file info
         System.out.println("🔄 Upload endpoint hit - File: " + file.getOriginalFilename());
         System.out.println("📏 File size: " + file.getSize());
         System.out.println("🏷️ File content type: " + file.getContentType());
@@ -47,15 +157,20 @@ public class DocumentController {
         System.out.println("👤 Current user: " + (auth != null ? auth.getName() : "anonymous"));
 
         try {
+            // Successful upload
             DocumentMetadataDTO savedPath = documentFacade.saveFile(file);
             System.out.println("✅ Facade returned: " + savedPath.toString());
             return ResponseEntity.ok("Uploaded successfully: " + savedPath.toString());
+
         } catch (IOException e) {
+            // File saving fails (IO exception)
             System.err.println("❌ Error in upload: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error saving file: " + e.getMessage());
+
         } catch (Exception e) {
+            // Unexpected internal errors
             System.err.println("❌ Unexpected error: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -63,6 +178,15 @@ public class DocumentController {
         }
     }
 
+    /**
+     * Detects and retrieves the metadata of a specified document based on its filename.
+     *
+     * This endpoint processes a GET request with the filename as a query parameter,
+     * locates the document, and returns its metadata (e.g., size, type, status).
+     *
+     * @param filename the name of the document file to detect
+     * @return  ResponseEntity containing DocumentMetadataDTO with file details and HTTP status
+     */
     @GetMapping("/detect")
     public ResponseEntity<DocumentMetadataDTO> detectDocumentType(@RequestParam("filename") String filename) {
         DocumentMetadataDTO metadata = documentFacade.detectFile("uploads/" + filename);
@@ -96,13 +220,21 @@ public class DocumentController {
     @PutMapping("workflow/{docuId}/createByIds")
     public ResponseEntity<?> createWorkflow(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("idList") String idList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
+
+        // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
+
+        // Signing users list is empty
         if(idList == null || idList.equals(""))
             return ResponseEntity.status(406).body("Targets list is empty");
+
+        // User is NOT an admin
         if(!userService.validate(userId))
             return ResponseEntity.status(401).body("Not an admin");
 
@@ -126,13 +258,21 @@ public class DocumentController {
     @PutMapping("workflow/{docuId}/createByEmail")
     public ResponseEntity<?> createWorkflowByEmails(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("emailList") String emailList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
+
+        // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
+
+        // Signing users' emails list is empty
         if(emailList == null || emailList.equals(""))
             return ResponseEntity.status(406).body("Targets list is empty");
+
+        // User is NOT an admin
         if(!userService.validate(userId))
             return ResponseEntity.status(401).body("Not an admin");
 
@@ -156,13 +296,21 @@ public class DocumentController {
     @PutMapping("workflow/{docuId}/createByDepts")
     public ResponseEntity<?> createWorkflowByDept(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("deptList") String deptList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
+
+        // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
+
+        // Signing users' departments list is empty
         if(deptList == null || deptList.equals(""))
             return ResponseEntity.status(406).body("Targets not found");
+
+        // User is NOT an admin
         if(!userService.validate(userId))
             return ResponseEntity.status(401).body("Not an admin");
 
