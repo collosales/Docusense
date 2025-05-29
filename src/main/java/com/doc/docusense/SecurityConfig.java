@@ -67,7 +67,8 @@ public class SecurityConfig {
                     "/api/users/auth-status", "/api/users/login",
                     "/css/**", "/signup.js", "/images/**",
                         "/webjars/**", "/h2-console/**",
-                        "/upload", "/api/documents/upload", "/api/users/create", "api/users/tst"
+                        "/upload", "/api/documents/upload", "/api/users/create", "api/users/tst" , "/api/sign/**", "/documents",
+                        "/api/documents/workflow/**", "/api/documents/workflow/{docuId}/test/{userId}", "/api/documents/mine", "/sign"
                 ).permitAll()
 
                 // All other endpoints require authentication

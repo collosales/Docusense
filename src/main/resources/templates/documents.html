@@ -257,7 +257,7 @@
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const response = await fetch('/mine', {
+      const response = await fetch('/api/documents/mine', {
         method: 'GET',
         headers: headers
       });
@@ -278,14 +278,14 @@
 
       // Display documents
       documentList.innerHTML = '';
-      documents.forEach(document => {
+      documents.forEach(doc => {
         const listItem = document.createElement('li');
         listItem.className = 'document-item';
 
         const link = document.createElement('a');
-        link.href = `sign.html?docuId=${document.id}&filename=${encodeURIComponent(document.filename)}`;
+        link.href = `sign.html?docuId=${doc.id}&filename=${encodeURIComponent(doc.filename)}`;
         link.className = 'document-link';
-        link.textContent = document.filename;
+        link.textContent = doc.filename;
 
         listItem.appendChild(link);
         documentList.appendChild(listItem);

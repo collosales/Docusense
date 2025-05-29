@@ -180,7 +180,7 @@ public class SignatureController {
             String title = emails.removeFirst();
 
             workflow.createEmailWorkflow(emails, optional.get());
-            optional.get().setMax_index(optional.get().getMax_index() + 1);
+            //optional.get().setMax_index(optional.get().getMax_index() + 1);
             documentFacade.updateMetadata(optional.get());
             return ResponseEntity.ok("Email workflow created successfully");
 

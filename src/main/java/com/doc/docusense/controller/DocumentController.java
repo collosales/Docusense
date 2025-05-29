@@ -101,7 +101,7 @@ public class DocumentController {
      * @param docuId id of document
      * @return status of document workflow
      */
-    @GetMapping("workflow/{docuId}")
+    @GetMapping("/workflow/{docuId}")
     public ResponseEntity<?> getStatus(@PathVariable long docuId){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if(optional.isEmpty())
@@ -119,7 +119,7 @@ public class DocumentController {
      * @return error code if request is not successful or 200 if request was successful
      * Separate the ids with ";" when creating the request body
      */
-    @PutMapping("workflow/{docuId}/createByIds")
+    @PutMapping("/workflow/{docuId}/createByIds")
     public ResponseEntity<?> createWorkflow(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("idList") String idList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
 
@@ -157,7 +157,7 @@ public class DocumentController {
      * @return error code if request is not successful or 200 if request was successful
      * Separate the emails with ";" when creating the request body
      */
-    @PutMapping("workflow/{docuId}/createByEmail")
+    @PutMapping("/workflow/{docuId}/createByEmail")
     public ResponseEntity<?> createWorkflowByEmails(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("emailList") String emailList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
 
@@ -195,7 +195,7 @@ public class DocumentController {
      * @return error code if request is not successful or 200 if request was successful
      * separate the department names with ";" when creating the request body
      */
-    @PutMapping("workflow/{docuId}/createByDepts")
+    @PutMapping("/workflow/{docuId}/createByDepts")
     public ResponseEntity<?> createWorkflowByDept(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("deptList") String deptList){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
 
@@ -235,6 +235,32 @@ public class DocumentController {
         {
             return ResponseEntity.status(404).body("File not found");
         }
+    }
+
+    @PutMapping("/workflow/{docuId}/test/{userId}")
+    public ResponseEntity<?> createWorkflowTest(@PathVariable long docuId, @PathVariable long userId){
+        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
+        if(optional.isEmpty())
+            return ResponseEntity.status(404).body("File not found");
+
+        // User not found
+        Optional<User> optionalUser = userService.getUserById(userId);
+        if(optionalUser.isEmpty())
+            return ResponseEntity.status(406).body("User not found");
+
+        // User is NOT an admin
+        //if(!userService.validate(userId))
+        //    return ResponseEntity.status(401).body("Not an admin");
+
+
+        try{
+            workflow.makeSign(optional.get(), optionalUser.get());
+        } catch (NoSuchElementException e){
+            return ResponseEntity.status(406).body("User not found");
+        }
+        return ResponseEntity.ok().body("make success");
     }
 
 

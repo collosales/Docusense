@@ -150,7 +150,7 @@ public class Workflow {
             return Status.IN_REVIEW;
     }
 
-    public String checkAndUpdateCustomStatus(DocumentMetadata docu, String status){
+    /*public String checkAndUpdateCustomStatus(DocumentMetadata docu, String status){
         List<Signature> targets = signRepo.findAllByDocumentIdAndAndCustomStatus(docu.getId(), status);
         boolean all = true;
         if(targets.isEmpty())
@@ -167,13 +167,13 @@ public class Workflow {
             docu.setStatus_index(docu.getStatus_index() + 1);
         }
         return String.valueOf(statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index()));
-    }
+    }*/
 
     public String signCustomByEmail( long docuId, String email) throws NoSuchElementException {
         Optional<Signature> target = signRepo.getSignatureByDocument_IdAndPersonsEmail(docuId, email);
         boolean all = true;
-        if(!target.get().isEnabled())
-            return "Not signing yet.";
+        //if(!target.get().isEnabled())
+        //    return "Not signing yet.";
         target.get().updateSigned();
         signRepo.save(target.get());
         return "Success";
@@ -198,5 +198,17 @@ public class Workflow {
         return docs;
     }
 
+    public boolean makeSign(DocumentMetadata docu, User user){
+        try {
+            Signature s =
+                    new Signature(docu, user);
+            System.out.println("before save\n");
+            signRepo.save(s);
+            System.out.println("after save save\n");
+        } catch (Exception e) {
+            return false;
+        }
+        return true;
+    }
 
 }
