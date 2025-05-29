@@ -102,7 +102,7 @@ public class UserService implements UserDetailsService {
         return userRepository.findByEmail(email);
     }
 
-    public User authenticate(String email, String password) {
+    public User authenticate(String email, String password) throws Exception{
         Optional<User> userOpt = userRepository.findByEmail(email);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
