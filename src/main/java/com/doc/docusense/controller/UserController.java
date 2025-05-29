@@ -1,7 +1,5 @@
 package com.doc.docusense.controller;
 
-import static com.doc.docusense.util.JwtTokenUtil.extractToken;
-
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.service.UserService;
@@ -9,22 +7,16 @@ import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+
+import static com.doc.docusense.util.JwtTokenUtil.extractToken;
 
 @RestController
 @RequestMapping("/api/users")
@@ -374,31 +366,34 @@ public class UserController {
             // Use the same extractToken method consistently
             String token = extractToken(request);
 
-            if (token == null) {
-                return ResponseEntity.ok(Map.of("authenticated", false));
+            if (token == null || !jwtUtil.validateToken(token)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("authenticated", false, "message", "Token does not exist or it could not be validated"));
             }
 
-            if (jwtUtil.validateToken(token)) {
-                String email = jwtUtil.extractEmail(token);
-                Optional<User> userOpt = userService.findByEmail(email);
 
-                if (userOpt.isPresent() && userOpt.get().isVerified()) {
-                    User user = userOpt.get();
-                    return ResponseEntity.ok(Map.of(
-                        "authenticated", true,
-                        "email", user.getEmail(),
-                        "userId", user.getId(),
-                        "isAdmin", user.isAdmin()
-                    ));
-                }
+            String email = jwtUtil.extractEmail(token);
+            Optional<User> userOpt = userService.findByEmail(email);
+
+            if (userOpt.isPresent() && userOpt.get().isVerified()) {
+                User user = userOpt.get();
+                return ResponseEntity.ok(Map.of(
+                    "authenticated", true,
+                    "email", user.getEmail(),
+                    "userId", user.getId(),
+                    "isAdmin", user.isAdmin()
+                ));
             }
 
-            return ResponseEntity.ok(Map.of("authenticated", false));
+
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("authenticated", false, "message", "user does not exist or is not verified"));
 
         } catch (Exception e) {
             System.out.println("ERROR: Auth status check failed: " + e.getMessage());
             e.printStackTrace();
-            return ResponseEntity.ok(Map.of("authenticated", false));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("authenticated", false, "message", "ERROR: Auth status check failed: " + e.getMessage()));
         }
     }
 

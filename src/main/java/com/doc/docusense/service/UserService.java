@@ -139,7 +139,7 @@ public class UserService implements UserDetailsService {
 
     public void saveUser(User user) { userRepository.save(user); }
 
-    public Optional<User> findByEmail(String email) {
+    public Optional<User> findByEmail(String email) throws Exception {
         return userRepository.findByEmail(email);
     }
 }

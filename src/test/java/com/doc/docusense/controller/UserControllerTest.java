@@ -46,8 +46,18 @@ class UserControllerTest {
     void setup() {
         user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
         user.setAdmin(true);
+        user.setVerified(true);
+        user.setId((long) 0);
         user2 = new User("TudorComan@gmail.com", "Tudor", "Coman", "+123456789", "Delft", Dept.TECHNICAL, "CEO", "hashpassword@123");
         mockMvc = MockMvcBuilders.standaloneSetup(control).build();
+    }
+
+    @Test
+    void createUserByAdmin() {
+    }
+
+    @Test
+    void createUser() {
     }
 
     @Test
@@ -59,7 +69,121 @@ class UserControllerTest {
     }
 
     @Test
-    void checkAuthStatus() {
+    void checkAuthStatus() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+            String email = "harshm1624@gmail.com";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
+                    .thenReturn(token);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(email);
+            when(userService.findByEmail(email)).thenReturn(Optional.of(user));
+
+            mockMvc.perform(get("/api/users/auth-status")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.authenticated").value(true))
+                    .andExpect(jsonPath("$.email").value(email))
+                    .andExpect(jsonPath("$.userId").value(user.getId()))
+                    .andExpect(jsonPath("$.isAdmin").value(user.isAdmin()));
+
+            verify(jwtUtil, times(1)).validateToken(token);
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(userService, times(1)).findByEmail(email);
+        }
+    }
+
+    @Test
+    void checkAuthStatusNullToken() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = null;
+            String email = "harshm1624@gmail.com";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
+                    .thenReturn(token);
+
+            mockMvc.perform(get("/api/users/auth-status")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.authenticated").value(false))
+                    .andExpect(jsonPath("$.message").value("Token does not exist or it could not be validated"));
+
+            verify(jwtUtil, never()).validateToken(token);
+            verify(jwtUtil, never()).extractEmail(token);
+            verify(userService, never()).findByEmail(email);
+
+        }
+    }
+
+    @Test
+    void checkAuthStatusValidationNot() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+            String email = "harshm1624@gmail.com";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
+                    .thenReturn(token);
+
+            when(jwtUtil.validateToken(token)).thenReturn(false);
+
+            mockMvc.perform(get("/api/users/auth-status")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.authenticated").value(false))
+                    .andExpect(jsonPath("$.message").value("Token does not exist or it could not be validated"));
+
+            verify(jwtUtil, times(1)).validateToken(token);
+            verify(jwtUtil, never()).extractEmail(token);
+            verify(userService, never()).findByEmail(email);
+
+        }
+    }
+
+    @Test
+    void checkAuthStatusNOUser() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+            String email = "harshm1624@gmail.com";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
+                    .thenReturn(token);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(email);
+            when(userService.findByEmail(email)).thenReturn(Optional.empty());
+
+            mockMvc.perform(get("/api/users/auth-status")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.authenticated").value(false))
+                    .andExpect(jsonPath("$.message").value("user does not exist or is not verified"));
+
+            verify(jwtUtil, times(1)).validateToken(token);
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(userService, times(1)).findByEmail(email);
+        }
+    }
+
+    @Test
+    void checkAuthStatusException() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+            String email = "harshm1624@gmail.com";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
+                    .thenReturn(token);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            when(jwtUtil.extractEmail(token)).thenReturn(email);
+            when(userService.findByEmail(email)).thenThrow(new Exception("normal error with an unknown cause"));
+
+            mockMvc.perform(get("/api/users/auth-status")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.authenticated").value(false))
+                    .andExpect(jsonPath("$.message").value( "ERROR: Auth status check failed: " + "normal error with an unknown cause"));
+
+            verify(jwtUtil, times(1)).validateToken(token);
+            verify(jwtUtil, times(1)).extractEmail(token);
+            verify(userService, times(1)).findByEmail(email);
+        }
     }
 
     @Test
@@ -220,6 +344,7 @@ class UserControllerTest {
             verify(userService, times(1)).getAllUsers();
         }
     }
+
 
     @Test
     void getUserByEmail() {
