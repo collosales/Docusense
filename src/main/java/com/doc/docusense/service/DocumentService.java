@@ -108,5 +108,27 @@ public class DocumentService {
         return docuRepo.getDocumentMetadataById(docuID);
     }
 
+    public boolean deleteById(long id) {
+        if (!docuRepo.existsById(id)){
+            return false;
+        }
+        return docuRepo.deleteById(id);
+    }
+
+    public List<DocumentMetadata> getAll() {
+        return docuRepo.findAll();
+    }
+
+    public List<DocumentMetadata> findByFileNameKeyword(String keyword) {
+        return docuRepo.findByFilenameContains(keyword);
+    }
+    public List<DocumentMetadata> getDocumentsByUser(String email) {
+        return docuRepo.findDocumentsByUserEmail(email);
+    }
+
+    public List<DocumentMetadata> getDocumentsByExtension(String extension){
+        return docuRepo.findDocumentMetadataByExtensionContaining(extension);
+    }
+
 }
 

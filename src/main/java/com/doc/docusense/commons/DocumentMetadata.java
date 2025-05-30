@@ -103,6 +103,6 @@ public class DocumentMetadata {
             ", mimeType: '" + mimeType + '\'' +
             ", extension: '" + extension + '\'' +
             ", size: " + size +
-            "and path: '" + path + '\'';
+            " and path: '" + path + '\'';
     }
 }
