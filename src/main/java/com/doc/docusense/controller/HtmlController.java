@@ -41,7 +41,7 @@ public class HtmlController {
 
     @GetMapping("/documents")
     public String viewDocs(HttpServletRequest request) {
-        if (isUserLoggedIn(request)) {
+        if (!isUserLoggedIn(request)) {
             return "redirect:/logini";
         }
         return "documents";
