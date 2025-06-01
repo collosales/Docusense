@@ -430,6 +430,7 @@ public class UserController {
                     .body(Map.of("success", true, "message", "User demoted..."));
             }
         }
+        System.out.println("hello");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .body(Map.of("success", false, "message", "User not in database."));
 
