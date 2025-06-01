@@ -27,7 +27,7 @@ public class Signature {
     @JoinColumn(name = "persons_id", referencedColumnName = "id")
     private User persons;
 
-    @Enumerated(EnumType.STRING)
+    @Enumerated(EnumType.ORDINAL)
     @Column(name = "dept")
     private Dept dept;
 

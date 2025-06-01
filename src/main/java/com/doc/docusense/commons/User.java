@@ -58,6 +58,9 @@ public class User {
     @Column(name = "verificationToken")
     private String verificationToken;
 
+    @Column(name = "isActive")
+    private boolean isActive = true;
+
     public User(String email, String firstName, String surname, String phoneNumber, String officeLocation, Dept dept,
                 String companyRole, String hashPassword) {
         this.email = email;

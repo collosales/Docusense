@@ -25,5 +25,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByCompanyRole(String companyRole);
 
-
+    void deleteByEmail(String email);
 }

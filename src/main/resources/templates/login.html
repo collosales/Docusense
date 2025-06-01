@@ -122,12 +122,29 @@
 
         .error-message {
             color: #e74c3c;
-            margin-top: 10px;
-            padding: 10px;
-            border-radius: 5px;
-            background-color: rgba(231, 76, 60, 0.1);
+            margin-top: 15px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            background-color: rgba(231, 76, 60, 0.08);
+            border: 1px solid rgba(231, 76, 60, 0.2);
             display: none;
             text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.4;
+            box-shadow: 0 2px 8px rgba(231, 76, 60, 0.1);
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         .loader {
@@ -226,13 +243,50 @@
                 console.log('Login successful');
                 window.location.href = '/index';
             } else {
-                alert('Login failed: ' + data.message);
+                // Convert technical error messages to user-friendly ones
+                let friendlyMessage = getFriendlyErrorMessage(data.message);
+                alert('Login failed: ' + friendlyMessage);
             }
         } catch (error) {
             console.error('Login error:', error);
             alert('Login failed');
         }
 
+    }
+
+    // Function to convert technical error messages to user-friendly ones
+    function getFriendlyErrorMessage(technicalMessage) {
+        if (!technicalMessage) {
+            return "Invalid email or password. Please try again.";
+        }
+
+        const message = technicalMessage.toLowerCase();
+
+        // Check for specific error patterns and return friendly messages
+        if (message.includes('user') && message.includes('null')) {
+            return "Account not found. Please check your email address.";
+        }
+        if (message.includes('isactive') || message.includes('active')) {
+            return "Your account is not active. Please contact support.";
+        }
+        if (message.includes('password') && (message.includes('invalid') || message.includes('incorrect'))) {
+            return "Incorrect password. Please try again.";
+        }
+        if (message.includes('email') && (message.includes('invalid') || message.includes('not found'))) {
+            return "Email address not found. Please check your email.";
+        }
+        if (message.includes('connection') || message.includes('timeout')) {
+            return "Connection error. Please check your internet and try again.";
+        }
+        if (message.includes('server error') || message.includes('internal error')) {
+            return "Server error. Please try again in a moment.";
+        }
+        if (message.includes('authentication') || message.includes('auth')) {
+            return "Authentication failed. Please check your credentials.";
+        }
+
+        // Default friendly message for any unrecognized technical error
+        return "Login failed. Please check your email and password.";
     }
 
     // Login form submission handler
@@ -284,7 +338,18 @@
             } else {
                 // Show appropriate error message based on response
                 const responseText = await response.text();
-                errorMsg.textContent = responseText || "Invalid email or password";
+                let friendlyMessage;
+
+                try {
+                    // Try to parse as JSON first
+                    const errorData = JSON.parse(responseText);
+                    friendlyMessage = getFriendlyErrorMessage(errorData.message || responseText);
+                } catch {
+                    // If not JSON, treat as plain text
+                    friendlyMessage = getFriendlyErrorMessage(responseText);
+                }
+
+                errorMsg.textContent = friendlyMessage;
                 errorMsg.style.display = 'block';
             }
         } catch (error) {
