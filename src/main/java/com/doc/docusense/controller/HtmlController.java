@@ -49,9 +49,6 @@ public class HtmlController {
 
     @GetMapping("/registeri")
     public String signupPage(HttpServletRequest request) {
-        if (isUserLoggedIn(request)) {
-            return "redirect:/upload";
-        }
         return "signup";
     }
 

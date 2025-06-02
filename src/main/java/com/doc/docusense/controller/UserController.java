@@ -4,23 +4,26 @@ import static com.doc.docusense.util.JwtTokenUtil.extractToken;
 
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
+import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,15 +36,16 @@ public class UserController {
     private final UserService userService;
     private final JwtTokenUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
+    private final SignatureRepository signatureRepository;
 
     @Autowired
     public UserController(UserService userService,
-                          PasswordEncoder passwordEncoder, JwtTokenUtil jwtUtil) {
+                          PasswordEncoder passwordEncoder, JwtTokenUtil jwtUtil, SignatureRepository signatureRepository) {
         this.userService = userService;
         this.jwtUtil = jwtUtil;
         this.passwordEncoder = passwordEncoder;
+        this.signatureRepository = signatureRepository;
     }
-
 
 
     @PostMapping("/create")
@@ -107,11 +111,6 @@ public class UserController {
                     .body(Map.of("success", false, "message", "First name is required"));
             }
 
-//            if (userDto.getSurname() == null || userDto.getSurname().isBlank()) {
-//                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-//                    .body(Map.of("success", false, "message", "Surname is required"));
-//            }
-
             if (userDto.getPassword() == null || userDto.getPassword().isBlank()) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("success", false, "message", "Password is required"));
@@ -145,7 +144,6 @@ public class UserController {
             User newUser = new User();
             newUser.setEmail(userDto.getEmail().toLowerCase().trim()); // Normalize email
             newUser.setFirstName(userDto.getFirstName().trim());
-            //newUser.setSurname(userDto.getSurname().trim());
             newUser.setPhoneNumber(userDto.getPhoneNumber() != null ? userDto.getPhoneNumber().trim() : null);
             newUser.setOfficeLocation(userDto.getOfficeLocation() != null ? userDto.getOfficeLocation().trim() : null);
             newUser.setDept(userDto.getDept());
@@ -170,7 +168,7 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "success", true,
                 "message", "User created successfully",
-                "userId", newUser.getId(), // Assuming you have an ID field
+                "userId", newUser.getId(),
                 "userEmail", newUser.getEmail(),
                 "createdBy", currentUserEmail
             ));
@@ -210,45 +208,232 @@ public class UserController {
         return hasUpper && hasLower && hasDigit && hasSpecial && noRepeated && notCommon;
     }
 
-    @PostMapping("/tst")
-    public ResponseEntity<?> createUser(@RequestBody UserRegistrationDTO userDto) {
-        try {
-            // Basic validations
-            if (userService.findByEmail(userDto.getEmail()).isPresent()) {
-                return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("success", false, "message", "User with this email already exists"));
-            }
+    @DeleteMapping("/delete")
+    public ResponseEntity<?> delete(@RequestParam("userId") String email, HttpServletRequest request) {
+        String token = extractToken(request);
+        System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
+        if (token == null) {
+            System.out.println("DEBUG: Token is null - checking request details");
+            System.out.println("DEBUG: Request method: " + request.getMethod());
+            System.out.println("DEBUG: Request URI: " + request.getRequestURI());
+            System.out.println("DEBUG: Content-Type: " + request.getHeader("Content-Type"));
 
-            // Create and populate User entity
-            User newUser = new User();
-            newUser.setEmail(userDto.getEmail());
-            newUser.setFirstName(userDto.getFirstName());
-            newUser.setSurname(userDto.getSurname());
-            newUser.setPhoneNumber(userDto.getPhoneNumber());
-            newUser.setOfficeLocation(userDto.getOfficeLocation());
-            newUser.setDept(userDto.getDept());
-            newUser.setCompanyRole(userDto.getCompanyRole());
-
-            // Encode password
-            String encodedPassword = passwordEncoder.encode(userDto.getPassword());
-            newUser.setHashPassword(encodedPassword);
-
-            // Default values
-            newUser.setVerificationToken(UUID.randomUUID().toString()); // Generate verification token
-
-            // Save to DB
-            userService.saveUser(newUser);
-
-            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "success", true,
-                "message", "User registered successfully",
-                "email", newUser.getEmail()
-            ));
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("success", false, "message", "User registration failed: " + e.getMessage()));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Authentication required - no token found"));
         }
+
+        if (!jwtUtil.validateToken(token)) {
+            System.out.println("DEBUG: Token validation failed");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Authentication required - invalid token"));
+        }
+
+        String currentUserEmail = jwtUtil.extractEmail(token);
+        System.out.println("DEBUG: Current user email: " + currentUserEmail);
+
+        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Invalid authentication token"));
+        }
+
+        // 2. Verify the authenticated user exists and is admin
+        Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
+        if (currentUserOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("success", false, "message", "User not found"));
+        }
+
+        User currentUser = currentUserOpt.get();
+        if (!currentUser.isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("success", false, "message", "Only admins can create users"));
+        }
+        Optional<User> subject = userService.findByEmail(email);
+        if (subject.isPresent()) {
+            if (signatureRepository.findAllByPersonsEmail(email).isEmpty()) {
+                userService.deleteByEmail(subject.get().getEmail());
+                return ResponseEntity.status(HttpStatus.OK)
+                    .body(Map.of("success", true, "message", "User deleted."));
+            }
+            else{
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("success", false, "message", "Documents are still linked to account."));
+            }
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(Map.of("success", false, "message", "User not in database."));
+    }
+
+    @PutMapping("/deactivate")
+    public ResponseEntity<?> deactivateUser(@RequestParam("userId") String email, HttpServletRequest request) {
+        String token = extractToken(request);
+        System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
+        if (token == null) {
+            System.out.println("DEBUG: Token is null - checking request details");
+            System.out.println("DEBUG: Request method: " + request.getMethod());
+            System.out.println("DEBUG: Request URI: " + request.getRequestURI());
+            System.out.println("DEBUG: Content-Type: " + request.getHeader("Content-Type"));
+
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Authentication required - no token found"));
+        }
+
+        if (!jwtUtil.validateToken(token)) {
+            System.out.println("DEBUG: Token validation failed");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Authentication required - invalid token"));
+        }
+
+        String currentUserEmail = jwtUtil.extractEmail(token);
+        System.out.println("DEBUG: Current user email: " + currentUserEmail);
+
+        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Invalid authentication token"));
+        }
+
+        // 2. Verify the authenticated user exists and is admin
+        Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
+        if (currentUserOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("success", false, "message", "User not found"));
+        }
+
+        User currentUser = currentUserOpt.get();
+        if (!currentUser.isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("success", false, "message", "Only admins can deactivate accounts"));
+        }
+        Optional<User> subject = userService.findByEmail(email);
+        if (subject.isPresent()) {
+            if (!subject.get().isActive()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("success", false, "message", "User already deactivated"));
+            } else {
+                subject.get().setActive(false);
+                userService.saveUser(subject.get());
+                return ResponseEntity.status(HttpStatus.OK)
+                    .body(Map.of("success", true, "message", "User deactivated"));
+            }
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(Map.of("success", false, "message", "User not in database."));
+
+    }
+
+    @PutMapping("/promote")
+    public ResponseEntity<?> promoteUser(@RequestParam("userId") String email, HttpServletRequest request) {
+        String token = extractToken(request);
+        System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
+        if (token == null) {
+            System.out.println("DEBUG: Token is null - checking request details");
+            System.out.println("DEBUG: Request method: " + request.getMethod());
+            System.out.println("DEBUG: Request URI: " + request.getRequestURI());
+            System.out.println("DEBUG: Content-Type: " + request.getHeader("Content-Type"));
+
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Authentication required - no token found"));
+        }
+
+        if (!jwtUtil.validateToken(token)) {
+            System.out.println("DEBUG: Token validation failed");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Authentication required - invalid token"));
+        }
+
+        String currentUserEmail = jwtUtil.extractEmail(token);
+        System.out.println("DEBUG: Current user email: " + currentUserEmail);
+
+        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Invalid authentication token"));
+        }
+
+        // 2. Verify the authenticated user exists and is admin
+        Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
+        if (currentUserOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("success", false, "message", "User not found"));
+        }
+
+        User currentUser = currentUserOpt.get();
+        if (!currentUser.isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("success", false, "message", "Only admins can promote accounts"));
+        }
+        Optional<User> subject = userService.findByEmail(email);
+        if (subject.isPresent()) {
+            if (subject.get().isAdmin()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("success", false, "message", "User already admin."));
+            } else {
+                subject.get().setAdmin(true);
+                userService.saveUser(subject.get());
+                return ResponseEntity.status(HttpStatus.OK)
+                    .body(Map.of("success", true, "message", "User promoted!"));
+            }
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(Map.of("success", false, "message", "User not in database."));
+
+    }
+
+    @PutMapping("/demote")
+    public ResponseEntity<?> demoteUser(@RequestParam("userId") String email, HttpServletRequest request) {
+        String token = extractToken(request);
+        System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
+        if (token == null) {
+            System.out.println("DEBUG: Token is null - checking request details");
+            System.out.println("DEBUG: Request method: " + request.getMethod());
+            System.out.println("DEBUG: Request URI: " + request.getRequestURI());
+            System.out.println("DEBUG: Content-Type: " + request.getHeader("Content-Type"));
+
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Authentication required - no token found"));
+        }
+
+        if (!jwtUtil.validateToken(token)) {
+            System.out.println("DEBUG: Token validation failed");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Authentication required - invalid token"));
+        }
+
+        String currentUserEmail = jwtUtil.extractEmail(token);
+        System.out.println("DEBUG: Current user email: " + currentUserEmail);
+
+        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("success", false, "message", "Invalid authentication token"));
+        }
+
+        // 2. Verify the authenticated user exists and is admin
+        Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
+        if (currentUserOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("success", false, "message", "User not found"));
+        }
+
+        User currentUser = currentUserOpt.get();
+        if (!currentUser.isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("success", false, "message", "Only admins can promote accounts"));
+        }
+        Optional<User> subject = userService.findByEmail(email);
+        if (subject.isPresent()) {
+            if (!subject.get().isAdmin()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("success", false, "message", "User already not admin."));
+            } else {
+                subject.get().setAdmin(false);
+                userService.saveUser(subject.get());
+                return ResponseEntity.status(HttpStatus.OK)
+                    .body(Map.of("success", true, "message", "User demoted..."));
+            }
+        }
+        System.out.println("hello");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(Map.of("success", false, "message", "User not in database."));
+
     }
 
     /**
@@ -299,7 +484,7 @@ public class UserController {
 
             // Verify user was saved
             Optional<User> userCheck = userService.findByEmail(dto.getEmail());
-            if (!userCheck.isPresent()) {
+            if (userCheck.isEmpty()) {
                 System.out.println("ERROR: User not found after registration: " + dto.getEmail());
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("success", false, "message", "Registration failed: User not saved"));
@@ -321,6 +506,7 @@ public class UserController {
         }
     }
 
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestParam String email, @RequestParam String password,
                                    HttpServletResponse response) {
@@ -329,7 +515,6 @@ public class UserController {
 
             User user = userService.authenticate(email, password);
             System.out.println("DEBUG: Authentication result: " + (user != null ? "SUCCESS" : "FAILED"));
-
             if (user != null) {
                 // Use instance method instead of static method
                 String token = jwtUtil.generateToken(email);
@@ -344,17 +529,22 @@ public class UserController {
 
                 System.out.println("DEBUG: Cookie set with name: jwt_token, path: /, maxAge: " + (60 * 60 * 24));
                 System.out.println("INFO: User " + email + " logged in successfully");
-
-                return ResponseEntity.ok(Map.of(
-                    "success", true,
-                    "message", "Login successful",
-                    "token", token,
-                    "user", Map.of(
-                        "email", user.getEmail(),
-                        "id", user.getId(),
-                        "isAdmin", user.isAdmin()
-                    )
-                ));
+                if (user.isActive()) {
+                    return ResponseEntity.ok(Map.of(
+                        "success", true,
+                        "message", "Login successful",
+                        "token", token,
+                        "user", Map.of(
+                            "email", user.getEmail(),
+                            "id", user.getId(),
+                            "isAdmin", user.isAdmin()
+                        )
+                    ));
+                } else {
+                    System.out.println("WARN: Login failed - inactive user " + email);
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("success", false, "message", "Inactive user"));
+                }
             } else {
                 System.out.println("WARN: Login failed - invalid credentials for: " + email);
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -432,31 +622,14 @@ public class UserController {
         }
     }
 
-    private boolean isUserLoggedIn(HttpServletRequest request) {
-        try {
-            String token = extractToken(request);
-            if (token == null) {
-                return false;
-            }
+    @PostMapping("/check-email")
+    public Map<String, Boolean> checkEmailUniqueness(@RequestBody Map<String, String> request) {
+        System.out.println("cechiiii");
+        String email = request.get("email");
+        boolean isUnique = !userService.existsByEmail(email.toLowerCase().trim());
 
-            return jwtUtil.validateToken(token);
-
-        } catch (Exception e) {
-            // Any JWT parsing exception means the token is invalid
-            return false;
-        }
-    }
-
-    // Helper method to get the authenticated user's email
-    private String getAuthenticatedUserEmail(HttpServletRequest request) {
-        try {
-            String token = extractToken(request);
-            if (token != null && jwtUtil.validateToken(token)) {
-                return jwtUtil.extractEmail(token);
-            }
-        } catch (Exception e) {
-            // Token is invalid
-        }
-        return null;
+        Map<String, Boolean> response = new HashMap<>();
+        response.put("isUnique", isUnique);
+        return response;
     }
 }

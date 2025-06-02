@@ -18,4 +18,5 @@ public interface SignatureRepository extends JpaRepository<Signature, Long> {
     //List<Signature> findAllByDocumentIdAndAndCustomStatus(long docuId, String status);
 
     List<Signature> findAllByPersonsId(long userId);
+    List<Signature> findAllByPersonsEmail(String email);
 }
