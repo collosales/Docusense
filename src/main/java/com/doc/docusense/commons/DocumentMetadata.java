@@ -56,6 +56,8 @@ public class DocumentMetadata {
 
     @Column(name = "max_index")
     private int max_index;
+
+
     public DocumentMetadata(){}
 
     public DocumentMetadata(String filename, String mimeType, String extension,

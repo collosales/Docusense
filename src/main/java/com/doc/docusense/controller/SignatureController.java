@@ -180,7 +180,7 @@ public class SignatureController {
             String title = emails.removeFirst();
 
             workflow.createEmailWorkflow(emails, optional.get());
-            //optional.get().setMax_index(optional.get().getMax_index() + 1);
+            optional.get().setMax_index(optional.get().getMax_index() + 1);
             documentFacade.updateMetadata(optional.get());
             return ResponseEntity.ok("Email workflow created successfully");
 
@@ -214,4 +214,32 @@ public class SignatureController {
         }
         return ResponseEntity.status(209).body("Document successfully rejected");
     }
+
+
+    @PutMapping("/workflow/{docuId}/test/{userId}")
+    public ResponseEntity<?> createWorkflowTest(@PathVariable long docuId, @PathVariable long userId){
+        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
+        if(optional.isEmpty())
+            return ResponseEntity.status(404).body("File not found");
+
+        // User not found
+        Optional<User> optionalUser = userService.getUserById(userId);
+        if(optionalUser.isEmpty())
+            return ResponseEntity.status(406).body("User not found");
+
+        // User is NOT an admin
+        //if(!userService.validate(userId))
+        //    return ResponseEntity.status(401).body("Not an admin");
+
+
+        try{
+            workflow.makeSign(optional.get(), optionalUser.get());
+        } catch (NoSuchElementException e){
+            return ResponseEntity.status(406).body("User not found");
+        }
+        return ResponseEntity.ok().body("make success");
+    }
+
 }
