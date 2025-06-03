@@ -115,6 +115,13 @@ public class SignatureController {
     }
 
     // Modified endpoint using HttpServletRequest
+
+    /**
+     * signs a document provided in the http request
+     * instead of a path variable
+     * @param request http request
+     * @return if the operation was successful or not
+     */
     @PostMapping("/this")
     public ResponseEntity<String> signDocument(HttpServletRequest request) {
         // Extract parameters from the request
@@ -144,6 +151,9 @@ public class SignatureController {
         if(optionalUser.isEmpty())
             return ResponseEntity.status(404).body("User not found");
 
+
+        if(optional.get().isCustom_workflow())
+            workflow.signCustomByEmail(docuId, userEmail);
         try{
             workflow.hasSignedDocuId(optionalUser.get().getEmail(), docuId);
             return ResponseEntity.ok().build();
@@ -154,43 +164,12 @@ public class SignatureController {
         }
     }
 
-    @PutMapping("/{docuId}/customWdocuId")
-    public ResponseEntity<String> createEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
-        // Extract the string parameter from the request
-        String params = request.getParameter("params");
-        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
-
-        // File not found
-        if(optional.isEmpty())
-            return ResponseEntity.status(404).body("File not found");
-        // Validate that the parameter exists
-        if (params == null || params.trim().isEmpty()) {
-            return ResponseEntity.status(400).body("Missing required parameter: params");
-        }
-
-        try {
-            // Convert the string using the static method
-            List<String> emails = RequestBodyParser.convertCustomWorkflowByEmail(params);
-            // Validate that emails were extracted
-            if (emails == null || emails.isEmpty()) {
-                return ResponseEntity.status(400).body("No valid emails found in parameters");
-            }
-
-
-            String title = emails.removeFirst();
-            DocumentMetadata docu = optional.get();
-
-            workflow.addCustomStatusEmails(docu, title, emails);
-
-            docu.setMax_index(docu.getMax_index() + 1);
-            documentFacade.updateMetadata(docu);
-            return ResponseEntity.ok("Email workflow created successfully");
-
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body("Error creating email workflow: " + e.getMessage());
-        }
-    }
-
+    /**
+     *
+     * @param docuId
+     * @param request
+     * @return
+     */
     @PostMapping("/{docuId}/signcustomWdocuId")
     public ResponseEntity<String> signEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         String params = request.getParameter("sign");

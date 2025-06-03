@@ -5,7 +5,6 @@ import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.repos.StatusRepository;
 import com.doc.docusense.repos.UserRepository;
-import com.doc.docusense.service.StatusManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,8 +16,6 @@ public class Workflow {
     private transient final DocumentRepository docuRepo;
     private transient final SignatureRepository signRepo;
     private transient final StatusRepository statusRepository;
-
-    private StatusManager statusManager;
     @Autowired
     public Workflow(UserRepository userRepo, DocumentRepository docuRepo, SignatureRepository signRepo, StatusRepository statusRepository) {
         this.userRepo = userRepo;
@@ -150,8 +147,9 @@ public class Workflow {
             return Status.IN_REVIEW;
     }
 
-    public String checkAndUpdateCustomStatus(DocumentMetadata docu, String status){
-        List<Signature> targets = signRepo.findAllByDocumentIdAndAndCustomStatus(docu.getId(), status);
+    public String checkAndUpdateCustomStatus(DocumentMetadata docu){
+        Optional<Custom_Status> status = statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index());
+        List<Signature> targets = signRepo.findAllByDocumentIdAndAndCustomStatus(docu.getId(), status.get());
         boolean all = true;
         if(targets.isEmpty())
             return "UPLOADED";
@@ -187,9 +185,16 @@ public class Workflow {
         return count.size();
     }
 
+    /**
+     * Gets all documents an user has access to
+     * @param email email of user
+     * @return a list of documents the user has access to
+     * @throws NoSuchElementException if user is not found
+     */
     public List<DocumentMetadata> getAllMine(String email) throws NoSuchElementException{
         Optional<User> opt = userRepo.findByEmail(email);
         List<Signature> alls = signRepo.findAllByPersonsId(opt.get().getId());
+        alls.addAll(signRepo.findAllByDept(opt.get().getDept()));
         List<DocumentMetadata> docs = new ArrayList<>();
         for(Signature s : alls){
             if(!docs.contains(s.getDocument()))

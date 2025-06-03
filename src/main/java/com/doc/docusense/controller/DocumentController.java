@@ -205,6 +205,11 @@ public class DocumentController {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
+        if(optional.get().isCustom_workflow())
+        {
+            String status = workflow.checkAndUpdateCustomStatus(optional.get());
+            return ResponseEntity.ok().body(status);
+        }
         Status status = workflow.checkAndUpdateStatus(optional.get());
         return ResponseEntity.ok().body(status);
 
@@ -336,6 +341,42 @@ public class DocumentController {
         }
     }
 
+    @PutMapping("/{docuId}/customWdocuId")
+    public ResponseEntity<String> createEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
+        // Extract the string parameter from the request
+        String params = request.getParameter("params");
+        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
+        if(optional.isEmpty())
+            return ResponseEntity.status(404).body("File not found");
+        // Validate that the parameter exists
+        if (params == null || params.trim().isEmpty()) {
+            return ResponseEntity.status(400).body("Missing required parameter: params");
+        }
+
+        try {
+            // Convert the string using the static method
+            List<String> emails = RequestBodyParser.convertCustomWorkflowByEmail(params);
+            // Validate that emails were extracted
+            if (emails == null || emails.isEmpty()) {
+                return ResponseEntity.status(400).body("No valid emails found in parameters");
+            }
+
+
+            String title = emails.removeFirst();
+            DocumentMetadata docu = optional.get();
+
+            workflow.addCustomStatusEmails(docu, title, emails);
+
+            docu.setMax_index(docu.getMax_index() + 1);
+            documentFacade.updateMetadata(docu);
+            return ResponseEntity.ok("Email workflow created successfully");
+
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error creating email workflow: " + e.getMessage());
+        }
+    }
 
 }
 

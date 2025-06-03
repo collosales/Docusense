@@ -132,7 +132,11 @@ public class UserService implements UserDetailsService {
     }
 
     public boolean validate(long id) {
-        return userRepository.getUserById(id).get().isAdmin();
+        Optional<User> opt = userRepository.getUserById(id);
+        if(opt.isEmpty())
+            return false;
+        User u = opt.get();
+        return u.isAdmin() || u.isCanMW();
     }
 
     public boolean existsById(Long id) {
