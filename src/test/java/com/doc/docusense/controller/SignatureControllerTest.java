@@ -18,10 +18,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 @ExtendWith(MockitoExtension.class)
@@ -225,7 +226,7 @@ class SignatureControllerTest {
     void signByEmailSuccessfulSigning() throws Exception {
         Long id = Long.valueOf(777);
         User mockUser = Mockito.mock(User.class);
-        Mockito.when(mockUser.getEmail()).thenReturn("test@example.com");
+        //Mockito.when(mockUser.getEmail()).thenReturn("test@example.com");
 
         Mockito.when(facade.getById(id)).thenReturn(optional);
         Mockito.when(userService.getUserByEmail("test@example.com")).thenReturn(Optional.of(mockUser));
@@ -251,7 +252,7 @@ class SignatureControllerTest {
         Long id = Long.valueOf(777);
         User mockUser = Mockito.mock(User.class);
         Dept mockDept = Mockito.mock(Dept.class);
-        Mockito.when(mockUser.getEmail()).thenReturn("test@example.com");
+        //Mockito.when(mockUser.getEmail()).thenReturn("test@example.com");
         Mockito.when(mockUser.getDept()).thenReturn(mockDept);
 
         Mockito.when(facade.getById(id)).thenReturn(optional);
@@ -280,7 +281,7 @@ class SignatureControllerTest {
         Long id = Long.valueOf(777);
         User mockUser = Mockito.mock(User.class);
         Dept mockDept = Mockito.mock(Dept.class);
-        Mockito.when(mockUser.getEmail()).thenReturn("test@example.com");
+        //Mockito.when(mockUser.getEmail()).thenReturn("test@example.com");
         Mockito.when(mockUser.getDept()).thenReturn(mockDept);
 
         Mockito.when(facade.getById(id)).thenReturn(optional);
@@ -322,7 +323,7 @@ class SignatureControllerTest {
 
         // Verify interactions
         Mockito.verify(facade).getById(id);
-        Mockito.verify(userService, Mockito.never()).getUserById(Mockito.any());
+        Mockito.verify(userService, Mockito.never()).getUserById(Mockito.anyLong());
         Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
     }
 
@@ -395,5 +396,85 @@ class SignatureControllerTest {
         Mockito.verify(userService).getUserById(Long.valueOf(777));
         Mockito.verify(mockUser).getDept();
         Mockito.verify(workflow).hasSignedDept(mockDept, id);
+    }
+
+    @Test
+    void createWorkflowTest() throws Exception {
+        docu.setId(0);
+        User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
+        user.setId((long) 0);
+
+        Mockito.when(facade.getById(docu.getId())).thenReturn(optional);
+        Mockito.when(userService.getUserById(user.getId())).thenReturn(Optional.of(user));
+
+        MvcResult result = mockMvc.perform(post("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andReturn();
+
+        assertEquals(200, result.getResponse().getStatus());
+
+        Mockito.verify(facade).getById(docu.getId());
+        Mockito.verify(userService).getUserById(user.getId());
+        Mockito.verify(workflow).createIdWorkflow(List.of(user.getId()), optional.get());
+    }
+
+    @Test
+    void createWorkflowTestFileNotFound() throws Exception {
+        docu.setId(0);
+        User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
+        user.setId((long) 0);
+        Mockito.when(facade.getById(docu.getId())).thenReturn(Optional.empty());
+
+        MvcResult result = mockMvc.perform(post("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andReturn();
+
+        assertEquals(404, result.getResponse().getStatus());
+        assertEquals("File not found", result.getResponse().getContentAsString());
+
+        Mockito.verify(facade).getById(docu.getId());
+        Mockito.verify(userService, Mockito.never()).getUserById(Mockito.anyLong());
+        Mockito.verify(workflow, Mockito.never()).createIdWorkflow(Mockito.any(), Mockito.any());
+    }
+
+    @Test
+    void createWorkflowTestUserNotFound() throws Exception {
+        docu.setId(0);
+        User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
+        user.setId((long) 0);
+        Mockito.when(facade.getById(docu.getId())).thenReturn(optional);
+        Mockito.when(userService.getUserById(user.getId())).thenReturn(Optional.empty());
+
+        MvcResult result = mockMvc.perform(post("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andReturn();
+
+        assertEquals(406, result.getResponse().getStatus());
+        assertEquals("User not found", result.getResponse().getContentAsString());
+
+        Mockito.verify(facade).getById(docu.getId());
+        Mockito.verify(userService).getUserById(user.getId());
+        Mockito.verify(workflow, Mockito.never()).createIdWorkflow(Mockito.any(), Mockito.any());
+    }
+
+    @Test
+    void createWorkflowTestExceptionCreated() throws Exception {
+        docu.setId(0);
+        User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
+        user.setId((long) 0);
+        Mockito.when(facade.getById(docu.getId())).thenReturn(optional);
+        Mockito.when(userService.getUserById(user.getId())).thenReturn(Optional.of(user));
+        Mockito.doThrow(new NoSuchElementException()).when(workflow).createIdWorkflow(List.of(user.getId()), docu);
+
+        MvcResult result = mockMvc.perform(post("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andReturn();
+
+        assertEquals(406, result.getResponse().getStatus());
+        assertEquals("User not found", result.getResponse().getContentAsString());
+
+        Mockito.verify(facade).getById(docu.getId());
+        Mockito.verify(userService).getUserById(user.getId());
+        Mockito.verify(workflow).createIdWorkflow(List.of(user.getId()), docu);
     }
 }

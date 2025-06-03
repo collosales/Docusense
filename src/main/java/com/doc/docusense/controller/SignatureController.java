@@ -90,8 +90,10 @@ public class SignatureController {
     @PostMapping("/{docuId}/dept")
     public ResponseEntity<String> signByDept(@PathVariable long docuId, @RequestParam("userId") Long userId) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
-        if(optional.isEmpty())
+        if(optional.isEmpty()) {
+            System.out.println("lol");
             return ResponseEntity.status(404).body("File not found");
+        }
         Optional<User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
@@ -110,7 +112,7 @@ public class SignatureController {
         return true;
     }
 
-    @PostMapping("/workflow/{docuId}/test/{userId}/")
+    @PostMapping("/workflow/{docuId}/test/{userId}")
     public ResponseEntity<?> createWorkflowTest(@PathVariable long docuId, @PathVariable long userId) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if (optional.isEmpty())
