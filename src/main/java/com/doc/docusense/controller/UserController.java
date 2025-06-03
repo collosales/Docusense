@@ -554,31 +554,33 @@ public class UserController {
             // Use the same extractToken method consistently
             String token = extractToken(request);
 
-            if (token == null) {
-                return ResponseEntity.ok(Map.of("authenticated", false));
+            if (token == null || !jwtUtil.validateToken(token)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("authenticated", false, "message", "Token does not exist or could not be validated"));
             }
 
-            if (jwtUtil.validateToken(token)) {
-                String email = jwtUtil.extractEmail(token);
-                Optional<User> userOpt = userService.findByEmail(email);
 
-                if (userOpt.isPresent() && userOpt.get().isVerified()) {
-                    User user = userOpt.get();
-                    return ResponseEntity.ok(Map.of(
-                        "authenticated", true,
-                        "email", user.getEmail(),
-                        "userId", user.getId(),
-                        "isAdmin", user.isAdmin()
-                    ));
-                }
+            String email = jwtUtil.extractEmail(token);
+            Optional<User> userOpt = userService.findByEmail(email);
+
+            if (userOpt.isPresent() && userOpt.get().isVerified()) {
+                User user = userOpt.get();
+                return ResponseEntity.ok(Map.of(
+                    "authenticated", true,
+                    "email", user.getEmail(),
+                    "userId", user.getId(),
+                    "isAdmin", user.isAdmin()
+                ));
             }
 
-            return ResponseEntity.ok(Map.of("authenticated", false));
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("authenticated", false, "message", "user does not exist or is not verified"));
 
         } catch (Exception e) {
             System.out.println("ERROR: Auth status check failed: " + e.getMessage());
             e.printStackTrace();
-            return ResponseEntity.ok(Map.of("authenticated", false));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("authenticated", false, "message", "ERROR: Auth status check failed: " + e.getMessage()));
         }
     }
 

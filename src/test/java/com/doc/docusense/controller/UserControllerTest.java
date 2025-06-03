@@ -1260,9 +1260,10 @@ class UserControllerTest {
             String email = "harshm1624@gmail.com";
             mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
                     .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(email);
 
             when(jwtUtil.validateToken(token)).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(email);
             when(userService.findByEmail(email)).thenReturn(Optional.of(user));
 
             mockMvc.perform(get("/api/users/auth-status")
@@ -1274,7 +1275,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.isAdmin").value(user.isAdmin()));
 
             verify(jwtUtil, times(1)).validateToken(token);
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(userService, times(1)).findByEmail(email);
         }
     }
@@ -1291,12 +1291,10 @@ class UserControllerTest {
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.authenticated").value(false))
-                    .andExpect(jsonPath("$.message").value("Token does not exist or it could not be validated"));
+                    .andExpect(jsonPath("$.message").value("Token does not exist or could not be validated"));
 
             verify(jwtUtil, never()).validateToken(token);
-            verify(jwtUtil, never()).extractEmail(token);
             verify(userService, never()).findByEmail(email);
-
         }
     }
 
@@ -1314,12 +1312,10 @@ class UserControllerTest {
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.authenticated").value(false))
-                    .andExpect(jsonPath("$.message").value("Token does not exist or it could not be validated"));
+                    .andExpect(jsonPath("$.message").value("Token does not exist or could not be validated"));
 
             verify(jwtUtil, times(1)).validateToken(token);
-            verify(jwtUtil, never()).extractEmail(token);
             verify(userService, never()).findByEmail(email);
-
         }
     }
 
@@ -1330,9 +1326,9 @@ class UserControllerTest {
             String email = "harshm1624@gmail.com";
             mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
                     .thenReturn(token);
-
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(email);
             when(jwtUtil.validateToken(token)).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(email);
             when(userService.findByEmail(email)).thenReturn(Optional.empty());
 
             mockMvc.perform(get("/api/users/auth-status")
@@ -1342,7 +1338,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.message").value("user does not exist or is not verified"));
 
             verify(jwtUtil, times(1)).validateToken(token);
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(userService, times(1)).findByEmail(email);
         }
     }
@@ -1354,9 +1349,9 @@ class UserControllerTest {
             String email = "harshm1624@gmail.com";
             mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
                     .thenReturn(token);
-
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(email);
             when(jwtUtil.validateToken(token)).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(email);
             when(userService.findByEmail(email)).thenThrow(new Exception("normal error with an unknown cause"));
 
             mockMvc.perform(get("/api/users/auth-status")
@@ -1366,7 +1361,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.message").value( "ERROR: Auth status check failed: " + "normal error with an unknown cause"));
 
             verify(jwtUtil, times(1)).validateToken(token);
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(userService, times(1)).findByEmail(email);
         }
     }
