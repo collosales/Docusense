@@ -5,6 +5,8 @@ import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.UserRepository;
 import com.doc.docusense.util.JwtTokenUtil;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -13,9 +15,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
 
 @Service
 @Transactional
@@ -30,7 +29,7 @@ public class UserService implements UserDetailsService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public List<User> getAllUsers() throws Exception {
+    public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
@@ -78,6 +77,7 @@ public class UserService implements UserDetailsService {
 
     /**
      * Loads a user's details by their email (username) for authentication purposes.
+     *
      * @param username the email of the user
      * @return UserDetails containing the user's email, hashed password, and assigned roles
      * @throws UsernameNotFoundException if the user is not found
@@ -93,7 +93,7 @@ public class UserService implements UserDetailsService {
                 .password(userObj.getHashPassword())
                 .roles("USER")
                 .build();
-        }else{
+        } else {
             throw new UsernameNotFoundException(username);
         }
     }
@@ -102,7 +102,7 @@ public class UserService implements UserDetailsService {
         return userRepository.findByEmail(email);
     }
 
-    public User authenticate(String email, String password) throws Exception{
+    public User authenticate(String email, String password) {
         Optional<User> userOpt = userRepository.findByEmail(email);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
@@ -114,7 +114,9 @@ public class UserService implements UserDetailsService {
         return null;
     }
 
-    public List<User> getUsersByDept(Dept dept) { return userRepository.findByDept(dept); }
+    public List<User> getUsersByDept(Dept dept) {
+        return userRepository.findByDept(dept);
+    }
 
     public List<User> getUsersByOffice(String location) {
         return userRepository.findByOfficeLocation(location);
@@ -129,17 +131,27 @@ public class UserService implements UserDetailsService {
         return userRepository.getUserById(id);
     }
 
-    public boolean validate(long id){
+    public boolean validate(long id) {
         return userRepository.getUserById(id).get().isAdmin();
     }
 
-    public boolean existsById(Long id) { return userRepository.existsById(id); }
+    public boolean existsById(Long id) {
+        return userRepository.existsById(id);
+    }
 
-    public void deleteById(Long id) { userRepository.deleteById(id); }
+    public void deleteByEmail(String email) {
+        userRepository.deleteByEmail(email);
+    }
 
-    public void saveUser(User user) throws Exception { userRepository.save(user); }
+    public void saveUser(User user) {
+        userRepository.save(user);
+    }
 
-    public Optional<User> findByEmail(String email) throws Exception {
+    public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
+    }
+
+    public boolean existsByEmail(String email) {
+        return userRepository.existsByEmail(email);
     }
 }

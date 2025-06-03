@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Document</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 300;
+            margin: 0;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 30px;
+            padding: 30px;
+            min-height: 500px;
+        }
+
+        .preview-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid #e9ecef;
+        }
+
+        .preview-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .preview-header h2 {
+            color: #333;
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        .document-info {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .preview-content {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 400px;
+            border: 1px solid #dee2e6;
+            position: relative;
+        }
+
+        .preview-placeholder {
+            text-align: center;
+            color: #999;
+            padding: 80px 20px;
+        }
+
+        .preview-placeholder i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .loading-preview {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4facfe;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .actions-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid #e9ecef;
+            height: fit-content;
+        }
+
+        .actions-header {
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .actions-header h3 {
+            color: #333;
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .actions-header p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .sign-button {
+            width: 100%;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .sign-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(40, 167, 69, 0.3);
+        }
+
+        .sign-button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .document-details {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid #dee2e6;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f3f5;
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.9rem;
+        }
+
+        .detail-value {
+            color: #6c757d;
+            font-size: 0.9rem;
+            text-align: right;
+            max-width: 150px;
+            word-break: break-word;
+        }
+
+        .error-message {
+            background: #ffe6e6;
+            color: #d63384;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 1px solid #c3e6cb;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+
+            .header {
+                padding: 20px;
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* PDF preview styles */
+        .pdf-preview {
+            width: 100%;
+            height: 500px;
+            border: none;
+            border-radius: 8px;
+        }
+
+        /* Image preview styles */
+        .image-preview {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Text preview styles */
+        .text-preview {
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #333;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 id="document-title">Sign Document</h1>
+        <a href="javascript:history.back()" class="back-btn">← Back to Documents</a>
+    </div>
+
+    <div class="content">
+        <div class="preview-section">
+            <div class="preview-header">
+                <h2>Document Preview</h2>
+                <div class="document-info" id="document-info">
+                    Loading document information...
+                </div>
+            </div>
+
+            <div class="preview-content" id="preview-content">
+                <div class="loading-preview">
+                    <div class="spinner"></div>
+                    Loading document preview...
+                </div>
+            </div>
+        </div>
+
+        <div class="actions-section">
+            <div class="actions-header">
+                <h3>Digital Signature</h3>
+                <p>Review the document and click below to sign it digitally.</p>
+            </div>
+
+            <div id="message-area"></div>
+
+            <button id="sign-button" class="sign-button" disabled>
+                Sign Document
+            </button>
+
+            <div class="document-details" id="document-details">
+                <div class="detail-item">
+                    <span class="detail-label">Status:</span>
+                    <span class="detail-value" id="doc-status">Loading...</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">File Size:</span>
+                    <span class="detail-value" id="doc-size">Loading...</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Type:</span>
+                    <span class="detail-value" id="doc-type">Loading...</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Created:</span>
+                    <span class="detail-value" id="doc-created">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Get URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const docuId = urlParams.get('docuId');
+    const filename = urlParams.get('filename');
+
+    // Function to get JWT token
+    function getAuthToken() {
+        let token = localStorage.getItem('token') || localStorage.getItem('jwt') || localStorage.getItem('authToken');
+
+        if (!token) {
+            token = sessionStorage.getItem('token') || sessionStorage.getItem('jwt') || sessionStorage.getItem('authToken');
+        }
+
+        if (!token) {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                const [name, value] = cookie.trim().split('=');
+                if (name === 'token' || name === 'jwt' || name === 'authToken') {
+                    token = value;
+                    break;
+                }
+            }
+        }
+
+        return token;
+    }
+
+    // Function to format file size
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Function to format date
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+    }
+
+    // Function to load document details and preview
+    async function loadDocument() {
+        if (!docuId) {
+            showError('No document ID provided');
+            return;
+        }
+
+        try {
+            const token = getAuthToken();
+            const headers = {};
+
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            // Load document metadata (you might need a separate endpoint for this)
+            // For now, we'll use the filename from URL params
+            document.getElementById('document-title').textContent = `Sign: ${filename || 'Unknown Document'}`;
+            document.getElementById('document-info').textContent = `Document: ${filename || 'Unknown'}`;
+
+            // Update document details (you might want to fetch this from an endpoint)
+            document.getElementById('doc-status').textContent = 'Ready for Signature';
+            document.getElementById('doc-size').textContent = 'Unknown';
+            document.getElementById('doc-type').textContent = getFileExtension(filename);
+            document.getElementById('doc-created').textContent = 'Unknown';
+
+            // Load document preview (you'll need an endpoint that serves the document content)
+            //await loadDocumentPreview();
+
+            // Enable sign button
+            document.getElementById('sign-button').disabled = false;
+
+        } catch (error) {
+            console.error('Error loading document:', error);
+            showError('Failed to load document: ' + error.message);
+        }
+    }
+
+    // Function to load document preview
+    async function loadDocumentPreview() {
+        const previewContent = document.getElementById('preview-content');
+
+        try {
+            const token = getAuthToken();
+            const headers = {};
+
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            // Try to fetch document content (you'll need an endpoint like /document/{id}/content)
+            const response = await fetch(`/document/${docuId}/content`, {
+                method: 'GET',
+                headers: headers
+            });
+
+            if (response.ok) {
+                const contentType = response.headers.get('content-type');
+
+                if (contentType.includes('application/pdf')) {
+                    // PDF preview
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    previewContent.innerHTML = `<iframe src="${url}" class="pdf-preview"></iframe>`;
+                } else if (contentType.includes('image/')) {
+                    // Image preview
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    previewContent.innerHTML = `<img src="${url}" class="image-preview" alt="Document preview">`;
+                } else if (contentType.includes('text/')) {
+                    // Text preview
+                    const text = await response.text();
+                    previewContent.innerHTML = `<div class="text-preview">${text}</div>`;
+                } else {
+                    // Generic preview
+                    previewContent.innerHTML = `
+                            <div class="preview-placeholder">
+                                <i>📄</i>
+                                <h3>${filename}</h3>
+                                <p>Preview not available for this file type</p>
+                                <p>Click "Sign Document" to proceed with signing</p>
+                            </div>
+                        `;
+                }
+            } else {
+                throw new Error('Failed to load document content');
+            }
+        } catch (error) {
+            console.error('Error loading preview:', error);
+            // Show generic preview
+            previewContent.innerHTML = `
+                    <div class="preview-placeholder">
+                        <i>📄</i>
+                        <h3>${filename}</h3>
+                        <p>Preview not available</p>
+                        <p>Click "Sign Document" to proceed with signing</p>
+                    </div>
+                `;
+        }
+    }
+
+    // Function to get file extension
+    function getFileExtension(filename) {
+        if (!filename) return 'Unknown';
+        const ext = filename.split('.').pop().toUpperCase();
+        return ext || 'Unknown';
+    }
+
+    // Function to sign document
+    async function signDocument() {
+        const signButton = document.getElementById('sign-button');
+        const messageArea = document.getElementById('message-area');
+
+        signButton.disabled = true;
+        signButton.textContent = 'Signing...';
+
+        try {
+            const token = getAuthToken();
+            const headers = {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            };
+
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            const response = await fetch('/api/sign/this', {
+                method: 'POST',
+                headers: headers,
+                body: `docuId=${docuId}`
+            });
+
+            if (response.ok) {
+                showSuccess('Document signed successfully!');
+                signButton.textContent = 'Document Signed ✓';
+                document.getElementById('doc-status').textContent = 'Signed';
+            } else {
+                const errorText = await response.text();
+                throw new Error(errorText || `HTTP ${response.status}`);
+            }
+
+        } catch (error) {
+            console.error('Error signing document:', error);
+            showError('Failed to sign document: ' + error.message);
+            signButton.disabled = false;
+            signButton.textContent = 'Sign Document';
+        }
+    }
+
+    // Function to show error message
+    function showError(message) {
+        const messageArea = document.getElementById('message-area');
+        messageArea.innerHTML = `<div class="error-message">${message}</div>`;
+    }
+
+    // Function to show success message
+    function showSuccess(message) {
+        const messageArea = document.getElementById('message-area');
+        messageArea.innerHTML = `<div class="success-message">${message}</div>`;
+    }
+
+    // Event listeners
+    document.getElementById('sign-button').addEventListener('click', signDocument);
+
+    // Load document when page loads
+    document.addEventListener('DOMContentLoaded', loadDocument);
+</script>
+</body>
+</html>

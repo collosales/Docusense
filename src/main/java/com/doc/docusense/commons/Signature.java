@@ -27,29 +27,52 @@ public class Signature {
     @JoinColumn(name = "persons_id", referencedColumnName = "id")
     private User persons;
 
-    @Enumerated(EnumType.STRING)
+    @Enumerated(EnumType.ORDINAL)
     @Column(name = "dept")
     private Dept dept;
 
     @Column(name = "isSigned")
-    private boolean isSigned = false;
+    private boolean isSigned;
+
+    /*@Column(name = "isCustomStatus")
+    private boolean isCustomStatus;
+
+    @Column(name = "customStatus")
+    private String customStatus;
+
+    @Column(name = "enabled")
+    private boolean enabled;*/
 
     public Signature(DocumentMetadata document, User persons, Dept dept) {
         this.document = document;
         this.persons = persons;
         this.dept = dept;
         this.isSigned = false;
+        //this.isCustomStatus = false;
+        //this.enabled = true;
     }
 
     public Signature(DocumentMetadata document, User persons) {
         this.document = document;
         this.persons = persons;
         this.isSigned = false;
+        //this.isCustomStatus = false;
+        //this.enabled = true;
     }
 
     public Signature(DocumentMetadata document, Dept dept) {
         this.document = document;
         this.dept = dept;
         this.isSigned = false;
+        //this.isCustomStatus = false;
+        //this.enabled = true;
     }
+
+
+    public boolean updateSigned() {
+        this.isSigned = true;
+        return isSigned;
+    }
+
+    //public void setCustomStatus(String status) {        this.isCustomStatus = true;    }
 }

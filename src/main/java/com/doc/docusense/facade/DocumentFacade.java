@@ -75,4 +75,8 @@ public class DocumentFacade {
         return filename != null && !filename.isEmpty() &&
                 extension != null && !extension.isEmpty();
     }
+
+    public void updateMetadata(DocumentMetadata docu) {
+        documentRepository.save(docu);
+    }
 }

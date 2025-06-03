@@ -34,7 +34,7 @@ public class JwtTokenUtil {
         return !isTokenExpired(token);
     }
 
-    public String extractEmail(String token) {
+    public static String extractEmail(String token) {
         JwtParser jwtParser = Jwts.parserBuilder()
             .setSigningKey(SECRET_KEY)
             .build();

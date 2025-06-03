@@ -77,6 +77,10 @@
             border-color: #dc3545;
         }
 
+        .inputbox input.checking {
+            border-color: #17a2b8;
+        }
+
         .inputbox select {
             cursor: pointer;
         }
@@ -124,6 +128,7 @@
             top: 15px;
             right: 35px;
             display: none;
+            font-size: 16px;
         }
 
         .validation-message {
@@ -135,6 +140,10 @@
 
         .validation-message.success {
             color: #28a745;
+        }
+
+        .validation-message.info {
+            color: #17a2b8;
         }
 
         .password-strength {
@@ -266,6 +275,25 @@
             text-align: center;
             font-size: 14px;
             display: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #17a2b8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
         }
 
         /* Responsive design */
@@ -421,6 +449,61 @@
         }
     };
 
+    // Email checking state
+    let emailCheckTimeout;
+    let currentEmailCheck = null;
+
+    async function checkEmailUniqueness(email) {
+        try {
+            // Cancel any ongoing request
+            if (currentEmailCheck) {
+                currentEmailCheck.abort();
+            }
+
+            // Create new AbortController for this request
+            const controller = new AbortController();
+            currentEmailCheck = controller;
+
+            const response = await fetch('/api/users/check-email', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({email: email.toLowerCase().trim()}),
+                signal: controller.signal
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            // Clear the current request reference
+            currentEmailCheck = null;
+
+            return {
+                isUnique: result.isUnique,
+                success: true
+            };
+        } catch (error) {
+            // Clear the current request reference
+            currentEmailCheck = null;
+
+            if (error.name === 'AbortError') {
+                // Request was cancelled, this is expected
+                return {success: false, cancelled: true};
+            }
+
+            console.error('Error checking email uniqueness:', error);
+            return {
+                success: false,
+                error: 'Unable to verify email availability. Please try again.',
+                isUnique: false // Assume not unique on error for safety
+            };
+        }
+    }
+
     // Form validation state
     const validationState = {
         firstName: false,
@@ -432,7 +515,7 @@
     };
 
     // Setup validation when DOM loads
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         setupValidation();
     });
 
@@ -444,8 +527,11 @@
         document.getElementById('surname').addEventListener('input', () => validateName('surname'));
         document.getElementById('surname').addEventListener('blur', () => validateName('surname'));
 
-        // Email validation
-        document.getElementById('email').addEventListener('input', validateEmail);
+        // Email validation with enhanced debouncing
+        document.getElementById('email').addEventListener('input', () => {
+            clearTimeout(emailCheckTimeout);
+            emailCheckTimeout = setTimeout(validateEmail, 800); // Increased debounce time
+        });
         document.getElementById('email').addEventListener('blur', validateEmail);
 
         // Phone validation (optional)
@@ -463,6 +549,13 @@
 
         // Form submission
         document.getElementById('registerForm').addEventListener('submit', handleFormSubmit);
+
+        // Add input listeners to update submit button state
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('input', updateSubmitButton);
+            input.addEventListener('change', updateSubmitButton);
+        });
     }
 
     function validateName(fieldName) {
@@ -476,6 +569,7 @@
             validation.style.display = 'none';
             message.style.display = 'none';
             validationState[fieldName] = false;
+            updateSubmitButton();
             return false;
         }
 
@@ -486,6 +580,7 @@
             validation.style.display = 'block';
             message.style.display = 'none';
             validationState[fieldName] = true;
+            updateSubmitButton();
             return true;
         } else {
             input.className = 'invalid';
@@ -495,40 +590,95 @@
             message.textContent = 'Name must be 2-50 characters, letters only';
             message.style.display = 'block';
             validationState[fieldName] = false;
+            updateSubmitButton();
             return false;
         }
     }
 
-    function validateEmail() {
+    async function validateEmail() {
         const input = document.getElementById('email');
         const validation = document.getElementById('emailValidation');
         const message = document.getElementById('emailMessage');
-        const value = input.value.trim();
+        const value = input.value.trim().toLowerCase();
 
         if (!value) {
             input.className = '';
             validation.style.display = 'none';
             message.style.display = 'none';
             validationState.email = false;
+            updateSubmitButton();
             return false;
         }
 
-        if (patterns.email.test(value)) {
+        // First check email format
+        if (!patterns.email.test(value)) {
+            input.className = 'invalid';
+            validation.innerHTML = '✗';
+            validation.style.color = '#dc3545';
+            validation.style.display = 'block';
+            message.textContent = 'Please enter a valid email address';
+            message.className = 'validation-message';
+            message.style.display = 'block';
+            validationState.email = false;
+            updateSubmitButton();
+            return false;
+        }
+
+        // Show loading state while checking uniqueness
+        input.className = 'checking';
+        validation.innerHTML = '<div class="spinner"></div>';
+        validation.style.color = '#17a2b8';
+        validation.style.display = 'block';
+        message.textContent = 'Checking email availability...';
+        message.className = 'validation-message info';
+        message.style.display = 'block';
+
+        // Temporarily set email as invalid while checking
+        validationState.email = false;
+        updateSubmitButton();
+
+        // Check email uniqueness
+        const result = await checkEmailUniqueness(value);
+
+        // If request was cancelled (user kept typing), don't update UI
+        if (result.cancelled) {
+            return false;
+        }
+
+        if (!result.success) {
+            input.className = 'invalid';
+            validation.innerHTML = '⚠️';
+            validation.style.color = '#ffc107';
+            validation.style.display = 'block';
+            message.textContent = result.error || 'Unable to verify email. Please try again.';
+            message.className = 'validation-message';
+            message.style.display = 'block';
+            validationState.email = false;
+            updateSubmitButton();
+            return false;
+        }
+
+        if (result.isUnique) {
             input.className = 'valid';
             validation.innerHTML = '✓';
             validation.style.color = '#28a745';
             validation.style.display = 'block';
-            message.style.display = 'none';
+            message.textContent = 'Email is available';
+            message.className = 'validation-message success';
+            message.style.display = 'block';
             validationState.email = true;
+            updateSubmitButton();
             return true;
         } else {
             input.className = 'invalid';
             validation.innerHTML = '✗';
             validation.style.color = '#dc3545';
             validation.style.display = 'block';
-            message.textContent = 'Please enter a valid email address';
+            message.textContent = 'This email address is already registered';
+            message.className = 'validation-message';
             message.style.display = 'block';
             validationState.email = false;
+            updateSubmitButton();
             return false;
         }
     }
@@ -545,6 +695,7 @@
             validation.style.display = 'none';
             message.style.display = 'none';
             validationState.phoneNumber = true;
+            updateSubmitButton();
             return true;
         }
 
@@ -555,6 +706,7 @@
             validation.style.display = 'block';
             message.style.display = 'none';
             validationState.phoneNumber = true;
+            updateSubmitButton();
             return true;
         } else {
             input.className = 'invalid';
@@ -564,6 +716,7 @@
             message.textContent = 'Please enter a valid phone number';
             message.style.display = 'block';
             validationState.phoneNumber = false;
+            updateSubmitButton();
             return false;
         }
     }
@@ -583,6 +736,7 @@
             validationState.password = false;
             // Also revalidate confirm password
             validateConfirmPassword();
+            updateSubmitButton();
             return false;
         }
 
@@ -612,6 +766,7 @@
             validationState.password = true;
             // Revalidate confirm password when password changes
             validateConfirmPassword();
+            updateSubmitButton();
             return true;
         } else {
             input.className = 'invalid';
@@ -623,6 +778,7 @@
             validationState.password = false;
             // Revalidate confirm password when password changes
             validateConfirmPassword();
+            updateSubmitButton();
             return false;
         }
     }
@@ -641,6 +797,7 @@
             validation.style.display = 'none';
             message.style.display = 'none';
             validationState.confirmPassword = false;
+            updateSubmitButton();
             return false;
         }
 
@@ -651,6 +808,7 @@
             validation.style.display = 'block';
             message.style.display = 'none';
             validationState.confirmPassword = true;
+            updateSubmitButton();
             return true;
         } else {
             confirmInput.className = 'invalid';
@@ -660,6 +818,7 @@
             message.textContent = 'Passwords do not match';
             message.style.display = 'block';
             validationState.confirmPassword = false;
+            updateSubmitButton();
             return false;
         }
     }
@@ -747,7 +906,7 @@
         submitBtn.disabled = !isFormValid();
     }
 
-    function handleFormSubmit(e) {
+    async function handleFormSubmit(e) {
         e.preventDefault();
 
         const messageDiv = document.getElementById('message');
@@ -757,17 +916,48 @@
         messageDiv.style.display = 'none';
         successDiv.style.display = 'none';
 
+        // Re-validate email uniqueness before submitting
+        const emailInput = document.getElementById('email');
+        const email = emailInput.value.trim().toLowerCase();
+
+        if (email) {
+            // Show checking state
+            messageDiv.textContent = 'Verifying email availability...';
+            messageDiv.className = 'validation-message info';
+            messageDiv.style.display = 'block';
+
+            const emailCheck = await checkEmailUniqueness(email);
+
+            if (!emailCheck.success) {
+                messageDiv.textContent = emailCheck.error || 'Unable to verify email availability. Please try again.';
+                messageDiv.className = 'error';
+                messageDiv.style.display = 'block';
+                return;
+            }
+
+            if (!emailCheck.isUnique) {
+                messageDiv.textContent = 'This email address is already registered. Please use a different email.';
+                messageDiv.className = 'error';
+                messageDiv.style.display = 'block';
+                return;
+            }
+        }
+
+        // Hide checking message
+        messageDiv.style.display = 'none';
+
         // Validate all fields
         const isValid = isFormValid() &&
             validateName('firstName') &&
             validateName('surname') &&
-            validateEmail() &&
+            await validateEmail() &&
             validatePassword() &&
             validateConfirmPassword() &&
             validatePhone();
 
         if (!isValid) {
             messageDiv.textContent = 'Please fix all validation errors before submitting';
+            messageDiv.className = 'error';
             messageDiv.style.display = 'block';
             return;
         }
@@ -775,27 +965,19 @@
         // Check if department is selected
         if (!document.getElementById('dept').value) {
             messageDiv.textContent = 'Please select a department';
+            messageDiv.className = 'error';
             messageDiv.style.display = 'block';
             return;
         }
 
         // If validation passes, you can proceed with form submission
         // The existing signup.js file will handle the actual submission
-        successDiv.textContent = 'All validations passed! Processing registration...';
+        successDiv.textContent = 'All validations passed! Email is unique and available for registration.';
         successDiv.style.display = 'block';
 
         // Allow the original form submission logic to proceed
         // (This assumes your signup.js handles the actual API call)
     }
-
-    // Add input listeners to update submit button state
-    document.addEventListener('DOMContentLoaded', function() {
-        const inputs = document.querySelectorAll('input, select');
-        inputs.forEach(input => {
-            input.addEventListener('input', updateSubmitButton);
-            input.addEventListener('change', updateSubmitButton);
-        });
-    });
 </script>
 </body>
 </html>

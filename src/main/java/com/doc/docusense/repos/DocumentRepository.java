@@ -17,4 +17,7 @@ public interface DocumentRepository  extends JpaRepository<DocumentMetadata, Lon
     @Query("SELECT s.document FROM Signature s WHERE s.persons.email = :email")
     List<DocumentMetadata> findDocumentsByUserEmail(@Param("email") String email);
     List<DocumentMetadata> findByFilenameContains(String keyword);
+    Optional<DocumentMetadata> getDocumentMetadataByPath(String path);
+
+
 }
