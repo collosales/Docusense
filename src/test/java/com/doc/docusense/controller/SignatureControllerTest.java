@@ -226,7 +226,6 @@ class SignatureControllerTest {
     void signByEmailSuccessfulSigning() throws Exception {
         Long id = Long.valueOf(777);
         User mockUser = Mockito.mock(User.class);
-        //Mockito.when(mockUser.getEmail()).thenReturn("test@example.com");
 
         Mockito.when(facade.getById(id)).thenReturn(optional);
         Mockito.when(userService.getUserByEmail("test@example.com")).thenReturn(Optional.of(mockUser));
@@ -241,8 +240,8 @@ class SignatureControllerTest {
 
         // Verify interactions
         Mockito.verify(facade).getById(id);
-        //Mockito.verify(userService).getUserByEmail("test@example.com");
-        //Mockito.verify(mockUser).getEmail();
+        Mockito.verify(userService).getUserByEmail("test@example.com");
+        Mockito.verify(mockUser, Mockito.never()).getEmail();
         Mockito.verify(workflow).hasSignedDocuId("test@example.com", id);
         Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
     }
@@ -252,7 +251,6 @@ class SignatureControllerTest {
         Long id = Long.valueOf(777);
         User mockUser = Mockito.mock(User.class);
         Dept mockDept = Mockito.mock(Dept.class);
-        //Mockito.when(mockUser.getEmail()).thenReturn("test@example.com");
         Mockito.when(mockUser.getDept()).thenReturn(mockDept);
 
         Mockito.when(facade.getById(id)).thenReturn(optional);
@@ -270,8 +268,8 @@ class SignatureControllerTest {
         // Verify interactions
         Mockito.verify(facade).getById(id);
         Mockito.verify(userService).getUserByEmail("test@example.com");
-        //Mockito.verify(mockUser).getEmail();
-        //Mockito.verify(mockUser).getDept();
+        Mockito.verify(mockUser, Mockito.never()).getEmail();
+        Mockito.verify(mockUser).getDept();
         Mockito.verify(workflow).hasSignedDocuId("test@example.com", id);
         Mockito.verify(workflow).hasSignedDept(mockDept, id);
     }
@@ -281,7 +279,6 @@ class SignatureControllerTest {
         Long id = Long.valueOf(777);
         User mockUser = Mockito.mock(User.class);
         Dept mockDept = Mockito.mock(Dept.class);
-        //Mockito.when(mockUser.getEmail()).thenReturn("test@example.com");
         Mockito.when(mockUser.getDept()).thenReturn(mockDept);
 
         Mockito.when(facade.getById(id)).thenReturn(optional);
@@ -300,8 +297,8 @@ class SignatureControllerTest {
         // Verify interactions
         Mockito.verify(facade).getById(id);
         Mockito.verify(userService).getUserByEmail("test@example.com");
-        //Mockito.verify(mockUser).getEmail();
-        //Mockito.verify(mockUser).getDept();
+        Mockito.verify(mockUser, Mockito.never()).getEmail();
+        Mockito.verify(mockUser).getDept();
         Mockito.verify(workflow).hasSignedDocuId("test@example.com", id);
         Mockito.verify(workflow).hasSignedDept(mockDept, id);
     }
