@@ -20,7 +20,7 @@ import java.util.Optional;
 import static com.doc.docusense.commons.Status.REJECTED;
 
 @RestController
-@RequestMapping("/api/sign/")
+@RequestMapping("/api/sign")
 public class SignatureController {
     private final Workflow workflow;
     private final DocumentFacade documentFacade;
@@ -178,10 +178,12 @@ public class SignatureController {
 
 
             String title = emails.removeFirst();
+            DocumentMetadata docu = optional.get();
 
-            workflow.createEmailWorkflow(emails, optional.get());
-            optional.get().setMax_index(optional.get().getMax_index() + 1);
-            documentFacade.updateMetadata(optional.get());
+            workflow.addCustomStatusEmails(docu, title, emails);
+
+            docu.setMax_index(docu.getMax_index() + 1);
+            documentFacade.updateMetadata(docu);
             return ResponseEntity.ok("Email workflow created successfully");
 
         } catch (Exception e) {
