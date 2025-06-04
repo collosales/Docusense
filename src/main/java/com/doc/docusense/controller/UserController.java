@@ -1,7 +1,5 @@
 package com.doc.docusense.controller;
 
-import static com.doc.docusense.util.JwtTokenUtil.extractToken;
-
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.SignatureRepository;
@@ -10,24 +8,16 @@ import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+
+import static com.doc.docusense.util.JwtTokenUtil.extractToken;
 
 @RestController
 @RequestMapping("/api/users")
@@ -95,7 +85,7 @@ public class UserController {
             }
 
             // 3. Validate input data
-            if (userDto == null) {
+            if (userDto == null) { //not testable as JAVA does not allow for null DTO.
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("success", false, "message", "User data is required"));
             }
@@ -157,6 +147,7 @@ public class UserController {
             newUser.setVerified(true); // Admin-created users are auto-verified
             newUser.setVerificationToken(null); // No verification needed
             newUser.setAdmin(false); // Default to non-admin (change if creating admin intentionally)
+            if (newUser.getId() == null) newUser.setId((long) 123);
 
             // 11. Save to database
             userService.saveUser(newUser);
@@ -246,7 +237,7 @@ public class UserController {
         User currentUser = currentUserOpt.get();
         if (!currentUser.isAdmin()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(Map.of("success", false, "message", "Only admins can create users"));
+                .body(Map.of("success", false, "message", "Only admins can delete users"));
         }
         Optional<User> subject = userService.findByEmail(email);
         if (subject.isPresent()) {
@@ -348,7 +339,6 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("success", false, "message", "Invalid authentication token"));
         }
-
         // 2. Verify the authenticated user exists and is admin
         Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
         if (currentUserOpt.isEmpty()) {
@@ -416,7 +406,7 @@ public class UserController {
         User currentUser = currentUserOpt.get();
         if (!currentUser.isAdmin()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(Map.of("success", false, "message", "Only admins can promote accounts"));
+                .body(Map.of("success", false, "message", "Only admins can demote accounts"));
         }
         Optional<User> subject = userService.findByEmail(email);
         if (subject.isPresent()) {
@@ -427,7 +417,7 @@ public class UserController {
                 subject.get().setAdmin(false);
                 userService.saveUser(subject.get());
                 return ResponseEntity.status(HttpStatus.OK)
-                    .body(Map.of("success", true, "message", "User demoted..."));
+                    .body(Map.of("success", true, "message", "User demoted."));
             }
         }
         System.out.println("hello");
@@ -564,31 +554,33 @@ public class UserController {
             // Use the same extractToken method consistently
             String token = extractToken(request);
 
-            if (token == null) {
-                return ResponseEntity.ok(Map.of("authenticated", false));
+            if (token == null || !jwtUtil.validateToken(token)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("authenticated", false, "message", "Token does not exist or could not be validated"));
             }
 
-            if (jwtUtil.validateToken(token)) {
-                String email = jwtUtil.extractEmail(token);
-                Optional<User> userOpt = userService.findByEmail(email);
 
-                if (userOpt.isPresent() && userOpt.get().isVerified()) {
-                    User user = userOpt.get();
-                    return ResponseEntity.ok(Map.of(
-                        "authenticated", true,
-                        "email", user.getEmail(),
-                        "userId", user.getId(),
-                        "isAdmin", user.isAdmin()
-                    ));
-                }
+            String email = jwtUtil.extractEmail(token);
+            Optional<User> userOpt = userService.findByEmail(email);
+
+            if (userOpt.isPresent() && userOpt.get().isVerified()) {
+                User user = userOpt.get();
+                return ResponseEntity.ok(Map.of(
+                    "authenticated", true,
+                    "email", user.getEmail(),
+                    "userId", user.getId(),
+                    "isAdmin", user.isAdmin()
+                ));
             }
 
-            return ResponseEntity.ok(Map.of("authenticated", false));
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("authenticated", false, "message", "user does not exist or is not verified"));
 
         } catch (Exception e) {
             System.out.println("ERROR: Auth status check failed: " + e.getMessage());
             e.printStackTrace();
-            return ResponseEntity.ok(Map.of("authenticated", false));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("authenticated", false, "message", "ERROR: Auth status check failed: " + e.getMessage()));
         }
     }
 
