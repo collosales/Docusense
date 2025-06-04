@@ -124,6 +124,38 @@ public class DocumentFacadeTest {
         assertEquals(testList, documentFacade.getDocumentsByExtension(extension));
         verify(documentService, times(1)).getDocumentsByExtension(extension);
     }
+
+    @Test
+    void updateMetadata() {
+        doNothing().when(documentService).updateMetadata(documentMetadata);
+        documentFacade.updateMetadata(documentMetadata);
+        verify(documentService, times(1)).updateMetadata(documentMetadata);
+    }
+
+    @Test
+    void testIsValidDocument() {
+        assertFalse(documentFacade.isValidDocument(null));
+        documentMetadata.setId(-1); // Assuming there's a setter for ID
+        assertFalse(documentFacade.isValidDocument(documentMetadata));
+
+        documentMetadata.setId(1);
+        documentMetadata.setFilename(null);
+        assertFalse(documentFacade.isValidDocument(documentMetadata));
+
+        documentMetadata.setFilename("");
+        assertFalse(documentFacade.isValidDocument(documentMetadata));
+
+        documentMetadata.setFilename("DocuIntelligence.pdf");
+        documentMetadata.setExtension(null);
+        assertFalse(documentFacade.isValidDocument(documentMetadata));
+
+        documentMetadata.setExtension("");
+        assertFalse(documentFacade.isValidDocument(documentMetadata));
+
+        documentMetadata.setExtension("pdf");
+        assertTrue(documentFacade.isValidDocument(documentMetadata));
+    }
+
     @AfterEach
     public void tearDown() {
         Mockito.reset(documentService);

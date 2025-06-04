@@ -19,13 +19,8 @@ public class DocumentFacade {
     private final DocumentService documentService;
 
     @Autowired
-    private final DocumentRepository documentRepository;
-
-    @Autowired
     public DocumentFacade(DocumentService documentService, DocumentRepository documentRepository) {
         this.documentService = documentService;
-
-        this.documentRepository = documentRepository;
     }
 
     public DocumentMetadataDTO saveFile(MultipartFile file) throws IOException, Exception {
@@ -77,6 +72,6 @@ public class DocumentFacade {
     }
 
     public void updateMetadata(DocumentMetadata docu) {
-        documentRepository.save(docu);
+        documentService.updateMetadata(docu);
     }
 }

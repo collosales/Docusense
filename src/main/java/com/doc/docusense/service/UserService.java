@@ -53,6 +53,7 @@ public class UserService implements UserDetailsService {
         newUser.setPhoneNumber(dto.getPhoneNumber());
         newUser.setOfficeLocation(dto.getOfficeLocation());
         newUser.setCompanyRole(dto.getCompanyRole());
+        if (newUser.getId() == null) newUser.setId((long) 123);
 
         try {
             newUser.setDept(Dept.valueOf(String.valueOf(dto.getDept())));

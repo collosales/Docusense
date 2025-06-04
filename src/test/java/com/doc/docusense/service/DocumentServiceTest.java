@@ -19,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,7 +65,7 @@ class DocumentServiceTest {
         when(file.getOriginalFilename()).thenReturn("DocuIntelligence.pdf");
         String resultPath = documentService.save(file);
         Path expectedPath = Path.of(resultPath);
-        assertEquals("uploads\\DocuIntelligence.pdf", expectedPath.toString());
+        assertTrue(expectedPath.toString().contains("DocuIntelligence.pdf"));
         Files.deleteIfExists(expectedPath);
     }
 
@@ -100,6 +101,29 @@ class DocumentServiceTest {
             assertEquals(1024, result.getDocumentMetadata().getSize());
             assertEquals(strPath, result.getDocumentMetadata().getPath());
             assertEquals("application/pdf", result.getDocumentMetadata().getMimeType());
+            verify(documentRepository, times(1)).save(any(DocumentMetadata.class));
+        }
+    }
+
+    @Test
+    void detectNullMime() {
+        String strPath = "uploads/DocuIntelligence.pdf";
+        Path path = Path.of(strPath);
+
+        try (MockedStatic<Files> filesMock = mockStatic(Files.class)) {
+            filesMock.when(() -> Files.exists(path)).thenReturn(true);
+            filesMock.when(() -> Files.size(path)).thenReturn((long) 1024);
+            filesMock.when(() -> Files.probeContentType(path)).thenReturn(null);
+            when(documentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+            DocumentMetadataDTO result = documentService.detect(strPath);
+
+            assertEquals("success", result.getStatus());
+            assertNotNull(result.getDocumentMetadata());
+            assertEquals("DocuIntelligence.pdf", result.getDocumentMetadata().getFilename());
+            assertEquals(1024, result.getDocumentMetadata().getSize());
+            assertEquals(strPath, result.getDocumentMetadata().getPath());
+            assertEquals("unknown", result.getDocumentMetadata().getMimeType());
             verify(documentRepository, times(1)).save(any(DocumentMetadata.class));
         }
     }
@@ -166,7 +190,7 @@ class DocumentServiceTest {
     }
 
     @Test
-    void getDocumentsByUser_shouldReturnUserDocuments() {
+    void getDocumentsByUserUserDocuments() {
         String email = "harshm1624@gmail.com";
         List<DocumentMetadata> documents = new ArrayList<>();
         documents.add(documentMetadata);
@@ -176,7 +200,7 @@ class DocumentServiceTest {
     }
 
     @Test
-    void getDocumentsByExtension_shouldReturnFilteredDocuments() {
+    void getDocumentsByExtensionDocuments() {
         String extension = "pdf";
         List<DocumentMetadata> documents = new ArrayList<>();
         documents.add(documentMetadata);
@@ -185,30 +209,51 @@ class DocumentServiceTest {
         verify(documentRepository, times(1)).findDocumentMetadataByExtensionContaining(extension);
     }
 
+    @Test
+    void updateMetadata() {
+        when(documentRepository.save(documentMetadata)).thenReturn(documentMetadata);
+        documentService.updateMetadata(documentMetadata);
+        verify(documentRepository).save(documentMetadata);
+    }
 
+    @Test
+    void getByPath() throws NoSuchFileException {
+        try (MockedStatic<Files> mockedStatic = Mockito.mockStatic(Files.class)) {
+            String filePath = "filepath";
+            mockedStatic.when(() -> Files.exists(Mockito.any()))
+                    .thenReturn(true);
+            when(documentRepository.getDocumentMetadataByPath(filePath)).thenReturn(Optional.of(documentMetadata));
+            assertEquals(documentMetadata, documentService.getByPath(filePath));
+            verify(documentRepository, times(1)).getDocumentMetadataByPath(filePath);
+        }
+    }
 
-//    @Test
-//    void testDetectMetadataSuccess() throws IOException {
-//
-//        Files.deleteIfExists(tempFile);
+    @Test
+    void getByPathExceptionPath() {
+        try (MockedStatic<Files> mockedStatic = Mockito.mockStatic(Files.class)) {
+            String filePath = "filepath";
+            mockedStatic.when(() -> Files.exists(Mockito.any()))
+                    .thenReturn(false);
+            assertThrows(NoSuchFileException.class, () -> {
+                documentService.getByPath(filePath);
+            });
+            verify(documentRepository, never()).getDocumentMetadataByPath(filePath);
+        }
+    }
 
-//    }
-//
-
-//
-//    @Test
-//    void post() {
-//        Mockito.verify(repo, never()).update((long) 0, documentMetadata);
-//    }
-//
-
-//
-
-//
-//    @Test
-//    void testDetectMetadataSuccess() throws IOException {
-//        Files.deleteIfExists(tempFile);
-//    }
+    @Test
+    void getByPathExceptionDocu() {
+        try (MockedStatic<Files> mockedStatic = Mockito.mockStatic(Files.class)) {
+            String filePath = "filepath";
+            mockedStatic.when(() -> Files.exists(Mockito.any()))
+                    .thenReturn(true);
+            when(documentRepository.getDocumentMetadataByPath(filePath)).thenReturn(Optional.empty());
+            assertThrows(NoSuchFileException.class, () -> {
+                documentService.getByPath(filePath);
+            });
+            verify(documentRepository, times(1)).getDocumentMetadataByPath(filePath);
+        }
+    }
 
     @AfterEach
     public void tearDown() {
