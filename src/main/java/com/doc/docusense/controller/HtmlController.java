@@ -39,12 +39,25 @@ public class HtmlController {
         return "login";
     }
 
+    @GetMapping("/documents")
+    public String viewDocs(HttpServletRequest request) {
+        if (!isUserLoggedIn(request)) {
+            return "redirect:/logini";
+        }
+        return "documents";
+    }
+
     @GetMapping("/registeri")
     public String signupPage(HttpServletRequest request) {
-        if (isUserLoggedIn(request)) {
-            return "redirect:/upload";
-        }
         return "signup";
+    }
+
+    @GetMapping("/sign")
+    public String sign(HttpServletRequest request) {
+        if (!isUserLoggedIn(request)) {
+            return "redirect:/login";  // Redirect to login if not authenticated
+        }
+        return "sign";  // Return the documents view template
     }
 
     /**
