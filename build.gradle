@@ -32,6 +32,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-web-services'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-webflux'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
 
@@ -64,6 +65,34 @@ dependencies {
     testImplementation 'org.mockito:mockito-core:5.10.0'
     testImplementation 'org.mockito:mockito-junit-jupiter:5.10.0'
     testImplementation 'net.bytebuddy:byte-buddy-agent:1.15.11'
+
+    // Selenium Testing Dependencies - Using compatible versions
+    testImplementation 'org.seleniumhq.selenium:selenium-java:4.26.0'
+    testImplementation 'org.seleniumhq.selenium:selenium-chrome-driver:4.26.0'
+    testImplementation 'org.seleniumhq.selenium:selenium-firefox-driver:4.26.0'
+    testImplementation 'org.seleniumhq.selenium:selenium-edge-driver:4.26.0'
+    testImplementation 'org.seleniumhq.selenium:selenium-safari-driver:4.26.0'
+
+    // WebDriverManager for automatic driver management - Compatible version
+    testImplementation 'io.github.bonigarcia:webdrivermanager:5.9.2'
+
+    // Chrome DevTools Protocol support for newer Chrome versions
+   // testImplementation 'org.seleniumhq.selenium:selenium-devtools-v128:4.27.0'
+    testImplementation 'org.seleniumhq.selenium:selenium-devtools-v129:4.27.0'
+    testImplementation 'org.seleniumhq.selenium:selenium-devtools-v130:4.27.0'
+    testImplementation 'org.seleniumhq.selenium:selenium-devtools-v131:4.27.0'
+
+    // TestContainers for containerized testing (optional but recommended)
+    testImplementation 'org.testcontainers:testcontainers:1.19.5'
+    testImplementation 'org.testcontainers:selenium:1.19.5'
+    testImplementation 'org.testcontainers:junit-jupiter:1.19.5'
+
+    // Additional Selenium utilities
+    testImplementation 'org.seleniumhq.selenium:selenium-support:4.26.0'
+    testImplementation 'org.awaitility:awaitility:4.2.0'  // For waiting strategies
+
+    // AssertJ for better assertions (optional)
+    testImplementation 'org.assertj:assertj-core:3.25.1'
 }
 
 test {
@@ -75,6 +104,13 @@ test {
             "-javaagent:${configurations.testRuntimeClasspath.find { it.name.contains('byte-buddy-agent') }}",
             "-XX:+EnableDynamicAgentLoading"  // To suppress the warning about dynamic agent loading
     ]
+
+    // System properties for Selenium tests
+    systemProperty 'webdriver.chrome.driver', System.getProperty('webdriver.chrome.driver')
+    systemProperty 'webdriver.gecko.driver', System.getProperty('webdriver.gecko.driver')
+
+    // Set test execution timeout for Selenium tests
+    timeout = Duration.ofMinutes(10)
 }
 
 jacocoTestReport {
