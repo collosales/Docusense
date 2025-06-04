@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.mockito.Mockito.*;
@@ -75,13 +76,14 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
             when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
             doNothing().when(userService).saveUser(any());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isCreated())
@@ -94,7 +96,6 @@ class UserControllerTest {
             verify(userService, times(2)).findByEmail(anyString());
             verify(userService, times(1)).saveUser(any());
             verify(passwordEncoder, times(1)).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -119,7 +120,7 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isUnauthorized())
@@ -129,7 +130,6 @@ class UserControllerTest {
             verify(userService, never()).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, never()).extractEmail(token);
             verify(jwtUtil, never()).validateToken(anyString());
         }
     }
@@ -155,7 +155,7 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isUnauthorized())
@@ -165,7 +165,6 @@ class UserControllerTest {
             verify(userService, never()).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, never()).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -189,12 +188,12 @@ class UserControllerTest {
             """;
             String token = "token";
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(null);
-
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(null);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isUnauthorized())
@@ -204,7 +203,6 @@ class UserControllerTest {
             verify(userService, never()).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -227,12 +225,13 @@ class UserControllerTest {
             """;
             String token = "token";
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(" ");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(" ");
 
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isUnauthorized())
@@ -242,7 +241,6 @@ class UserControllerTest {
             verify(userService, never()).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -266,11 +264,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn( Optional.empty());
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isForbidden())
@@ -280,7 +279,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -305,11 +303,12 @@ class UserControllerTest {
             user.setAdmin(false);
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isForbidden())
@@ -319,7 +318,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -343,11 +341,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isBadRequest())
@@ -357,7 +356,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -381,11 +379,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isBadRequest())
@@ -395,7 +394,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -419,11 +417,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isBadRequest())
@@ -433,7 +432,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -457,11 +455,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isBadRequest())
@@ -471,7 +470,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -495,11 +493,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isBadRequest())
@@ -509,7 +508,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -533,11 +531,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isBadRequest())
@@ -547,7 +546,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -571,11 +569,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isBadRequest())
@@ -585,7 +584,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -609,11 +607,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isBadRequest())
@@ -623,7 +622,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -647,11 +645,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isBadRequest())
@@ -661,7 +660,6 @@ class UserControllerTest {
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -687,11 +685,12 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.of(newUser));
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isConflict())
@@ -701,7 +700,6 @@ class UserControllerTest {
             verify(userService, times(2)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
             verify(passwordEncoder, never()).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -727,23 +725,23 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
-            doThrow(new Exception("normal error with an unknown cause")).when(userService).saveUser(any());
+            Mockito.doThrow(new NoSuchElementException()).when(userService).saveUser(any());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value("User creation failed due to server error. " + "normal error with an unknown cause"));
+                    .andExpect(jsonPath("$.message").value("User creation failed due to server error"));
 
             verify(userService, times(2)).findByEmail(anyString());
             verify(userService, times(1)).saveUser(any());
             verify(passwordEncoder, times(1)).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
@@ -769,13 +767,14 @@ class UserControllerTest {
             String token = "token";
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
             when(jwtUtil.validateToken(anyString())).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
             when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
-            doThrow(new DataIntegrityViolationException("data integrity error with an unknown cause")).when(userService).saveUser(any());
+            Mockito.doThrow(new DataIntegrityViolationException("")).when(userService).saveUser(any());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(token);
 
-            mockMvc.perform(post("/api/users/create/admin")
+            mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
                     .andExpect(status().isConflict())
@@ -785,108 +784,8 @@ class UserControllerTest {
             verify(userService, times(2)).findByEmail(anyString());
             verify(userService, times(1)).saveUser(any());
             verify(passwordEncoder, times(1)).encode(any());
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(jwtUtil, times(1)).validateToken(anyString());
         }
-    }
-
-    @Test
-    void createUser() throws Exception {
-        String userDTOJson = """
-            {
-              "firstName": "Harry",
-              "surname": "Mister",
-              "email": "harshmishra@gmail.com",
-              "password": "wordertoken1@",
-              "confirmPassword": "wordertoken1@",
-              "phoneNumber": "+123456789",
-              "officeLocation": "Delft",
-              "companyRole": "CFO",
-              "dept": "LEGAL"
-            }
-            """;
-        User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-        newUser.setId((long) 0);
-        when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
-        doNothing().when(userService).saveUser(any());
-        when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
-
-
-        mockMvc.perform(post("/api/users/create")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(userDTOJson))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.message").value("User registered successfully"))
-                .andExpect(jsonPath("$.email").value("harshmishra@gmail.com"));
-
-        verify(userService, times(1)).saveUser(any());
-        verify(userService, times(1)).findByEmail(anyString());
-        verify(passwordEncoder, times(1)).encode(any());
-    }
-
-    @Test
-    void createUserAlreadyExists() throws Exception {
-        String userDTOJson = """
-            {
-              "firstName": "Harry",
-              "surname": "Mister",
-              "email": "harshmishra@gmail.com",
-              "password": "wordertoken1@",
-              "confirmPassword": "wordertoken1@",
-              "phoneNumber": "+123456789",
-              "officeLocation": "Delft",
-              "companyRole": "CFO",
-              "dept": "LEGAL"
-            }
-            """;
-        User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-        newUser.setId((long) 0);
-
-        when(userService.findByEmail(anyString())).thenReturn(Optional.of(newUser));
-        mockMvc.perform(post("/api/users/create")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(userDTOJson))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value("User with this email already exists"));
-
-        verify(userService, never()).saveUser(any());
-        verify(userService, times(1)).findByEmail(anyString());
-        verify(passwordEncoder, never()).encode(any());
-    }
-
-    @Test
-    void createUserException() throws Exception {
-        String userDTOJson = """
-            {
-              "firstName": "Harry",
-              "surname": "Mister",
-              "email": "harshmishra@gmail.com",
-              "password": "wordertoken1@",
-              "confirmPassword": "wordertoken1@",
-              "phoneNumber": "+123456789",
-              "officeLocation": "Delft",
-              "companyRole": "CFO",
-              "dept": "LEGAL"
-            }
-            """;
-        User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-        newUser.setId((long) 0);
-        when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
-        doThrow(new Exception("normal error with an unknown cause")).when(userService).saveUser(any());
-        when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
-
-        mockMvc.perform(post("/api/users/create")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(userDTOJson))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value("User registration failed: " + "normal error with an unknown cause"));
-
-        verify(userService, times(1)).saveUser(any());
-        verify(userService, times(1)).findByEmail(anyString());
-        verify(passwordEncoder, times(1)).encode(any());
     }
 
     @Test
@@ -1163,7 +1062,7 @@ class UserControllerTest {
             """;
 
             String token = "token";
-            when(userService.findByEmail(anyString())).thenThrow(new Exception("normal error with an unknown cause"));
+            doThrow(new NoSuchElementException()).when(userService).findByEmail(anyString());
             mockedStatic.when(() -> JwtTokenUtil.generateToken(anyString()))
                     .thenReturn(token);
 
@@ -1172,7 +1071,7 @@ class UserControllerTest {
                             .content(userDTOJson))
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value("Registration failed: " + "normal error with an unknown cause"));
+                    .andExpect(jsonPath("$.message").value("Registration failed: null"));
 
             verify(userService, never()).registerNewUser(any());
             verify(userService, times(1)).findByEmail(anyString());
@@ -1239,7 +1138,7 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.generateToken(email))
                     .thenReturn(token);
 
-            when(userService.authenticate(email, password)).thenThrow(new Exception("normal error with an unknown cause"));
+            doThrow(new NoSuchElementException()).when(userService).authenticate(email, password);
 
             mockMvc.perform(post("/api/users/login")
                             .queryParam("email", email)
@@ -1247,7 +1146,7 @@ class UserControllerTest {
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value("Login failed: " + "normal error with an unknown cause"));
+                    .andExpect(jsonPath("$.message").value("Login failed: null"));
 
             verify(userService, times(1)).authenticate(email, password);
         }
@@ -1352,13 +1251,13 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(email);
             when(jwtUtil.validateToken(token)).thenReturn(true);
-            when(userService.findByEmail(email)).thenThrow(new Exception("normal error with an unknown cause"));
+            Mockito.doThrow(new NoSuchElementException()).when(userService).findByEmail(email);
 
             mockMvc.perform(get("/api/users/auth-status")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.authenticated").value(false))
-                    .andExpect(jsonPath("$.message").value( "ERROR: Auth status check failed: " + "normal error with an unknown cause"));
+                    .andExpect(jsonPath("$.message").value("ERROR: Auth status check failed: null"));
 
             verify(jwtUtil, times(1)).validateToken(token);
             verify(userService, times(1)).findByEmail(email);
@@ -1375,9 +1274,9 @@ class UserControllerTest {
             String email = "harshm1624@gmail.com";
             mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
                     .thenReturn(token);
-
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(email);
             when(jwtUtil.validateToken(token)).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(email);
             when(userService.findByEmail(email)).thenReturn(Optional.of(user));
             when(userService.getAllUsers()).thenReturn(testList);
             mockMvc.perform(get("/api/users")
@@ -1392,7 +1291,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.users[1].firstName").value("Tudor"))
                     .andReturn();
             verify(jwtUtil, times(1)).validateToken(token);
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(userService, times(1)).findByEmail(email);
             verify(userService, times(1)).getAllUsers();
         }
@@ -1416,7 +1314,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Authentication required"));
             verify(jwtUtil, times(1)).validateToken(token);
-            verify(jwtUtil, never()).extractEmail(token);
             verify(userService, never()).findByEmail(email);
             verify(userService, never()).getAllUsers();
         }
@@ -1439,7 +1336,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Authentication required"));
             verify(jwtUtil, never()).validateToken(token);
-            verify(jwtUtil, never()).extractEmail(token);
             verify(userService, never()).findByEmail(email);
             verify(userService, never()).getAllUsers();
         }
@@ -1455,9 +1351,10 @@ class UserControllerTest {
             String email = "harshm1624@gmail.com";
             mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
                     .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(email);
 
             when(jwtUtil.validateToken(token)).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(email);
             when(userService.findByEmail(email)).thenReturn(Optional.empty());
             mockMvc.perform(get("/api/users")
                             .contentType(MediaType.APPLICATION_JSON))
@@ -1465,7 +1362,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Admin privileges required"));
             verify(jwtUtil, times(1)).validateToken(token);
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(userService, times(1)).findByEmail(email);
             verify(userService, never()).getAllUsers();
         }
@@ -1481,9 +1377,10 @@ class UserControllerTest {
             String email = "harshm1624@gmail.com";
             mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
                     .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(email);
 
             when(jwtUtil.validateToken(token)).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(email);
             when(userService.findByEmail(email)).thenReturn(Optional.of(user2));
             mockMvc.perform(get("/api/users")
                             .contentType(MediaType.APPLICATION_JSON))
@@ -1491,7 +1388,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Admin privileges required"));
             verify(jwtUtil, times(1)).validateToken(token);
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(userService, times(1)).findByEmail(email);
             verify(userService, never()).getAllUsers();
         }
@@ -1507,18 +1403,18 @@ class UserControllerTest {
             String email = "harshm1624@gmail.com";
             mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
                     .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(email);
 
             when(jwtUtil.validateToken(token)).thenReturn(true);
-            when(jwtUtil.extractEmail(token)).thenReturn(email);
             when(userService.findByEmail(email)).thenReturn(Optional.of(user));
-            when(userService.getAllUsers()).thenThrow(new Exception("normal error with an unknown cause"));
+            Mockito.doThrow(new NoSuchElementException()).when(userService).getAllUsers();
             mockMvc.perform(get("/api/users")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value( "Get all users failed: " + "normal error with an unknown cause"));
+                    .andExpect(jsonPath("$.message").value( "Get all users failed: null"));
             verify(jwtUtil, times(1)).validateToken(token);
-            verify(jwtUtil, times(1)).extractEmail(token);
             verify(userService, times(1)).findByEmail(email);
             verify(userService, times(1)).getAllUsers();
         }

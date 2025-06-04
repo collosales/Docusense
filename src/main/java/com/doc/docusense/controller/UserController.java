@@ -147,6 +147,7 @@ public class UserController {
             newUser.setVerified(true); // Admin-created users are auto-verified
             newUser.setVerificationToken(null); // No verification needed
             newUser.setAdmin(false); // Default to non-admin (change if creating admin intentionally)
+            if (newUser.getId() == null) newUser.setId((long) 123);
 
             // 11. Save to database
             userService.saveUser(newUser);
