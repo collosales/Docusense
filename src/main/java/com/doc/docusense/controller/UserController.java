@@ -339,7 +339,6 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("success", false, "message", "Invalid authentication token"));
         }
-
         // 2. Verify the authenticated user exists and is admin
         Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
         if (currentUserOpt.isEmpty()) {
@@ -407,7 +406,7 @@ public class UserController {
         User currentUser = currentUserOpt.get();
         if (!currentUser.isAdmin()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(Map.of("success", false, "message", "Only admins can promote accounts"));
+                .body(Map.of("success", false, "message", "Only admins can demote accounts"));
         }
         Optional<User> subject = userService.findByEmail(email);
         if (subject.isPresent()) {
@@ -418,7 +417,7 @@ public class UserController {
                 subject.get().setAdmin(false);
                 userService.saveUser(subject.get());
                 return ResponseEntity.status(HttpStatus.OK)
-                    .body(Map.of("success", true, "message", "User demoted..."));
+                    .body(Map.of("success", true, "message", "User demoted."));
             }
         }
         System.out.println("hello");
