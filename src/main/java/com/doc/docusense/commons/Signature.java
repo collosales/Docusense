@@ -19,11 +19,8 @@ public class Signature {
     @Column(name = "id", nullable = false)
     private long id;
 
-    @Column(name = "index")
-    private long index;
-
-    @OneToOne
-    @JoinColumn(name = "document_id", referencedColumnName = "id")
+    @ManyToOne
+    @JoinColumn(name = "document_id", referencedColumnName = "id", nullable = false)
     private DocumentMetadata document;
 
     @ManyToOne
