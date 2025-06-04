@@ -85,7 +85,7 @@ public class UserController {
             }
 
             // 3. Validate input data
-            if (userDto == null) {
+            if (userDto == null) { //not testable as JAVA does not allow for null DTO.
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("success", false, "message", "User data is required"));
             }
@@ -237,7 +237,7 @@ public class UserController {
         User currentUser = currentUserOpt.get();
         if (!currentUser.isAdmin()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(Map.of("success", false, "message", "Only admins can create users"));
+                .body(Map.of("success", false, "message", "Only admins can delete users"));
         }
         Optional<User> subject = userService.findByEmail(email);
         if (subject.isPresent()) {

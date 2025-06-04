@@ -1,7 +1,9 @@
 package com.doc.docusense.controller;
 
 import com.doc.docusense.commons.Dept;
+import com.doc.docusense.commons.Signature;
 import com.doc.docusense.commons.User;
+import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,15 +15,14 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Optional;
+import java.util.*;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -33,6 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserControllerTest {
 
     private MockMvc mockMvc;
+    @Mock
+    private SignatureRepository signatureRepository;
     @Mock
     private UserService userService;
     @Mock
@@ -785,6 +788,266 @@ class UserControllerTest {
             verify(userService, times(1)).saveUser(any());
             verify(passwordEncoder, times(1)).encode(any());
             verify(jwtUtil, times(1)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void delete() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.of(deleteUser));
+            when(signatureRepository.findAllByPersonsEmail(anyString())).thenReturn(Collections.emptyList());
+            doNothing().when(userService).deleteByEmail(anyString());
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.message").value("User deleted."));
+
+            verify(userService, times(1)).deleteByEmail(anyString());
+            verify(userService, times(2)).findByEmail(anyString());
+            verify(jwtUtil, times(1)).validateToken(anyString());
+            verify(signatureRepository, times(1)).findAllByPersonsEmail(anyString());
+        }
+    }
+
+    @Test
+    void deleteNullToken() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = null;
+
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
+
+            verify(userService, never()).deleteByEmail(anyString());
+            verify(userService, never()).findByEmail(anyString());
+            verify(jwtUtil, never()).validateToken(anyString());
+            verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
+        }
+    }
+
+    @Test
+    void deleteInvalidToken() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            when(jwtUtil.validateToken(token)).thenReturn(false);
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Authentication required - invalid token"));
+
+            verify(userService, never()).deleteByEmail(anyString());
+            verify(userService, never()).findByEmail(anyString());
+            verify(jwtUtil, times(1)).validateToken(anyString());
+            verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
+        }
+    }
+
+    @Test
+    void deleteNullUserEmail() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(null);
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Invalid authentication token"));
+
+            verify(userService, never()).deleteByEmail(anyString());
+            verify(userService, never()).findByEmail(anyString());
+            verify(jwtUtil, times(1)).validateToken(anyString());
+            verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
+        }
+    }
+
+    @Test
+    void deleteUserEmailBlank() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn("");
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Invalid authentication token"));
+
+            verify(userService, never()).deleteByEmail(anyString());
+            verify(userService, never()).findByEmail(anyString());
+            verify(jwtUtil, times(1)).validateToken(anyString());
+            verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
+        }
+    }
+
+    @Test
+    void deleteEmptyUser() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+            when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User not found"));
+
+            verify(userService, never()).deleteByEmail(anyString());
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(jwtUtil, times(1)).validateToken(anyString());
+            verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
+        }
+    }
+
+    @Test
+    void deleteNotUserAdmin() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+            user.setAdmin(false);
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Only admins can delete users"));
+
+            verify(userService, never()).deleteByEmail(anyString());
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(jwtUtil, times(1)).validateToken(anyString());
+            verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
+        }
+    }
+
+    @Test
+    void deleteUserNotInDatabase() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User not in database."));
+
+            verify(userService, never()).deleteByEmail(anyString());
+            verify(userService, times(2)).findByEmail(anyString());
+            verify(jwtUtil, times(1)).validateToken(anyString());
+            verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
+        }
+    }
+
+    @Test
+    void deleteUserLinked() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "token";
+
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            when(jwtUtil.validateToken(token)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.of(deleteUser));
+            when(signatureRepository.findAllByPersonsEmail(anyString())).thenReturn(List.of(new Signature(null, Dept.FINANCIAL)));
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Documents are still linked to account."));
+
+            verify(userService, never()).deleteByEmail(anyString());
+            verify(userService, times(2)).findByEmail(anyString());
+            verify(jwtUtil, times(1)).validateToken(anyString());
+            verify(signatureRepository, times(1)).findAllByPersonsEmail(anyString());
         }
     }
 
