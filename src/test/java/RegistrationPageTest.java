@@ -73,7 +73,8 @@ public class RegistrationPageTest {
 
         if (USE_REMOTE_DRIVER) {
             System.out.println("Using RemoteWebDriver...");
-            driver = new RemoteWebDriver(new URL("http://localhost:4444/wd/hub"), options);
+            String seleniumUrl = System.getProperty("remote.selenium.url", "http://localhost:4444/wd/hub");
+            driver = new RemoteWebDriver(new URL(seleniumUrl), options);
         } else {
             System.out.println("Setting up local ChromeDriver...");
             WebDriverManager.chromedriver().setup();
