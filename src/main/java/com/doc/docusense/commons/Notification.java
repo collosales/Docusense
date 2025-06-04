@@ -33,7 +33,7 @@ public class Notification {
     private LocalDateTime notified_at;
 
     @ManyToOne
-    @JoinColumn(name = "document_id", referencedColumnName = "id")   // WORKFLOW??
+    @JoinColumn(name = "document_id", referencedColumnName = "id")
     private DocumentMetadata document;
 
     @OneToOne
