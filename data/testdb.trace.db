@@ -1,0 +1,24 @@
+2025-06-02 14:47:14.857163+02:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "HTE_SIGNATURE" already exists; SQL statement:
+create global temporary table HTE_signature(rn_ integer not null, document_id bigint, id bigint, index bigint, name varchar(255), primary key (rn_)) TRANSACTIONAL [42101-232]
+2025-06-02 14:52:06.210801+02:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "HTE_SIGNATURE" already exists; SQL statement:
+create global temporary table HTE_signature(rn_ integer not null, document_id bigint, id bigint, index bigint, name varchar(255), primary key (rn_)) TRANSACTIONAL [42101-232]
+2025-06-02 15:00:02.991863+02:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "HTE_SIGNATURE" already exists; SQL statement:
+create global temporary table HTE_signature(rn_ integer not null, document_id bigint, id bigint, index bigint, name varchar(255), primary key (rn_)) TRANSACTIONAL [42101-232]
+2025-06-02 15:03:07.573966+02:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "HTE_SIGNATURE" already exists; SQL statement:
+create global temporary table HTE_signature(rn_ integer not null, document_id bigint, id bigint, index bigint, name varchar(255), primary key (rn_)) TRANSACTIONAL [42101-232]
+2025-06-02 15:07:27.630345+02:00 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "DOCUMENTS" not found; SQL statement:
+select * from documents [42102-232]
+2025-06-02 15:33:45.137289+02:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "HTE_SIGNATURE" already exists; SQL statement:
+create global temporary table HTE_signature(rn_ integer not null, document_id bigint, id bigint, index bigint, name varchar(255), primary key (rn_)) TRANSACTIONAL [42101-232]
+2025-06-02 15:35:13.389021+02:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "HTE_SIGNATURE" already exists; SQL statement:
+create global temporary table HTE_signature(rn_ integer not null, document_id bigint, id bigint, index bigint, name varchar(255), primary key (rn_)) TRANSACTIONAL [42101-232]
+2025-06-02 15:36:08.625233+02:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "HTE_SIGNATURE" already exists; SQL statement:
+create global temporary table HTE_signature(rn_ integer not null, document_id bigint, id bigint, index bigint, name varchar(255), primary key (rn_)) TRANSACTIONAL [42101-232]
