@@ -2121,4 +2121,25 @@ class UserControllerTest {
             verify(userService, times(1)).getAllUsers();
         }
     }
+
+    @Test
+    void checkEmailUniquenessEmailExistence() throws Exception {
+        String email = "harshmishra@gmail.com";
+        when(userService.existsByEmail(email)).thenReturn(false);
+        mockMvc.perform(post("/api/users/check-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isUnique").value(true));
+    }
+    @Test
+    void checkEmailUniquenessEmailNotExistence() throws Exception {
+        String email = "harshmishra@gmail.com";
+        when(userService.existsByEmail(email)).thenReturn(true);
+        mockMvc.perform(post("/api/users/check-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isUnique").value(false));
+    }
 }
