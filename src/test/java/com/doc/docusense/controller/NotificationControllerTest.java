@@ -6,7 +6,6 @@ import com.doc.docusense.commons.Signature;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.service.NotificationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -234,18 +232,20 @@ public class NotificationControllerTest {
 
     @Test
     void testMarkAsUnRead_200() throws Exception {
-        when(notificationService.markReadStatus(1L, false)).thenReturn(false);
+        Long id = 1L;
+        when(notificationService.markReadStatus(1L, false)).thenReturn(true);
 
-        mockMvc.perform(put("/api/notifications/1/mark-unread"))
+        mockMvc.perform(put("/api/notifications/{id}/mark-unread", id))
                 .andExpect(status().isOk())
                 .andExpect(content().string("Notification marked as unread."));
     }
 
     @Test
     void testMarkAsUnRead_404() throws Exception {
-        when(notificationService.markReadStatus(99L, false)).thenReturn(true);
+        Long id = 99L;
+        when(notificationService.markReadStatus(99L, false)).thenReturn(false);
 
-        mockMvc.perform(put("/api/notifications/99/mark-unread"))
+        mockMvc.perform(put("/api/notifications/{id}/mark-unread", id))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string("Notification not found."));
     }
