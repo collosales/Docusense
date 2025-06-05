@@ -153,22 +153,29 @@ public class SignatureController {
             return ResponseEntity.status(404).body("User not found");
         try {
             boolean b = Boolean.parseBoolean(sign);
-            if(b == false)
+            if(b == false) {
                 workflow.reject(optional.get());
+                return ResponseEntity.status(400).body("Document successfully rejected");
+            }
         } catch (NumberFormatException e) {
             return ResponseEntity.status(406).body("Invalid sign parameter format");
         }
 
-        if(optional.get().isCustom_workflow())
+        if(optional.get().isCustom_workflow()) {
             workflow.signCustomByEmail(docuId, userEmail);
-        try{
-            workflow.hasSignedDocuId(optionalUser.get().getEmail(), docuId);
+
             return ResponseEntity.ok().body("Signed by email" + optionalUser.get().getEmail());
-        } catch (NoSuchElementException e) {
-            if(signByDeptMethod(optionalUser.get().getDept(), docuId))
+        }
+        try{
+            if(workflow.hasSignedDocuId(optionalUser.get().getEmail(), docuId)){
                 return ResponseEntity.ok().body("Signed by department" + optionalUser.get().getDept());
+            }
+        } catch (NoSuchElementException e) {
+            //if(signByDeptMethod(optionalUser.get().getDept(), docuId))
+
             return ResponseEntity.status(404).body("Signature not valid for this document");
         }
+        return ResponseEntity.status(500).body("Server error");
     }
 
     /**

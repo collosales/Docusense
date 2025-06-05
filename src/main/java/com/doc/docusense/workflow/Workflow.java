@@ -100,8 +100,7 @@ public class Workflow {
     }
 
     /**
-     * Method creates a workflow based on a department list provided
-     * then saves the document and signatures in the db
+     * Signs based on document and department
      * @param email email of user who approves the document
      * @param docuId id of document to be signed
      * @return true if success
@@ -151,8 +150,10 @@ public class Workflow {
         Optional<Custom_Status> status = statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index());
         List<Signature> targets = signRepo.findAllByDocumentIdAndAndCustomStatus(docu.getId(), status.get());
         boolean all = true;
-        if(targets.isEmpty())
+        if(targets.isEmpty()) {
+            docu.setStatus(Status.IN_REVIEW);
             return "UPLOADED";
+        }
         for(Signature s : targets){
             if(!s.isSigned()) {
                 all = false;
@@ -163,6 +164,7 @@ public class Workflow {
             if(docu.getStatus_index() == docu.getMax_index())
             {
                 docu.setStatus(Status.COMPLETED);
+                return "COMPLETED";
             }
             docu.setStatus_index(docu.getStatus_index() + 1);
         }
@@ -171,7 +173,6 @@ public class Workflow {
 
     public String signCustomByEmail( long docuId, String email) throws NoSuchElementException {
         Optional<Signature> target = signRepo.getSignatureByDocument_IdAndPersonsEmail(docuId, email);
-        boolean all = true;
         if(!target.get().isEnabled())
             return "Not signing yet.";
         target.get().updateSigned();
@@ -221,6 +222,8 @@ public class Workflow {
     public boolean addCustomStatusEmails(DocumentMetadata docu, String name, List<String> emails){
          docu.setCustom_workflow(true);
          docu.setMax_index(docu.getMax_index() + 1);
+         docu.setStatus(Status.IN_REVIEW);
+         docu.setCustom_workflow(true);
          System.out.println(docu.getMax_index() + "new max index");
          docuRepo.save(docu);
         System.out.println("docu saved");

@@ -368,9 +368,6 @@ public class DocumentController {
             DocumentMetadata docu = optional.get();
 
             workflow.addCustomStatusEmails(docu, title, emails);
-
-            docu.setMax_index(docu.getMax_index() + 1);
-            documentFacade.updateMetadata(docu);
             return ResponseEntity.ok("Email workflow created successfully");
 
         } catch (Exception e) {
