@@ -240,8 +240,8 @@ public class Workflow {
              s.setCustomStatus(true);
              s.setIndex(status.getId());
              s.setCustomStatus(name);
-             //if(docu.getStatus_index() != 0)
-             //    s.setEnabled(false);
+             if(docu.getStatus_index() != docu.getMax_index())
+                 s.setEnabled(false);
 
              System.out.println("Signature made : " + s.toString());
              signRepo.save(s);
@@ -273,4 +273,31 @@ public class Workflow {
         return true;
     }
 
+    public void addCustomStatusDepts(DocumentMetadata docu, String name, List<Dept> depts) {
+        docu.setCustom_workflow(true);
+        docu.setMax_index(docu.getMax_index() + 1);
+        docu.setStatus(Status.IN_REVIEW);
+        if(docu.getStatus_index() == 0)
+            docu.setStatus_index(1);
+        docu.setCustom_workflow(true);
+        System.out.println(docu.getMax_index() + "new max index");
+        docuRepo.save(docu);
+        System.out.println("docu saved");
+        Custom_Status status = new Custom_Status(docu, name, docu.getMax_index());
+        System.out.println("made custom status " + status.getName());
+        statusRepository.save(status);
+
+        System.out.println("Cstatus saved");
+        for(Dept dept : depts){
+            Signature s = new Signature(docu, dept);
+            s.setCustomStatus(true);
+            s.setIndex(status.getId());
+            s.setCustomStatus(name);
+            if(docu.getStatus_index() != docu.getMax_index())
+                s.setEnabled(false);
+
+            System.out.println("Signature made : " + s.toString());
+            signRepo.save(s);
+        }
+    }
 }

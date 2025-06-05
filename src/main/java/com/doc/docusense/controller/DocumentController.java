@@ -344,30 +344,41 @@ public class DocumentController {
     @PutMapping("/{docuId}/customWdocuId")
     public ResponseEntity<String> createEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
-        String params = request.getParameter("params");
+        String title = request.getParameter("title");
+        String emails = request.getParameter("emails");
+        String depts = request.getParameter("depts");
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
 
         // File not found
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
         // Validate that the parameter exists
-        if (params == null || params.trim().isEmpty()) {
-            return ResponseEntity.status(400).body("Missing required parameter: params");
+        if (title == null || title.trim().isEmpty()) {
+            return ResponseEntity.status(400).body("Missing required parameter: title");
+        }
+
+        if (emails == null || emails.trim().isEmpty()) {
+            return ResponseEntity.status(400).body("Missing required parameter: emails");
+        }
+
+        if (depts == null || depts.trim().isEmpty()) {
+            return ResponseEntity.status(400).body("Missing required parameter: depts");
         }
 
         try {
             // Convert the string using the static method
-            List<String> emails = RequestBodyParser.convertCustomWorkflowByEmail(params);
+            List<String> emailsL = RequestBodyParser.convert(emails);
             // Validate that emails were extracted
-            if (emails == null || emails.isEmpty()) {
+            if (emailsL == null || emailsL.isEmpty()) {
                 return ResponseEntity.status(400).body("No valid emails found in parameters");
             }
 
+            List<Dept> deptsL = RequestBodyParser.convertDepts(depts);
 
-            String title = emails.removeFirst();
             DocumentMetadata docu = optional.get();
 
-            workflow.addCustomStatusEmails(docu, title, emails);
+            workflow.addCustomStatusEmails(docu, title, emailsL);
+            workflow.addCustomStatusDepts(docu, title, deptsL);
             return ResponseEntity.ok("Email workflow created successfully");
 
         } catch (Exception e) {
