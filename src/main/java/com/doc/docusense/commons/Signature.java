@@ -19,11 +19,11 @@ public class Signature {
     @Column(name = "id", nullable = false)
     private long id;
 
-    @OneToOne
-    @JoinColumn(name = "document_id", referencedColumnName = "id")
+    @ManyToOne
+    @JoinColumn(name = "document_id", referencedColumnName = "id", nullable = false)
     private DocumentMetadata document;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "persons_id", referencedColumnName = "id")
     private User persons;
 
