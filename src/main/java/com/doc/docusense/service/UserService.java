@@ -100,10 +100,6 @@ public class UserService implements UserDetailsService {
         }
     }
 
-    public Optional<User> getUserByEmail(String email) {
-        return userRepository.findByEmail(email);
-    }
-
     public User authenticate(String email, String password) {
         Optional<User> userOpt = userRepository.findByEmail(email);
         if (userOpt.isPresent()) {
@@ -127,7 +123,6 @@ public class UserService implements UserDetailsService {
     public List<User> getUsersByCompanyRole(String role) {
         return userRepository.findByCompanyRole(role);
     }
-
 
     public Optional<User> getUserById(long id) {
         return userRepository.getUserById(id);
