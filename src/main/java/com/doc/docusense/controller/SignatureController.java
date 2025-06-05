@@ -162,9 +162,9 @@ public class SignatureController {
         }
 
         if(optional.get().isCustom_workflow()) {
-            workflow.signCustomByEmail(docuId, userEmail);
+            String s = workflow.signCustomByEmail(optional.get(), userEmail);
 
-            return ResponseEntity.ok().body("Signed by email" + optionalUser.get().getEmail());
+            return ResponseEntity.ok().body("Signed by email" + optionalUser.get().getEmail()+" ; current status : " + s);
         }
         try{
             if(workflow.hasSignedDocuId(optionalUser.get().getEmail(), docuId)){
@@ -199,7 +199,7 @@ public class SignatureController {
         if(userEmail == null || userEmail.equals(""))
             return ResponseEntity.status(401).body("Not logged in");
         try {
-            String sign = workflow.signCustomByEmail(docuId, userEmail);
+            String sign = workflow.signCustomByEmail(optional.get(), userEmail);
         } catch (NoSuchElementException e){
             ResponseEntity.status(406).body("Signature not required yet.");
         }

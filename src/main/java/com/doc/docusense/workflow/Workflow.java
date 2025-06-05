@@ -171,13 +171,13 @@ public class Workflow {
         return String.valueOf(statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index()));
     }
 
-    public String signCustomByEmail( long docuId, String email) throws NoSuchElementException {
-        Optional<Signature> target = signRepo.getSignatureByDocument_IdAndPersonsEmail(docuId, email);
+    public String signCustomByEmail( DocumentMetadata docu, String email) throws NoSuchElementException {
+        Optional<Signature> target = signRepo.getSignatureByDocument_IdAndPersonsEmail(docu.getId(), email);
         if(!target.get().isEnabled())
             return "Not signing yet.";
         target.get().updateSigned();
         signRepo.save(target.get());
-        return "Success";
+        return checkAndUpdateCustomStatus(docu);
     }
 
     public int countByDocument(long id){
@@ -223,6 +223,8 @@ public class Workflow {
          docu.setCustom_workflow(true);
          docu.setMax_index(docu.getMax_index() + 1);
          docu.setStatus(Status.IN_REVIEW);
+         if(docu.getStatus_index() == 0)
+             docu.setStatus_index(1);
          docu.setCustom_workflow(true);
          System.out.println(docu.getMax_index() + "new max index");
          docuRepo.save(docu);
@@ -237,6 +239,7 @@ public class Workflow {
              Signature s = new Signature(docu, u.get());
              s.setCustomStatus(true);
              s.setIndex(status.getId());
+             s.setCustomStatus(name);
              //if(docu.getStatus_index() != 0)
              //    s.setEnabled(false);
 
