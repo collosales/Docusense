@@ -40,9 +40,6 @@ public class Signature {
     @Column(name = "isCustomStatus")
     private boolean isCustomStatus;
 
-    @Column(name = "customStatus")
-    private String customStatus;
-
     @Column(name = "enabled")
     private boolean enabled;
 

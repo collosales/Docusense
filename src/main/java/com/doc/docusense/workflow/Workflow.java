@@ -148,7 +148,7 @@ public class Workflow {
 
     public String checkAndUpdateCustomStatus(DocumentMetadata docu){
         Optional<Custom_Status> status = statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index());
-        List<Signature> targets = signRepo.findAllByDocumentIdAndAndCustomStatus(docu.getId(), status.get());
+        List<Signature> targets = signRepo.findAllByDocumentIdAndIndex(docu.getId(), status.get().getIndex());
         boolean all = true;
         if(targets.isEmpty()) {
             docu.setStatus(Status.IN_REVIEW);
@@ -238,8 +238,7 @@ public class Workflow {
              Optional<User> u = userRepo.findByEmail(email);
              Signature s = new Signature(docu, u.get());
              s.setCustomStatus(true);
-             s.setIndex(status.getId());
-             s.setCustomStatus(name);
+             s.setIndex(status.getIndex());
              if(docu.getStatus_index() != docu.getMax_index())
                  s.setEnabled(false);
 
