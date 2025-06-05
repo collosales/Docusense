@@ -154,8 +154,10 @@ public class Workflow {
         if(targets.isEmpty())
             return "UPLOADED";
         for(Signature s : targets){
-            if(!s.isSigned())
+            if(!s.isSigned()) {
                 all = false;
+                break;
+            }
         }
         if(all) {
             if(docu.getStatus_index() == docu.getMax_index())
@@ -222,7 +224,7 @@ public class Workflow {
          System.out.println(docu.getMax_index() + "new max index");
          docuRepo.save(docu);
         System.out.println("docu saved");
-         Custom_Status status = new Custom_Status(docu, name, docu.getMax_index() + 1);
+         Custom_Status status = new Custom_Status(docu, name, docu.getMax_index());
         System.out.println("made custom status " + status.getName());
          statusRepository.save(status);
 
@@ -239,6 +241,30 @@ public class Workflow {
              signRepo.save(s);
          }
          return true;
+    }
+
+    /**
+     * Rejects a file, resets status to rejected, and undoes all signatures associated
+     * @param docu document to reject
+     * @return true if successful
+     */
+    public boolean reject(DocumentMetadata docu){
+        docu.setStatus(Status.REJECTED);
+        docu.setStatus_index(1);
+        List<Signature> all = signRepo.findAllByDocumentId(docu.getId());
+        for(Signature s : all)
+            s.setSigned(false);
+        return true;
+    }
+
+    /**
+     * Reapproves a document for reexamination
+     * @param docu document to reapprove
+     * @return true if successful
+     */
+    public boolean reapprove(DocumentMetadata docu){
+        docu.setStatus(Status.IN_REVIEW);
+        return true;
     }
 
 }

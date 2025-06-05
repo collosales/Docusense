@@ -126,6 +126,7 @@ public class SignatureController {
     public ResponseEntity<String> signDocument(HttpServletRequest request) {
         // Extract parameters from the request
         String docuIdParam = request.getParameter("docuId");
+        String sign = request.getParameter("sign");
         String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
 
         // Validate and parse parameters
@@ -140,7 +141,7 @@ public class SignatureController {
         try {
             docuId = Long.parseLong(docuIdParam);
         } catch (NumberFormatException e) {
-            return ResponseEntity.status(406).body("Invalid parameter format");
+            return ResponseEntity.status(406).body("Invalid docuId parameter format");
         }
 
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
@@ -150,22 +151,28 @@ public class SignatureController {
         Optional<User> optionalUser = userService.getUserByEmail(userEmail);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(404).body("User not found");
-
+        try {
+            boolean b = Boolean.parseBoolean(sign);
+            if(b == false)
+                workflow.reject(optional.get());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.status(406).body("Invalid sign parameter format");
+        }
 
         if(optional.get().isCustom_workflow())
             workflow.signCustomByEmail(docuId, userEmail);
         try{
             workflow.hasSignedDocuId(optionalUser.get().getEmail(), docuId);
-            return ResponseEntity.ok().build();
+            return ResponseEntity.ok().body("Signed by email" + optionalUser.get().getEmail());
         } catch (NoSuchElementException e) {
             if(signByDeptMethod(optionalUser.get().getDept(), docuId))
-                return ResponseEntity.ok().build();
+                return ResponseEntity.ok().body("Signed by department" + optionalUser.get().getDept());
             return ResponseEntity.status(404).body("Signature not valid for this document");
         }
     }
 
     /**
-     *
+     * deprecated
      * @param docuId
      * @param request
      * @return
