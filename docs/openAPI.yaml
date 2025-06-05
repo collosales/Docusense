@@ -21,6 +21,8 @@ tags:
     description: Everything related to the signatures.
   - name: HTML
     description: Everything related to the HTML conversion.
+  - name: Notifications
+    description: Everything related to the notifications.
 
 
 paths:
@@ -419,6 +421,8 @@ paths:
 
   /documents/{path}:
     get:
+      tags:
+        - Document
       summary: Detect file by path
       parameters:
         - name: path
@@ -481,6 +485,8 @@ paths:
 
   /documents:
     get:
+      tags:
+        - Document
       summary: Get all documents
       responses:
         '200':
@@ -494,6 +500,8 @@ paths:
 
   /documents/search:
     get:
+      tags:
+        - Document
       summary: Search documents by keyword
       parameters:
         - name: keyword
@@ -514,6 +522,8 @@ paths:
 
   /documents/user/{email}:
     get:
+      tags:
+        - Document
       summary: Get documents by email of a user
       parameters:
         - name: email
@@ -534,6 +544,8 @@ paths:
 
   /documents/extensions/{extension}:
     get:
+      tags:
+        - Document
       summary: Get documents by file extension
       parameters:
         - name: extension
@@ -997,6 +1009,190 @@ paths:
                 userEmail: null
 
 
+    ### Notification Endpoint #######################################
+
+  /api/notifications/user/{userId}:
+    get:
+      summary: Get all notifications for a user by user ID
+      tags:
+        - Notifications
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID of the user whose notifications are to be retrieved
+      responses:
+        '200':
+          description: List of notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+        '404':
+          description: No notifications found for the given user ID
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          description: Internal server error
+
+
+  /api/notifications/{id}:
+    get:
+      summary: Get a specific notification by ID
+      tags:
+        - Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID of the notification to retrieve
+      responses:
+        '200':
+          description: The requested notification
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '404':
+          description: Notification not found
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          description: Internal server error
+
+    delete:
+      summary: Delete a notification by ID
+      tags:
+        - Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID of the notification to delete
+      responses:
+        '200':
+          description: Notification successfully deleted
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Notification deleted.
+        '404':
+          description: Notification not found
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Notification not found.
+        '500':
+          description: Internal server error
+
+  /api/notifications/{id}/mark-read:
+    put:
+      summary: Mark a specific notification as read
+      tags:
+        - Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID of the notification to mark as read
+      responses:
+        '200':
+          description: Notification successfully marked as read
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Notification marked as read.
+        '404':
+          description: Notification not found
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Notification not found.
+        '500':
+          description: Internal server error
+
+
+  /api/notifications/{id}/mark-unread:
+    put:
+      summary: Mark a specific notification as unread
+      tags:
+        - Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID of the notification to mark as unread
+      responses:
+        '200':
+          description: Notification successfully marked as unread
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Notification marked as unread.
+        '404':
+          description: Notification not found
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Notification not found.
+        '500':
+          description: Internal server error
+
+  /api/notifications/create:
+    post:
+      summary: Create a new notification
+      tags:
+        - Notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Notification'
+      responses:
+        '201':
+          description: Notification created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '400':
+          description: Invalid request - missing recipient or message
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Recipient and message are required.
+        '500':
+          description: Server error while creating notification
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "Failed to create notification"
+
 
 components:
   schemas:
@@ -1089,3 +1285,23 @@ components:
           type: string
           description: Encoded or textual signature data.
           example: "Ana Banana Signature"
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        message:
+          type: string
+        isRead:
+          type: boolean
+        notified_at:
+          type: string
+          format: date-time
+        recipient:
+          $ref: '#/components/schemas/UserRegistration'
+        document:
+          $ref: '#/components/schemas/DocumentMetadata'
+        signature:
+          $ref: '#/components/schemas/SignatureRequest'
+
