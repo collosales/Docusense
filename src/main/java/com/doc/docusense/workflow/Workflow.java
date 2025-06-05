@@ -291,7 +291,6 @@ public class Workflow {
             Signature s = new Signature(docu, dept);
             s.setCustomStatus(true);
             s.setIndex(status.getId());
-            s.setCustomStatus(name);
             if(docu.getStatus_index() != docu.getMax_index())
                 s.setEnabled(false);
 
