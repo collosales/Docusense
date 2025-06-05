@@ -46,7 +46,7 @@ public class NotificationController {
     public ResponseEntity<?> getNotificationById(@PathVariable Long id) {
         Optional<Notification> notificationOpt = notificationService.getNotificationById(id);
         if (notificationOpt.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Notification not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Notification not found.");
         }
         return ResponseEntity.ok(notificationOpt.get());
     }
