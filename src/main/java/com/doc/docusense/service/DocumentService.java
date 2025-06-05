@@ -115,6 +115,10 @@ public class DocumentService {
         return docuRepo.deleteById(id);
     }
 
+    public void updateMetadata(DocumentMetadata docu) {
+        docuRepo.save(docu);
+    }
+
     public List<DocumentMetadata> getAll() {
         return docuRepo.findAll();
     }
