@@ -357,9 +357,7 @@ public class DocumentController {
             return ResponseEntity.status(400).body("Missing required parameter: title");
         }
 
-        if (emails == null || emails.trim().isEmpty()) {
-            return ResponseEntity.status(400).body("Missing required parameter: emails");
-        }
+
 
         if (depts == null || depts.trim().isEmpty()) {
             return ResponseEntity.status(400).body("Missing required parameter: depts");
@@ -368,17 +366,11 @@ public class DocumentController {
         try {
             // Convert the string using the static method
             List<String> emailsL = RequestBodyParser.convert(emails);
-            // Validate that emails were extracted
-            if (emailsL == null || emailsL.isEmpty()) {
-                return ResponseEntity.status(400).body("No valid emails found in parameters");
-            }
-
             List<Dept> deptsL = RequestBodyParser.convertDepts(depts);
 
             DocumentMetadata docu = optional.get();
-
-            workflow.addCustomStatusEmails(docu, title, emailsL);
-            workflow.addCustomStatusDepts(docu, title, deptsL);
+            docu.setMax_index(docu.getMax_index() + 1);
+            workflow.addCustomStatus(docu, title, emailsL, deptsL);
             return ResponseEntity.ok("Email workflow created successfully");
 
         } catch (Exception e) {

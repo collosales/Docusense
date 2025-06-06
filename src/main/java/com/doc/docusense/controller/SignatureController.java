@@ -121,6 +121,8 @@ public class SignatureController {
      * instead of a path variable
      * @param request http request
      * @return if the operation was successful or not
+     * you need to provide a document Id as well as a sign boolean,
+     * indicating if you signed or rejected
      */
     @PostMapping("/this")
     public ResponseEntity<String> signDocument(HttpServletRequest request) {

@@ -514,7 +514,7 @@
             const response = await fetch('/api/sign/this', {
                 method: 'POST',
                 headers: headers,
-                body: `docuId=${docuId}`
+                body: `docuId=${docuId}&sign=true`
             });
 
             if (response.ok) {
