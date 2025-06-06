@@ -32,8 +32,9 @@ public class NotificationService {
     }
 
     /**
-     * Mark a specific notification as read.
+     * Mark a specific notification as read/unread.
      * @param notificationId ID of the notification
+     * @param isRead status to be achieved
      * @return true if updated, false if not found
      */
     public boolean markReadStatus(Long notificationId, boolean isRead) {
