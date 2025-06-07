@@ -70,7 +70,7 @@ public class SecurityConfig {
                     "/upload", "/api/documents/upload", "/api/users/create", "api/users/tst", "/api/sign/**", "/documents",
                     "/api/documents/workflow/**", "/api/sign/workflow/{docuId}/test/{userId}", "/api/documents/mine",
                     "/sign", "/api/users/deactivate", "/api/users/check-email", "/api/users/delete", "/api/users/demote",
-                    "/api/users/promote", "/api/notifications/create", "/api/notifications/**", "/api/notifications/user/**"
+                    "/api/users/promote", "/api/notifications/create", "/api/notifications/**", "/api/notifications/user/**",
                     "/api/users/promote", "/api/documents/{docuId}/customWdocuId", "api/sign/{docuId}/signcustomWdocuId", "api/sign/this"
                 ).permitAll()
 
