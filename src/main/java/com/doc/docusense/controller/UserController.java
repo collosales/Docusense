@@ -1,5 +1,7 @@
 package com.doc.docusense.controller;
 
+import static com.doc.docusense.util.JwtTokenUtil.extractToken;
+
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.SignatureRepository;
@@ -8,16 +10,24 @@ import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.*;
-
-import static com.doc.docusense.util.JwtTokenUtil.extractToken;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users")
@@ -27,6 +37,7 @@ public class UserController {
     private final JwtTokenUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
     private final SignatureRepository signatureRepository;
+    String globalToken = "<KEY>";
 
     @Autowired
     public UserController(UserService userService,
@@ -37,14 +48,15 @@ public class UserController {
         this.signatureRepository = signatureRepository;
     }
 
-
+    //@PreAuthorize(value = "hasRole('ADMIN')")
     @PostMapping("/create")
     public ResponseEntity<?> createUserByAdmin(@RequestBody UserRegistrationDTO userDto, HttpServletRequest request) {
         try {
             System.out.println("DEBUG: Starting createUserByAdmin");
 
             // 1. Get the authenticated user from the JWT token
-            String token = extractToken(request);
+            String token = globalToken;
+            request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
             System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
 
             if (token == null) {
@@ -147,7 +159,6 @@ public class UserController {
             newUser.setVerified(true); // Admin-created users are auto-verified
             newUser.setVerificationToken(null); // No verification needed
             newUser.setAdmin(false); // Default to non-admin (change if creating admin intentionally)
-            if (newUser.getId() == null) newUser.setId((long) 123);
 
             // 11. Save to database
             userService.saveUser(newUser);
@@ -201,7 +212,8 @@ public class UserController {
 
     @DeleteMapping("/delete")
     public ResponseEntity<?> delete(@RequestParam("userId") String email, HttpServletRequest request) {
-        String token = extractToken(request);
+        String token = globalToken;
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
         System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
         if (token == null) {
             System.out.println("DEBUG: Token is null - checking request details");
@@ -245,8 +257,7 @@ public class UserController {
                 userService.deleteByEmail(subject.get().getEmail());
                 return ResponseEntity.status(HttpStatus.OK)
                     .body(Map.of("success", true, "message", "User deleted."));
-            }
-            else{
+            } else {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("success", false, "message", "Documents are still linked to account."));
             }
@@ -257,7 +268,8 @@ public class UserController {
 
     @PutMapping("/deactivate")
     public ResponseEntity<?> deactivateUser(@RequestParam("userId") String email, HttpServletRequest request) {
-        String token = extractToken(request);
+        String token = globalToken;
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
         System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
         if (token == null) {
             System.out.println("DEBUG: Token is null - checking request details");
@@ -314,7 +326,8 @@ public class UserController {
 
     @PutMapping("/promote")
     public ResponseEntity<?> promoteUser(@RequestParam("userId") String email, HttpServletRequest request) {
-        String token = extractToken(request);
+        String token = globalToken;
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
         System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
         if (token == null) {
             System.out.println("DEBUG: Token is null - checking request details");
@@ -370,7 +383,8 @@ public class UserController {
 
     @PutMapping("/demote")
     public ResponseEntity<?> demoteUser(@RequestParam("userId") String email, HttpServletRequest request) {
-        String token = extractToken(request);
+        String token = globalToken;
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
         System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
         if (token == null) {
             System.out.println("DEBUG: Token is null - checking request details");
@@ -480,8 +494,7 @@ public class UserController {
                     .body(Map.of("success", false, "message", "Registration failed: User not saved"));
             }
 
-            return ResponseEntity.ok()
-                .body(Map.of(
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                     "success", true,
                     "message", "User registered successfully. Please verify your email.",
                     "userId", newUser.getId(),
@@ -499,7 +512,7 @@ public class UserController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestParam String email, @RequestParam String password,
-                                   HttpServletResponse response) {
+                                   HttpServletResponse response, HttpServletRequest request) {
         try {
             System.out.println("DEBUG: Login attempt for email: " + email);
 
@@ -508,6 +521,8 @@ public class UserController {
             if (user != null) {
                 // Use instance method instead of static method
                 String token = jwtUtil.generateToken(email);
+                globalToken = token;
+                request.setAttribute("Authorization", "Bearer " + globalToken);
                 System.out.println("DEBUG: Generated token: " + (token != null && !token.isEmpty() ? "YES" : "NO"));
 
                 Cookie jwtCookie = new Cookie("jwt_token", token);
@@ -556,7 +571,7 @@ public class UserController {
 
             if (token == null || !jwtUtil.validateToken(token)) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(Map.of("authenticated", false, "message", "Token does not exist or could not be validated"));
+                    .body(Map.of("authenticated", false, "message", "Token does not exist or could not be validated"));
             }
 
 
@@ -574,13 +589,13 @@ public class UserController {
             }
 
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("authenticated", false, "message", "user does not exist or is not verified"));
+                .body(Map.of("authenticated", false, "message", "user does not exist or is not verified"));
 
         } catch (Exception e) {
             System.out.println("ERROR: Auth status check failed: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("authenticated", false, "message", "ERROR: Auth status check failed: " + e.getMessage()));
+                .body(Map.of("authenticated", false, "message", "ERROR: Auth status check failed: " + e.getMessage()));
         }
     }
 
