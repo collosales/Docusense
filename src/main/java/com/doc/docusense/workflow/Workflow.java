@@ -329,15 +329,18 @@ public class Workflow {
      */
     public boolean reject(DocumentMetadata docu){
         docu.setStatus(Status.REJECTED);
-        docu.setStatus_index(1);
+        if(docu.isCustom_workflow())
+            docu.setStatus_index(1);
         docuRepo.save(docu);
         List<Signature> all = signRepo.findAllByDocumentId(docu.getId());
         for(Signature s : all) {
             s.setSigned(false);
-            if(s.getIndex() != 1)
-                s.setEnabled(false);
-            else
-                s.setEnabled(true);
+            if(docu.isCustom_workflow()) {
+                if (s.getIndex() != 1)
+                    s.setEnabled(false);
+                else
+                    s.setEnabled(true);
+            }
             signRepo.save(s);
         }
         return true;
