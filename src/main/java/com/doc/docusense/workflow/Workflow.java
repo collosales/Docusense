@@ -186,13 +186,25 @@ public class Workflow {
         return ret;
     }
 
-    public String signCustomByEmail( DocumentMetadata docu, String email) throws NoSuchElementException {
-        Optional<Signature> target = signRepo.getSignatureByDocument_IdAndPersonsEmail(docu.getId(), email);
-        if(!target.get().isEnabled())
-            return "Not signing yet.";
-        target.get().updateSigned();
-        signRepo.save(target.get());
-        return checkAndUpdateCustomStatus(docu);
+    public String signCustomByEmail( DocumentMetadata docu, User user) throws NoSuchElementException {
+        Optional<Signature> target = signRepo.getSignatureByDocument_IdAndPersonsEmail(docu.getId(), user.getEmail());
+        if(target.isPresent()) {
+            if (!target.get().isEnabled())
+                return "Not signing yet.";
+            target.get().updateSigned();
+            signRepo.save(target.get());
+            return "email; status : " + checkAndUpdateCustomStatus(docu);
+        }
+
+        target = signRepo.findAllByDocumentIdAndDept(docu.getId(), user.getDept());
+        if(target.isPresent()) {
+            if (!target.get().isEnabled())
+                return "Not signing yet.";
+            target.get().updateSigned();
+            signRepo.save(target.get());
+            return "email; status : " + checkAndUpdateCustomStatus(docu);
+        }
+        return "Signature not found";
     }
 
     public int countByDocument(long id){
@@ -248,28 +260,30 @@ public class Workflow {
          statusRepository.save(status);
 
         System.out.println("Cstatus saved");
-         for(String email : emails){
-             Optional<User> u = userRepo.findByEmail(email);
-             Signature s = new Signature(docu, u.get());
-             s.setCustomStatus(true);
-             s.setIndex(docu.getMax_index());
-             if(docu.getStatus_index() != docu.getMax_index())
-                 s.setEnabled(false);
+        if(!emails.isEmpty())
+             for(String email : emails){
+                 Optional<User> u = userRepo.findByEmail(email);
+                 Signature s = new Signature(docu, u.get());
+                 s.setCustomStatus(true);
+                 s.setIndex(docu.getMax_index());
+                 if(docu.getStatus_index() != docu.getMax_index())
+                     s.setEnabled(false);
 
-             System.out.println("Signature made : " + s.toString());
-             signRepo.save(s);
-         }
+                 System.out.println("Signature made : " + s.toString());
+                 signRepo.save(s);
+             }
+        System.out.println("made it past emails");
+        if(!depts.isEmpty())
+            for(Dept dept : depts){
+                Signature s = new Signature(docu, dept);
+                s.setCustomStatus(true);
+                s.setIndex(docu.getMax_index());
+                if(docu.getStatus_index() != docu.getMax_index())
+                    s.setEnabled(false);
 
-        for(Dept dept : depts){
-            Signature s = new Signature(docu, dept);
-            s.setCustomStatus(true);
-            s.setIndex(docu.getMax_index());
-            if(docu.getStatus_index() != docu.getMax_index())
-                s.setEnabled(false);
-
-            System.out.println("Signature made : " + s.toString());
-            signRepo.save(s);
-        }
+                System.out.println("Signature made : " + s.toString());
+                signRepo.save(s);
+            }
          return true;
     }
 
@@ -295,6 +309,12 @@ public class Workflow {
     public boolean reapprove(DocumentMetadata docu){
         docu.setStatus(Status.IN_REVIEW);
         return true;
+    }
+
+    public boolean eStatusByDocAndName(DocumentMetadata docu, String name){
+        if(statusRepository.findAllByDocumentIdAndAndName(docu.getId(), name).isEmpty())
+            return true;
+        return false;
     }
 
 

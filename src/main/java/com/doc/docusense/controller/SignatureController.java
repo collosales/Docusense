@@ -60,6 +60,7 @@ public class SignatureController {
     }
 
     /**
+     * deprecated
      * Signs a document using a user id
      * @param docuId id of document to be signed
      * @param email email of user signing
@@ -86,6 +87,7 @@ public class SignatureController {
     }
 
     /**
+     * deprecated
      * Signs a document using a user's department
      * @param docuId id of document to be signed
      * @param userId id of user signing
@@ -164,28 +166,16 @@ public class SignatureController {
         }
 
         if(optional.get().isCustom_workflow()) {
-            String s = workflow.signCustomByEmail(optional.get(), userEmail);
+            String s = workflow.signCustomByEmail(optional.get(), optionalUser.get());
 
-            return ResponseEntity.ok().body("Signed by email" + optionalUser.get().getEmail()+" ; current status : " + s);
-        }
-        try{
-            if(workflow.hasSignedDocuId(optionalUser.get().getEmail(), docuId)){
-                return ResponseEntity.ok().body("Signed by department" + optionalUser.get().getDept());
-            }
-        } catch (NoSuchElementException e) {
-            //if(signByDeptMethod(optionalUser.get().getDept(), docuId))
-
-            return ResponseEntity.status(404).body("Signature not valid for this document");
+            return ResponseEntity.ok().body("Signed by " + optionalUser.get().getEmail()+" ; current status : " + s);
         }
         return ResponseEntity.status(500).body("Server error");
     }
 
     /**
      * deprecated
-     * @param docuId
-     * @param request
-     * @return
-     */
+     *
     @PostMapping("/{docuId}/signcustomWdocuId")
     public ResponseEntity<String> signEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         String params = request.getParameter("sign");
@@ -201,7 +191,7 @@ public class SignatureController {
         if(userEmail == null || userEmail.equals(""))
             return ResponseEntity.status(401).body("Not logged in");
         try {
-            String sign = workflow.signCustomByEmail(optional.get(), userEmail);
+            String sign = workflow.signCustomByEmail(optional.get(), );
         } catch (NoSuchElementException e){
             ResponseEntity.status(406).body("Signature not required yet.");
         }
@@ -210,7 +200,7 @@ public class SignatureController {
             documentFacade.updateMetadata(optional.get());
         }
         return ResponseEntity.status(209).body("Document successfully rejected");
-    }
+    }*/
 
 
     @PutMapping("/workflow/{docuId}/test/{userId}")

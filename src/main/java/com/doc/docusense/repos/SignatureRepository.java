@@ -22,7 +22,10 @@ public interface SignatureRepository extends JpaRepository<Signature, Long> {
     List<Signature> findAllByPersonsEmail(String email);
 
     List<Signature> findAllByDept(Dept dept);
-    List<Signature> findAllByDocumentIdAndAndIndex(long docuId, long customStatusId);
+    Optional<Signature> findAllByDocumentIdAndIndexAndPersonsId(long docuId, long customStatusId, long personId);
+
+
+    Optional<Signature> findAllByDocumentIdAndDept(long docuId, Dept dept);
 
     List<Signature> findAllByDocumentId(long docuId);
 }
