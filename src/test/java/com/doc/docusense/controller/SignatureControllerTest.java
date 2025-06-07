@@ -198,7 +198,7 @@ class SignatureControllerTest {
 
         // Verify interactions
         Mockito.verify(facade).getById(id);
-        Mockito.verify(userService, Mockito.never()).getUserByEmail(Mockito.any());
+        Mockito.verify(userService, Mockito.never()).findByEmail(Mockito.any());
         Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(Mockito.any(), Mockito.any());
     }
 
@@ -206,7 +206,7 @@ class SignatureControllerTest {
     void signByEmailUserNotFound() throws Exception {
         Long id = Long.valueOf(777);
         when(facade.getById(id)).thenReturn(optional);
-        when(userService.getUserByEmail("test@example.com")).thenReturn(Optional.empty());
+        when(userService.findByEmail("test@example.com")).thenReturn(Optional.empty());
 
         MvcResult result = mockMvc.perform(post("/api/sign/" + id + "/email")
                         .param("email", "test@example.com")
@@ -218,7 +218,7 @@ class SignatureControllerTest {
 
         // Verify interactions
         Mockito.verify(facade).getById(id);
-        Mockito.verify(userService).getUserByEmail("test@example.com");
+        Mockito.verify(userService).findByEmail("test@example.com");
         Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(Mockito.any(), Mockito.any());
         Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
     }
@@ -229,7 +229,7 @@ class SignatureControllerTest {
         User mockUser = mock(User.class);
 
         when(facade.getById(id)).thenReturn(optional);
-        when(userService.getUserByEmail("test@example.com")).thenReturn(Optional.of(mockUser));
+        when(userService.findByEmail("test@example.com")).thenReturn(Optional.of(mockUser));
         when(workflow.hasSignedDocuId("test@example.com", id)).thenReturn(true);
 
         MvcResult result = mockMvc.perform(post("/api/sign/" + id + "/email")
@@ -241,7 +241,7 @@ class SignatureControllerTest {
 
         // Verify interactions
         Mockito.verify(facade).getById(id);
-        Mockito.verify(userService).getUserByEmail("test@example.com");
+        Mockito.verify(userService).findByEmail("test@example.com");
         Mockito.verify(mockUser, Mockito.never()).getEmail();
         Mockito.verify(workflow).hasSignedDocuId("test@example.com", id);
         Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
@@ -255,7 +255,7 @@ class SignatureControllerTest {
         when(mockUser.getDept()).thenReturn(mockDept);
 
         when(facade.getById(id)).thenReturn(optional);
-        when(userService.getUserByEmail("test@example.com")).thenReturn(Optional.of(mockUser));
+        when(userService.findByEmail("test@example.com")).thenReturn(Optional.of(mockUser));
         Mockito.doThrow(new NoSuchElementException()).when(workflow).hasSignedDocuId("test@example.com", id);
         when(workflow.hasSignedDept(mockDept, id)).thenReturn(true);
 
@@ -268,7 +268,7 @@ class SignatureControllerTest {
 
         // Verify interactions
         Mockito.verify(facade).getById(id);
-        Mockito.verify(userService).getUserByEmail("test@example.com");
+        Mockito.verify(userService).findByEmail("test@example.com");
         Mockito.verify(mockUser, Mockito.never()).getEmail();
         Mockito.verify(mockUser).getDept();
         Mockito.verify(workflow).hasSignedDocuId("test@example.com", id);
@@ -283,7 +283,7 @@ class SignatureControllerTest {
         when(mockUser.getDept()).thenReturn(mockDept);
 
         when(facade.getById(id)).thenReturn(optional);
-        when(userService.getUserByEmail("test@example.com")).thenReturn(Optional.of(mockUser));
+        when(userService.findByEmail("test@example.com")).thenReturn(Optional.of(mockUser));
         Mockito.doThrow(new NoSuchElementException()).when(workflow).hasSignedDocuId("test@example.com", id);
         Mockito.doThrow(new NoSuchElementException()).when(workflow).hasSignedDept(mockDept, id);
 
@@ -297,7 +297,7 @@ class SignatureControllerTest {
 
         // Verify interactions
         Mockito.verify(facade).getById(id);
-        Mockito.verify(userService).getUserByEmail("test@example.com");
+        Mockito.verify(userService).findByEmail("test@example.com");
         Mockito.verify(mockUser, Mockito.never()).getEmail();
         Mockito.verify(mockUser).getDept();
         Mockito.verify(workflow).hasSignedDocuId("test@example.com", id);

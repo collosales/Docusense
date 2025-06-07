@@ -8,7 +8,6 @@ import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -77,7 +76,7 @@ public class SecurityConfig {
                     "/", "/login", "/logini", "/registeri",
                     "/css/**", "/signup.js", "/images/**",
                     "/webjars/**", "/h2-console/**", "/documents", "/sign", "/actuator/prometheus", "/api/users/check-email",
-                    "/upload", "/k6/**"
+                    "/upload", "/k6/**", "/api/notifications"
                 ).permitAll()
 
                 // Public API endpoints (no authentication required)
