@@ -20,7 +20,7 @@ public class Signature {
     private long id;
 
     @ManyToOne
-    @JoinColumn(name = "document_id", referencedColumnName = "id")
+    @JoinColumn(name = "document_id", referencedColumnName = "id", nullable = false)
     private DocumentMetadata document;
 
     @ManyToOne

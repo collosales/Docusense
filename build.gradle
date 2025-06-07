@@ -45,7 +45,6 @@ dependencies {
 
     // Database
     runtimeOnly 'org.postgresql:postgresql'
-    implementation 'com.h2database:h2'
 
     // Validation
     implementation 'jakarta.validation:jakarta.validation-api:3.0.2'

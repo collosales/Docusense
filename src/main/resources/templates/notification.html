@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>My Notifications</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: #fff;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            font-weight: 300;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .notification {
+            background: #f8f9ff;
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .notification.unread {
+            border-left-color: #22c55e;
+            background: #f0fdf4;
+        }
+
+        .notification p {
+            margin: 5px 0;
+        }
+
+        .notification .timestamp {
+            font-size: 0.9em;
+            color: #888;
+        }
+
+        .refresh-btn {
+            display: block;
+            margin: 20px auto 0;
+            padding: 12px 24px;
+            border-radius: 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #555;
+            padding: 50px 20px;
+        }
+
+        .toggle-btn {
+            margin-top: 10px;
+            padding: 8px 16px;
+            font-size: 0.9em;
+            background: #22c55e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .toggle-btn.read {
+            background: #4b5563;
+        }
+
+        .toggle-btn:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔔 My Notifications</h1>
+    <div id="notificationList">
+        <div class="empty-message">Loading notifications...</div>
+    </div>
+    <button class="refresh-btn" onclick="loadNotifications()">🔄 Refresh</button>
+</div>
+
+<script>
+    function formatDateTime(dateTimeStr) {
+        if (!dateTimeStr) return 'Unknown time';
+        const date = new Date(dateTimeStr);
+        return date.toLocaleString();
+    }
+
+    async function toggleReadStatus(id, currentStatus) {
+        const url = `/api/notifications/${id}/${currentStatus ? 'mark-unread' : 'mark-read'}`;
+        try {
+            const res = await fetch(url, { method: 'PUT' });
+            if (!res.ok) throw new Error(await res.text());
+            loadNotifications(); // Refresh
+        } catch (e) {
+            alert('❌ Failed to update read status:\n' + e.message);
+        }
+    }
+
+    async function loadNotifications() {
+        const list = document.getElementById('notificationList');
+        list.innerHTML = '<div class="empty-message">Loading notifications...</div>';
+
+        try {
+            const userId = document.body.dataset.userId;
+            const res = await fetch('/api/notifications/user/${userId}');
+            if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+            const notifications = await res.json();
+
+            if (!notifications.length) {
+                list.innerHTML = '<div class="empty-message">No notifications available.</div>';
+                return;
+            }
+
+            list.innerHTML = '';
+            notifications.forEach(notif => {
+                const div = document.createElement('div');
+                div.className = 'notification' + (notif.isRead ? '' : ' unread');
+                div.innerHTML = `
+                    <p><strong>📩 Message:</strong> ${notif.message}</p>
+                    ${notif.document ? `<p>📄 Document: ${notif.document.filename}</p>` : ''}
+                    ${notif.signature ? `<p>✍️ Signature ID: ${notif.signature.id}</p>` : ''}
+                    <p class="timestamp">🕒 ${formatDateTime(notif.notified_at)}</p>
+                    <button class="toggle-btn ${notif.isRead ? 'read' : ''}" onclick="toggleReadStatus(${notif.id}, ${notif.isRead})">
+                        ${notif.isRead ? 'Mark as Unread' : 'Mark as Read'}
+                    </button>
+                `;
+                list.appendChild(div);
+            });
+        } catch (err) {
+            list.innerHTML = `<div class="empty-message">❌ Failed to load notifications: ${err.message}</div>`;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadNotifications);
+</script>
+</body>
+</html>

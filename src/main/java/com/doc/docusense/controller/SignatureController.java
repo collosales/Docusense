@@ -73,7 +73,7 @@ public class SignatureController {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
-        Optional<User> optionalUser = userService.getUserByEmail(email);
+        Optional<User> optionalUser = userService.findByEmail(email);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
         try{
@@ -152,7 +152,7 @@ public class SignatureController {
         if(optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
 
-        Optional<User> optionalUser = userService.getUserByEmail(userEmail);
+        Optional<User> optionalUser = userService.findByEmail(userEmail);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(404).body("User not found");
         try {

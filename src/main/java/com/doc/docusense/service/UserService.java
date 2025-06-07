@@ -5,8 +5,6 @@ import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.UserRepository;
 import com.doc.docusense.util.JwtTokenUtil;
-import java.util.List;
-import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -15,6 +13,9 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -52,6 +53,7 @@ public class UserService implements UserDetailsService {
         newUser.setPhoneNumber(dto.getPhoneNumber());
         newUser.setOfficeLocation(dto.getOfficeLocation());
         newUser.setCompanyRole(dto.getCompanyRole());
+        if (newUser.getId() == null) newUser.setId((long) 123);
 
         try {
             newUser.setDept(Dept.valueOf(String.valueOf(dto.getDept())));
@@ -98,10 +100,6 @@ public class UserService implements UserDetailsService {
         }
     }
 
-    public Optional<User> getUserByEmail(String email) {
-        return userRepository.findByEmail(email);
-    }
-
     public User authenticate(String email, String password) {
         Optional<User> userOpt = userRepository.findByEmail(email);
         if (userOpt.isPresent()) {
@@ -125,7 +123,6 @@ public class UserService implements UserDetailsService {
     public List<User> getUsersByCompanyRole(String role) {
         return userRepository.findByCompanyRole(role);
     }
-
 
     public Optional<User> getUserById(long id) {
         return userRepository.getUserById(id);

@@ -31,4 +31,17 @@ public class UserRegistrationDTO {
         this.confirmPassword = confirmPassword;
         this.dept = dept;
     }
+
+    public UserRegistrationDTO(String firstName, String surname, String email,
+                               String password, String confirmPassword, String phoneNumber, String officeLocation, String companyRole, Dept dept) {
+        this.firstName = firstName;
+        this.surname = surname;
+        this.email = email;
+        this.password = password;
+        this.confirmPassword = confirmPassword;
+        this.phoneNumber = phoneNumber;
+        this.officeLocation = officeLocation;
+        this.companyRole = companyRole;
+        this.dept = dept;
+    }
 }
