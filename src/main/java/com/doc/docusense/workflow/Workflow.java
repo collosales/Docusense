@@ -100,6 +100,7 @@ public class Workflow {
     }
 
     /**
+     * deprecated
      * Signs based on document and department
      * @param email email of user who approves the document
      * @param docuId id of document to be signed
@@ -115,6 +116,12 @@ public class Workflow {
         return true;
     }
 
+    /**
+     * deprecated
+     * @param dept don't
+     * @param docuId use
+     * @return this
+     */
     public boolean hasSignedDept(Dept dept, Long docuId){
         Signature sign = signRepo.getSignatureByDeptAndDocument_Id(dept, docuId).get();
         sign.setSigned(true);
@@ -127,8 +134,6 @@ public class Workflow {
      * based on signatures
      * @param docu document to check etc.
      * @return the true current status
-     * right now a document cannot be rejected
-     * we will fix this later also
      */
     public Status checkAndUpdateStatus(DocumentMetadata docu){
         ArrayList<Signature> signs = (ArrayList<Signature>) signRepo.getSignaturesByDocument_Id(docu.getId());
@@ -165,7 +170,7 @@ public class Workflow {
                 break;
             }
         }
-        String ret = String.valueOf(statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index()));
+        String ret = statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index()).get().getName();
         if(all) {
             if(docu.getStatus_index() == docu.getMax_index())
             {
@@ -176,7 +181,7 @@ public class Workflow {
             docu.setStatus_index(docu.getStatus_index() + 1);
             docuRepo.save(docu);
             Optional<Custom_Status> cs = statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index());
-            ret = cs.toString();
+            ret = cs.get().getName();
             List<Signature> new_targets = signRepo.findAllByDocumentIdAndIndex(docu.getId(), docu.getStatus_index());
             for(Signature s : new_targets){
                 s.setEnabled(true);
@@ -186,14 +191,32 @@ public class Workflow {
         return ret;
     }
 
-    public String signCustomByEmail( DocumentMetadata docu, User user) throws NoSuchElementException {
+    /**
+     * This method can sign any signature for any document
+     * given it's enabled
+     * for non - custom workflow files : just signs
+     * for custom workflow files, also checks if it's enabled
+     * first it tries to sign based on your email
+     * if it cannot find it, it will try to sign based on your dept
+     * !Repeated signing will not do multiple signatures
+     * aka if my dept is Legal and the document has signatures for me and legal
+     * me signing twice will not sign both
+     * @param docu document to sign
+     * @param user user signing
+     * @return a string with signing method and current status
+     * @throws NoSuchElementException when no signature is found
+     */
+    public String signAny( DocumentMetadata docu, User user) throws NoSuchElementException {
         Optional<Signature> target = signRepo.getSignatureByDocument_IdAndPersonsEmail(docu.getId(), user.getEmail());
         if(target.isPresent()) {
             if (!target.get().isEnabled())
                 return "Not signing yet.";
             target.get().updateSigned();
             signRepo.save(target.get());
-            return "email; status : " + checkAndUpdateCustomStatus(docu);
+            if(docu.isCustom_workflow())
+                return "email; status : " + checkAndUpdateCustomStatus(docu);
+            else
+                return "email; status : " + checkAndUpdateStatus(docu);
         }
 
         target = signRepo.findAllByDocumentIdAndDept(docu.getId(), user.getDept());
@@ -202,7 +225,10 @@ public class Workflow {
                 return "Not signing yet.";
             target.get().updateSigned();
             signRepo.save(target.get());
-            return "email; status : " + checkAndUpdateCustomStatus(docu);
+            if(docu.isCustom_workflow())
+                return "dept; status : " + checkAndUpdateCustomStatus(docu);
+            else
+                return "dept; status : " + checkAndUpdateStatus(docu);
         }
         return "Signature not found";
     }
@@ -246,6 +272,15 @@ public class Workflow {
         return true;
     }
 
+    /**
+     * Adds another stage of approvals for a document
+     * will reset status into in review for a completed document
+     * @param docu document to add signatures to
+     * @param name name of workflow
+     * @param emails list of emails of users who will need to sign
+     * @param depts list of departments who will need to sign
+     * @return true if successful
+     */
     public boolean addCustomStatus(DocumentMetadata docu, String name, List<String> emails, List<Dept> depts){
          docu.setCustom_workflow(true);
          docu.setStatus(Status.IN_REVIEW);
@@ -295,9 +330,16 @@ public class Workflow {
     public boolean reject(DocumentMetadata docu){
         docu.setStatus(Status.REJECTED);
         docu.setStatus_index(1);
+        docuRepo.save(docu);
         List<Signature> all = signRepo.findAllByDocumentId(docu.getId());
-        for(Signature s : all)
+        for(Signature s : all) {
             s.setSigned(false);
+            if(s.getIndex() != 1)
+                s.setEnabled(false);
+            else
+                s.setEnabled(true);
+            signRepo.save(s);
+        }
         return true;
     }
 
@@ -308,6 +350,7 @@ public class Workflow {
      */
     public boolean reapprove(DocumentMetadata docu){
         docu.setStatus(Status.IN_REVIEW);
+        docuRepo.save(docu);
         return true;
     }
 

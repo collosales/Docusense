@@ -46,10 +46,10 @@ public class DocumentMetadata {
 
     @Column(name = "status")
     @Enumerated(EnumType.STRING)
-    private Status status;
+    private Status status = Status.UPLOADED;
 
     @Column(name = "custom_workflow")
-    private boolean custom_workflow;
+    private boolean custom_workflow = false;
 
     @Column(name = "status_index")
     private int status_index;
@@ -67,8 +67,6 @@ public class DocumentMetadata {
         this.extension = detectExtension(filename);
         this.size = size;
         this.path = path;
-        this.status = Status.UPLOADED;
-        //this.custom_workflow = false;
     }
 
     /**

@@ -164,13 +164,13 @@ public class SignatureController {
         } catch (NumberFormatException e) {
             return ResponseEntity.status(406).body("Invalid sign parameter format");
         }
-
-        if(optional.get().isCustom_workflow()) {
-            String s = workflow.signCustomByEmail(optional.get(), optionalUser.get());
-
-            return ResponseEntity.ok().body("Signed by " + optionalUser.get().getEmail()+" ; current status : " + s);
+        try {
+            String s = workflow.signAny(optional.get(), optionalUser.get());
+            return ResponseEntity.ok().body("Signed by" + optionalUser.get().getEmail()+", via : " + s);
+        } catch (Exception e){
+            return ResponseEntity.status(404).body("Signature not found");
         }
-        return ResponseEntity.status(500).body("Server error");
+
     }
 
     /**
