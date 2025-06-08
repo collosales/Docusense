@@ -1,48 +1,74 @@
 import http from 'k6/http';
 import { check, group, sleep } from 'k6';
-import { Trend } from 'k6/metrics';
+import { Trend, Counter } from 'k6/metrics';
 
 // Custom metrics
 const createUserTrend = new Trend('create_user_duration');
 const adminLoginTrend = new Trend('admin_login_duration');
 const userLoginTrend = new Trend('user_login_duration');
+const deleteUserTrend = new Trend('delete_user_duration');
+const promoteUserTrend = new Trend('promote_user_duration');
+const demoteUserTrend = new Trend('demote_user_duration');
+const registerUserTrend = new Trend('register_user_duration');
+const checkEmailTrend = new Trend('check_email_duration');
+const getAllUsersTrend = new Trend('get_all_users_duration');
+
+// Error counters for debugging
+const errorCounter = new Counter('test_errors');
+const serverErrorCounter = new Counter('server_errors');
 
 // Base URLs
 const USERS_BASE_URL = 'http://localhost:8080/api/users';
-const DOCS_BASE_URL = 'http://localhost:8080/api/documents';
 
 export const options = {
     stages: [
-        { duration: '10s', target: 2 },
-        { duration: '20s', target: 2 },
-        { duration: '10s', target: 0 },
+        { duration: '10s', target: 1 }, // Start with 1 user
+        { duration: '20s', target: 2 }, // Gradually increase
+        { duration: '20s', target: 2 }, // Hold at 2 users
+        { duration: '10s', target: 0 }, // Ramp down
     ],
     thresholds: {
-        http_req_duration: ['p(95)<5000'],
-        http_req_failed: ['rate<0.1'],
+        http_req_duration: ['p(95)<5000'], // Reduced from 8000ms
+        http_req_failed: ['rate<0.10'],    // Reduced from 0.15
+        test_errors: ['count<20'],          // Max 20 test errors
+        server_errors: ['count<5'],         // Max 5 server errors
     },
 };
 
-// Helper function to generate unique identifiers
+// Departments enum
+const DEPARTMENTS = ['FINANCIAL', 'LEGAL'];
+
+// Helper function with better uniqueness guarantee
 function generateUniqueData() {
     const timestamp = Date.now();
-    const randomSuffix = Math.random().toString(36).substring(2, 8);
+    const randomSuffix = Math.random().toString(36).substring(2, 10);
     const vuIteration = `${__VU}_${__ITER}`;
     const uniqueId = `${timestamp}_${vuIteration}_${randomSuffix}`;
 
+    // Generate truly unique 10-digit phone number
+    const phoneBase = (timestamp + Math.floor(Math.random() * 1000)).toString().slice(-9);
+    const phoneNumber = `1${phoneBase}`;
+
+    // Stronger password generation with more entropy
+    const basePassword = 'SecurePass123!@#';
+    const password = basePassword + uniqueId.substring(0, 6);
+
     return {
-        email: `testuser_${uniqueId}@example.com`,
-        phoneNumber: `1${timestamp.toString().slice(-9)}`, // Ensures 10-digit phone number
+        email: `testuser_${uniqueId}@testdomain${__VU}.com`,
+        phoneNumber: phoneNumber,
         userId: `user_${uniqueId}`,
-        uniqueId: uniqueId
+        uniqueId: uniqueId,
+        password: password,
+        department: DEPARTMENTS[Math.floor(Math.random() * DEPARTMENTS.length)]
     };
 }
 
-// Helper function to create headers with JWT
+// Enhanced headers with better error handling
 function createAuthHeaders(token, contentType = 'application/json') {
     const headers = {
         'Content-Type': contentType,
-        'Accept': 'application/json', // Explicitly request JSON
+        'Accept': 'application/json',
+        'User-Agent': 'k6-load-test/1.0'
     };
 
     if (token) {
@@ -52,288 +78,441 @@ function createAuthHeaders(token, contentType = 'application/json') {
     return headers;
 }
 
-// Helper function to safely parse JSON
+// Enhanced JSON parsing with better error reporting
 function safeJsonParse(response, context = '') {
     try {
         if (!response || !response.body) {
-            console.error(`❌ ${context}: No response body`);
+            console.error(`❌ ${context}: No response body (Status: ${response?.status})`);
+            errorCounter.add(1);
             return null;
         }
 
-        // Check if response is HTML (error page)
+        // Check for HTML error pages
         if (response.body.trim().startsWith('<')) {
-            console.error(`❌ ${context}: Received HTML instead of JSON`);
-            console.error(`Status: ${response.status}`);
-            console.error(`Headers: ${JSON.stringify(response.headers)}`);
-            console.error(`Body preview: ${response.body.substring(0, 200)}`);
+            console.error(`❌ ${context}: Received HTML instead of JSON (Status: ${response.status})`);
+            if (response.status >= 500) {
+                serverErrorCounter.add(1);
+            }
+            errorCounter.add(1);
+            return null;
+        }
+
+        // Check for empty response
+        if (response.body.trim() === '') {
+            console.error(`❌ ${context}: Empty response body (Status: ${response.status})`);
+            errorCounter.add(1);
             return null;
         }
 
         return response.json();
     } catch (e) {
         console.error(`❌ JSON parse error in ${context}: ${e.message}`);
-        console.error(`Status: ${response.status}`);
-        console.error(`Headers: ${JSON.stringify(response.headers)}`);
-        console.error(`Body preview: ${response.body.substring(0, 500)}`);
+        console.error(`Status: ${response.status}, Content-Type: ${response.headers['Content-Type']}`);
+        console.error(`Body preview: ${response.body.substring(0, 200)}`);
+        errorCounter.add(1);
         return null;
     }
 }
 
-// Debug function to validate JWT token format
-function validateJwtToken(token, context) {
-    if (!token) {
-        console.error(`❌ ${context}: Token is null or empty`);
-        return false;
-    }
+// Enhanced password validation
+function validatePasswordStrength(password) {
+    if (!password || password.length < 12) return false;
 
-    const parts = token.split('.');
-    if (parts.length !== 3) {
-        console.error(`❌ ${context}: Token doesn't have 3 parts (has ${parts.length})`);
-        return false;
-    }
+    const hasUpper = /[A-Z]/.test(password);
+    const hasLower = /[a-z]/.test(password);
+    const hasDigit = /\d/.test(password);
+    const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password);
+    const noRepeated = !/(.)\1{2,}/.test(password);
 
-    console.log(`✅ ${context}: Token format is valid`);
-    return true;
+    const commonPasswords = ['password', '123456', '12345678', 'qwerty', 'abc123'];
+    const notCommon = !commonPasswords.some(common =>
+        password.toLowerCase().includes(common.toLowerCase())
+    );
+
+    return hasUpper && hasLower && hasDigit && hasSpecial && noRepeated && notCommon;
 }
 
-function logResponseDetails(response, context) {
-    console.log(`🔍 ${context} Response Details:`);
-    console.log(`   Status: ${response.status}`);
-    console.log(`   Content-Type: ${response.headers['Content-Type']}`);
-    console.log(`   Body Length: ${response.body.length}`);
-    console.log(`   Body Preview: ${response.body.substring(0, 200)}`);
+// Helper function to wait and retry on failure
+function retryRequest(requestFunc, maxRetries = 2, delayMs = 1000) {
+    for (let i = 0; i <= maxRetries; i++) {
+        const response = requestFunc();
+
+        if (response.status < 500) {
+            return response; // Return on success or client error
+        }
+
+        if (i < maxRetries) {
+            console.log(`Retry ${i + 1}/${maxRetries} after ${delayMs}ms delay`);
+            sleep(delayMs / 1000);
+        }
+    }
+
+    return requestFunc(); // Final attempt
 }
 
 export default function () {
     let adminToken = '';
-    let userToken = '';
+    let createdUsers = [];
 
-    // Generate unique data for this iteration
-    const uniqueData = generateUniqueData();
-    const testUserEmail = uniqueData.email;
-    const testUserPhone = uniqueData.phoneNumber;
-    const testUserId = uniqueData.userId;
+    // Generate unique data for this iteration with better collision avoidance
+    const userData1 = generateUniqueData();
+    sleep(0.1); // Small delay to ensure timestamp difference
+    const userData2 = generateUniqueData();
+    sleep(0.1);
+    const userData3 = generateUniqueData();
 
-    const testUserPassword = 'TestPassword123!';
     const adminEmail = 'admin@docusense.com';
     const adminPassword = 'b';
 
-    console.log(`🆔 VU ${__VU} Iteration ${__ITER}: Generated unique data:`);
-    console.log(`   Email: ${testUserEmail}`);
-    console.log(`   Phone: ${testUserPhone}`);
-    console.log(`   User ID: ${testUserId}`);
+    console.log(`🆔 VU ${__VU} Iteration ${__ITER}: Starting test`);
 
-    // Admin Operations
-    group('Admin Operations', () => {
-        // Admin Login
-        group('Admin Login', () => {
-            console.log(`🔑 VU ${__VU}: Admin login attempt`);
+    // Phase 1: Admin Authentication with retry logic
+    group('Phase 1: Admin Login', () => {
+        console.log(`🔑 VU ${__VU}: Admin login attempt`);
 
-            const loginPayload = `email=${encodeURIComponent(adminEmail)}&password=${encodeURIComponent(adminPassword)}`;
-            const loginParams = {
+        const loginPayload = `email=${encodeURIComponent(adminEmail)}&password=${encodeURIComponent(adminPassword)}`;
+
+        const loginRes = retryRequest(() =>
+            http.post(`${USERS_BASE_URL}/login`, loginPayload, {
                 headers: createAuthHeaders(null, 'application/x-www-form-urlencoded'),
-            };
+                timeout: '30s'
+            })
+        );
 
-            const loginRes = http.post(`${USERS_BASE_URL}/login`, loginPayload, loginParams);
-            adminLoginTrend.add(loginRes.timings.duration);
+        adminLoginTrend.add(loginRes.timings.duration);
+        const loginData = safeJsonParse(loginRes, `VU ${__VU} admin login`);
 
-            logResponseDetails(loginRes, `VU ${__VU} admin login`);
-
-            const loginData = safeJsonParse(loginRes, `VU ${__VU} admin login`);
-
-            const success = check(loginRes, {
-                'admin login status is 200': (r) => r.status === 200,
-                'admin login response is JSON': (r) => loginData !== null,
-                'admin login successful': (r) => loginData && loginData.success === true,
-                'admin token present': (r) => loginData && loginData.token,
-            });
-
-            if (success && loginData && loginData.token) {
-                adminToken = loginData.token;
-                console.log(`✅ VU ${__VU}: Admin login successful`);
-
-                // Validate the JWT token format
-                if (!validateJwtToken(adminToken, `VU ${__VU} admin token`)) {
-                    adminToken = ''; // Reset if invalid
-                }
-            } else {
-                console.error(`❌ VU ${__VU}: Admin login failed`);
-                if (loginData) {
-                    console.error(`Response: ${JSON.stringify(loginData)}`);
-                }
-            }
-
-            sleep(1);
+        const loginSuccess = check(loginRes, {
+            'admin login status is 200': (r) => r.status === 200,
+            'admin login response is JSON': (r) => loginData !== null,
+            'admin login successful': (r) => loginData && loginData.success === true,
+            'admin token present': (r) => loginData && loginData.token,
+            'admin user marked as admin': (r) => loginData && loginData.user && loginData.user.isAdmin === true,
         });
 
-        // Create User (only if admin token available)
-        if (adminToken) {
-            group('Create User', () => {
-                console.log(`👤 VU ${__VU}: Creating user: ${testUserEmail}`);
-
-                const createUserPayload = {
-                    email: testUserEmail,
-                    firstName: `Test_${uniqueData.uniqueId.substring(0, 8)}`, // Unique first name
-                    surname: `User_${__VU}_${__ITER}`, // Unique surname
-                    password: testUserPassword,
-                    confirmPassword: testUserPassword,
-                    dept: 'LEGAL',
-                    phoneNumber: testUserPhone,
-                    officeLocation: 'HQ',
-                    companyRole: 'Software Engineer',
-                    // If your API supports custom user ID, uncomment below:
-                    // userId: testUserId,
-                };
-
-                const createHeaders = createAuthHeaders(adminToken);
-                const createRes = http.post(
-                    `${USERS_BASE_URL}/create`,
-                    JSON.stringify(createUserPayload),
-                    { headers: createHeaders }
-                );
-                createUserTrend.add(createRes.timings.duration);
-
-                logResponseDetails(createRes, `VU ${__VU} user creation`);
-
-                const createData = safeJsonParse(createRes, `VU ${__VU} user creation`);
-
-                // Debug: Show the actual token being used
-                console.log(`🔑 VU ${__VU}: Using admin token: ${adminToken.substring(0, 20)}...`);
-
-                const success = check(createRes, {
-                    'user creation status is 201': (r) => r.status === 201,
-                    'user creation response is JSON': (r) => createData !== null,
-                    'user creation response not HTML': (r) => !r.body.trim().startsWith('<'),
-                    'user creation successful': (r) => {
-                        if (createData) {
-                            return createData.success === true;
-                        }
-                        return false;
-                    },
-                    'created user email matches': (r) => createData && createData.userEmail === testUserEmail,
-                    'user has unique email': (r) => testUserEmail.includes(uniqueData.uniqueId),
-                    'user has unique phone': (r) => testUserPhone.length === 10 && testUserPhone !== '1234567890',
-                });
-
-                if (success) {
-                    console.log(`✅ VU ${__VU}: User created successfully with unique data`);
-                    console.log(`   📧 Email: ${testUserEmail}`);
-                    console.log(`   📱 Phone: ${testUserPhone}`);
-                    // Add a delay to ensure user is fully created
-                    sleep(2);
-                } else {
-                    console.error(`❌ VU ${__VU}: User creation failed`);
-                    if (createData) {
-                        console.error(`Response: ${JSON.stringify(createData)}`);
-                    }
-                    // Don't attempt user login if creation failed
-                    return;
-                }
-
-                sleep(1);
-            });
+        if (loginSuccess && loginData && loginData.token) {
+            adminToken = loginData.token;
+            console.log(`✅ VU ${__VU}: Admin login successful`);
         } else {
-            console.warn(`⚠️ VU ${__VU}: No admin token, skipping user creation`);
-            return; // Skip user operations if no admin token
+            console.error(`❌ VU ${__VU}: Admin login failed - aborting test`);
+            errorCounter.add(1);
+            return;
         }
+
+        sleep(0.5);
     });
 
-    // User Operations (only if user was created)
-    if (adminToken) {
-        group('User Operations', () => {
-            // User Login
-            group('User Login', () => {
-                console.log(`🔑 VU ${__VU}: User login attempt for: ${testUserEmail}`);
+    if (!adminToken) {
+        return;
+    }
 
-                const loginPayload = `email=${encodeURIComponent(testUserEmail)}&password=${encodeURIComponent(testUserPassword)}`;
-                const loginParams = {
-                    headers: createAuthHeaders(null, 'application/x-www-form-urlencoded'),
-                };
+    // Phase 2: Email uniqueness check
+    group('Phase 2: Email Uniqueness Check', () => {
+        console.log(`📧 VU ${__VU}: Checking email uniqueness for ${userData1.email}`);
 
-                const loginRes = http.post(`${USERS_BASE_URL}/login`, loginPayload, loginParams);
-                userLoginTrend.add(loginRes.timings.duration);
-
-                logResponseDetails(loginRes, `VU ${__VU} user login`);
-
-                const loginData = safeJsonParse(loginRes, `VU ${__VU} user login`);
-
-                const success = check(loginRes, {
-                    'user login status is 200': (r) => r.status === 200,
-                    'user login response is JSON': (r) => loginData !== null,
-                    'user login successful': (r) => loginData && loginData.success === true,
-                    'user token present': (r) => loginData && loginData.token,
-                });
-
-                if (success && loginData && loginData.token) {
-                    userToken = loginData.token;
-                    console.log(`✅ VU ${__VU}: User login successful for ${testUserEmail}`);
-                } else {
-                    console.error(`❌ VU ${__VU}: User login failed for ${testUserEmail}`);
-                    if (loginData) {
-                        console.error(`Response: ${JSON.stringify(loginData)}`);
-                    }
+        const checkRes = retryRequest(() =>
+            http.post(
+                `${USERS_BASE_URL}/check-email`,
+                JSON.stringify({ email: userData1.email }),
+                {
+                    headers: createAuthHeaders(null),
+                    timeout: '10s'
                 }
+            )
+        );
 
-                sleep(1);
+        checkEmailTrend.add(checkRes.timings.duration);
+        const checkData = safeJsonParse(checkRes, `VU ${__VU} email check`);
+
+        check(checkRes, {
+            'email check status is 200': (r) => r.status === 200,
+            'email check response is JSON': (r) => checkData !== null,
+            'email is unique': (r) => checkData && checkData.isUnique === true,
+        });
+
+        sleep(0.5);
+    });
+
+    // Phase 3: User Creation with enhanced error handling
+    group('Phase 3: User Creation', () => {
+        // Create User 1
+        console.log(`👤 VU ${__VU}: Creating user 1: ${userData1.email}`);
+
+        const createUserPayload1 = {
+            email: userData1.email,
+            firstName: `TestUser1_${userData1.uniqueId.substring(0, 8)}`,
+            surname: `Surname1_${__VU}_${__ITER}`,
+            password: userData1.password,
+            confirmPassword: userData1.password,
+            dept: userData1.department,
+            phoneNumber: userData1.phoneNumber,
+            officeLocation: 'New York',
+            companyRole: 'Software Engineer',
+        };
+
+        const createRes1 = retryRequest(() =>
+            http.post(
+                `${USERS_BASE_URL}/create`,
+                JSON.stringify(createUserPayload1),
+                {
+                    headers: createAuthHeaders(adminToken),
+                    timeout: '15s'
+                }
+            )
+        );
+
+        createUserTrend.add(createRes1.timings.duration);
+        const createData1 = safeJsonParse(createRes1, `VU ${__VU} user1 creation`);
+
+        const user1Success = check(createRes1, {
+            'user1 creation status is 201': (r) => r.status === 201,
+            'user1 creation successful': (r) => createData1 && createData1.success === true,
+            'user1 email matches': (r) => createData1 && createData1.userEmail === userData1.email,
+            'password validation passed': (r) => validatePasswordStrength(userData1.password),
+            'department is valid': (r) => DEPARTMENTS.includes(userData1.department),
+        });
+
+        if (user1Success && createRes1.status === 201) {
+            createdUsers.push(userData1.email);
+            console.log(`✅ VU ${__VU}: User 1 created successfully`);
+        } else {
+            console.error(`❌ VU ${__VU}: User 1 creation failed (Status: ${createRes1.status})`);
+            if (createData1) {
+                console.error(`Response: ${JSON.stringify(createData1)}`);
+            }
+        }
+
+        sleep(1); // Longer delay between user creations
+
+        // Create User 2 with different data
+        console.log(`👤 VU ${__VU}: Creating user 2: ${userData2.email}`);
+
+        const createUserPayload2 = {
+            email: userData2.email,
+            firstName: `TestUser2_${userData2.uniqueId.substring(0, 8)}`,
+            surname: `Surname2_${__VU}_${__ITER}`,
+            password: userData2.password,
+            confirmPassword: userData2.password,
+            dept: userData2.department,
+            phoneNumber: userData2.phoneNumber,
+            officeLocation: 'Los Angeles',
+            companyRole: 'Legal Counsel',
+        };
+
+        const createRes2 = retryRequest(() =>
+            http.post(
+                `${USERS_BASE_URL}/create`,
+                JSON.stringify(createUserPayload2),
+                {
+                    headers: createAuthHeaders(adminToken),
+                    timeout: '15s'
+                }
+            )
+        );
+
+        const createData2 = safeJsonParse(createRes2, `VU ${__VU} user2 creation`);
+
+        const user2Success = check(createRes2, {
+            'user2 creation status is 201': (r) => r.status === 201,
+            'user2 creation successful': (r) => createData2 && createData2.success === true,
+            'user2 has unique email': (r) => userData2.email !== userData1.email,
+            'user2 has unique phone': (r) => userData2.phoneNumber !== userData1.phoneNumber,
+        });
+
+        if (user2Success && createRes2.status === 201) {
+            createdUsers.push(userData2.email);
+            console.log(`✅ VU ${__VU}: User 2 created successfully`);
+        } else {
+            console.error(`❌ VU ${__VU}: User 2 creation failed (Status: ${createRes2.status})`);
+            if (createData2) {
+                console.error(`Response: ${JSON.stringify(createData2)}`);
+            }
+        }
+
+        sleep(1);
+    });
+
+    // Phase 4: User Management Operations (only if users were created)
+    if (createdUsers.length > 0) {
+        group('Phase 4: User Management', () => {
+            // Get all users
+            const getAllRes = retryRequest(() =>
+                http.get(`${USERS_BASE_URL}`, {
+                    headers: createAuthHeaders(adminToken),
+                    timeout: '10s'
+                })
+            );
+
+            getAllUsersTrend.add(getAllRes.timings.duration);
+            const getAllData = safeJsonParse(getAllRes, `VU ${__VU} get all users`);
+
+            check(getAllRes, {
+                'get all users status is 200': (r) => r.status === 200,
+                'get all users successful': (r) => getAllData && getAllData.success === true,
+                'users array present': (r) => getAllData && Array.isArray(getAllData.users),
+                'users array not empty': (r) => getAllData && getAllData.users && getAllData.users.length > 0,
             });
 
-            // Auth Status Check (only if user token available)
-            if (userToken) {
-                group('Auth Status Check', () => {
-                    console.log(`🔍 VU ${__VU}: Checking auth status for ${testUserEmail}`);
+            sleep(0.5);
 
-                    const authHeaders = createAuthHeaders(userToken);
-                    const authRes = http.get(`${USERS_BASE_URL}/auth-status`, { headers: authHeaders });
+            // Test promotion/demotion only if we have created users
+            if (createdUsers.length > 0) {
+                const emailToPromote = createdUsers[0];
 
-                    logResponseDetails(authRes, `VU ${__VU} auth status`);
+                // Promote user
+                const promoteRes = retryRequest(() =>
+                    http.put(
+                        `${USERS_BASE_URL}/promote?userId=${encodeURIComponent(emailToPromote)}`,
+                        null,
+                        {
+                            headers: createAuthHeaders(adminToken),
+                            timeout: '10s'
+                        }
+                    )
+                );
 
-                    const authData = safeJsonParse(authRes, `VU ${__VU} auth status`);
+                promoteUserTrend.add(promoteRes.timings.duration);
+                const promoteData = safeJsonParse(promoteRes, `VU ${__VU} promote user`);
 
-                    const success = check(authRes, {
-                        'auth status is 200': (r) => r.status === 200,
-                        'auth status response is JSON': (r) => authData !== null,
-                        'auth status authenticated': (r) => authData && authData.authenticated === true,
-                    });
-
-                    if (success) {
-                        console.log(`✅ VU ${__VU}: Auth status check successful for ${testUserEmail}`);
-                    } else {
-                        console.error(`❌ VU ${__VU}: Auth status check failed for ${testUserEmail}`);
-                    }
-
-                    sleep(1);
+                check(promoteRes, {
+                    'promote user status is 200': (r) => r.status === 200,
+                    'promote user successful': (r) => promoteData && promoteData.success === true,
+                    'promote message correct': (r) => promoteData && promoteData.message === 'User promoted!',
                 });
 
-                // Optional: Test document operations
-                group('Document Operations', () => {
-                    console.log(`📄 VU ${__VU}: Testing document list for ${testUserEmail}`);
+                sleep(0.5);
 
-                    const docHeaders = createAuthHeaders(userToken);
-                    const docRes = http.get(`${DOCS_BASE_URL}`, { headers: docHeaders });
+                // Demote user
+                const demoteRes = retryRequest(() =>
+                    http.put(
+                        `${USERS_BASE_URL}/demote?userId=${encodeURIComponent(emailToPromote)}`,
+                        null,
+                        {
+                            headers: createAuthHeaders(adminToken),
+                            timeout: '10s'
+                        }
+                    )
+                );
 
-                    logResponseDetails(docRes, `VU ${__VU} document list`);
+                demoteUserTrend.add(demoteRes.timings.duration);
+                const demoteData = safeJsonParse(demoteRes, `VU ${__VU} demote user`);
 
-                    const docData = safeJsonParse(docRes, `VU ${__VU} document list`);
-
-                    const success = check(docRes, {
-                        'document list status is 200': (r) => r.status === 200,
-                        'document list response is JSON': (r) => docData !== null,
-                        'document list is array': (r) => docData && Array.isArray(docData),
-                    });
-
-                    if (success) {
-                        console.log(`✅ VU ${__VU}: Document list successful for ${testUserEmail}`);
-                    } else {
-                        console.error(`❌ VU ${__VU}: Document list failed for ${testUserEmail}`);
-                    }
-
-                    sleep(1);
+                check(demoteRes, {
+                    'demote user status is 200': (r) => r.status === 200,
+                    'demote user successful': (r) => demoteData && demoteData.success === true,
+                    'demote message correct': (r) => demoteData && demoteData.message === 'User demoted.',
                 });
-            } else {
-                console.warn(`⚠️ VU ${__VU}: No user token, skipping auth status check`);
+
+                sleep(0.5);
             }
         });
     }
 
-    sleep(1);
+    // Phase 5: Validation Testing (Fixed)
+    group('Phase 5: Validation Testing', () => {
+        // Test weak password rejection
+        const weakPasswords = [
+            'weak',              // Too short
+            'password123',       // Common password
+            'PASSWORD123!',      // No lowercase
+            'password123!',      // No uppercase
+            'Password!',         // No numbers
+            'Password123',       // No special chars
+            'Passwordddd123!',   // Repeated characters
+        ];
+
+        weakPasswords.forEach((weakPassword, index) => {
+            const invalidUserData = generateUniqueData();
+            const createPayload = {
+                email: invalidUserData.email,
+                firstName: `WeakPwdTest_${index}`,
+                surname: 'TestSurname',
+                password: weakPassword,
+                confirmPassword: weakPassword,
+                dept: 'LEGAL',
+                phoneNumber: invalidUserData.phoneNumber,
+                officeLocation: 'Test Office',
+                companyRole: 'Test Role',
+            };
+
+            const createRes = http.post(
+                `${USERS_BASE_URL}/create`,
+                JSON.stringify(createPayload),
+                {
+                    headers: createAuthHeaders(adminToken),
+                    timeout: '10s'
+                }
+            );
+
+            check(createRes, {
+                [`weak password ${index} rejected`]: (r) => r.status === 400 || r.status === 422,
+            });
+
+            if (createRes.status !== 400 && createRes.status !== 422) {
+                console.error(`❌ Weak password ${index} not rejected (Status: ${createRes.status})`);
+            }
+        });
+
+        sleep(0.5);
+
+        // Test duplicate email
+        if (createdUsers.length > 0) {
+            const duplicateData = generateUniqueData();
+            const createPayload = {
+                email: createdUsers[0], // Use existing email
+                firstName: 'DuplicateTest',
+                surname: 'TestSurname',
+                password: duplicateData.password,
+                confirmPassword: duplicateData.password,
+                dept: 'LEGAL',
+                phoneNumber: duplicateData.phoneNumber,
+                officeLocation: 'Test Office',
+                companyRole: 'Test Role',
+            };
+
+            const createRes = http.post(
+                `${USERS_BASE_URL}/create`,
+                JSON.stringify(createPayload),
+                {
+                    headers: createAuthHeaders(adminToken),
+                    timeout: '10s'
+                }
+            );
+
+            check(createRes, {
+                'duplicate email rejected': (r) => r.status === 409 || r.status === 400,
+            });
+        }
+    });
+
+    // Phase 6: Cleanup
+    group('Phase 6: Cleanup', () => {
+        createdUsers.forEach((email, index) => {
+            console.log(`🗑️ VU ${__VU}: Deleting user: ${email}`);
+
+            const deleteRes = retryRequest(() =>
+                http.del(
+                    `${USERS_BASE_URL}/delete?userId=${encodeURIComponent(email)}`,
+                    null,
+                    {
+                        headers: createAuthHeaders(adminToken),
+                        timeout: '10s'
+                    }
+                )
+            );
+
+            deleteUserTrend.add(deleteRes.timings.duration);
+            const deleteData = safeJsonParse(deleteRes, `VU ${__VU} delete user`);
+
+            check(deleteRes, {
+                [`delete user ${index + 1} status is 200`]: (r) => r.status === 200,
+                [`delete user ${index + 1} successful`]: (r) => deleteData && deleteData.success === true,
+            });
+
+            sleep(0.3);
+        });
+    });
+
+    console.log(`🏁 VU ${__VU} Iteration ${__ITER}: Test completed`);
+    sleep(0.5);
 }

@@ -77,7 +77,7 @@
 //            User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
 //            newUser.setId((long) 123);
 //            String token = "token";
-//            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
+//            //when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
 //            when(jwtUtil.validateToken(anyString())).thenReturn(true);
 //            when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
 //            doNothing().when(userService).saveUser(any());
