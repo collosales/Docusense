@@ -75,7 +75,7 @@ public class DocumentService {
             // Get file extension
             String filename = path.getFileName().toString();
             int dotIndex = filename.lastIndexOf(".");
-            //documentMetadata.setExtension(dotIndex != -1 ? filename.substring(dotIndex + 1) : "none");
+            documentMetadata.setExtension(dotIndex != -1 ? filename.substring(dotIndex + 1) : "none");
 
             response.setDocumentMetadata(documentMetadata);
             docuRepo.save(documentMetadata);

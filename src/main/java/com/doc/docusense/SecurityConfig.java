@@ -70,7 +70,7 @@ public class SecurityConfig {
                     "/upload", "/api/documents/upload", "/api/users/create", "api/users/tst", "/api/sign/**", "/documents",
                     "/api/documents/workflow/**", "/api/documents/workflow/{docuId}/test/{userId}", "/api/documents/mine",
                     "/sign", "/api/users/deactivate", "/api/users/check-email", "/api/users/delete", "/api/users/demote",
-                    "/api/users/promote"
+                    "/api/users/promote", "/dashboard", "/api/users/logout"
                 ).permitAll()
 
                 // All other endpoints require authentication
@@ -80,14 +80,14 @@ public class SecurityConfig {
             // Form login configuration
             .formLogin(form -> form
                 .loginPage("/logini")
-                .defaultSuccessUrl("/upload", true)
+                .defaultSuccessUrl("/dashboard", true)
                 .permitAll()
             )
             .logout(logout -> logout
                 .logoutRequestMatcher(new AntPathRequestMatcher("/api/users/logout"))
                 .logoutSuccessUrl("/logini")
                 .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
+                .deleteCookies("JSESSIONID", "jwt_token")
             );
         return http.build();
     }

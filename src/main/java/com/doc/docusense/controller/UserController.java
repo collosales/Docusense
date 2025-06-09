@@ -10,7 +10,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -547,6 +549,29 @@ public class UserController {
                 .body(Map.of("success", false, "message", "Login failed: " + e.getMessage()));
         }
     }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) {
+        String token = JwtTokenUtil.extractToken(request);
+        if (token != null) {
+            jwtUtil.invalidateToken(token);
+        }
+
+        // Invalidate cookie (must match name and path)
+        ResponseCookie clearedCookie = ResponseCookie.from("jwt-token", "")
+                .path("/")
+                .maxAge(0)
+                .httpOnly(true) // if you use HttpOnly
+                .sameSite("Strict") // optional
+                .secure(true) // only if using HTTPS
+                .build();
+
+        response.setHeader(HttpHeaders.SET_COOKIE, clearedCookie.toString());
+
+        return ResponseEntity.ok().body("Logged out");
+    }
+
+
 
     @GetMapping("/auth-status")
     public ResponseEntity<?> checkAuthStatus(HttpServletRequest request) {

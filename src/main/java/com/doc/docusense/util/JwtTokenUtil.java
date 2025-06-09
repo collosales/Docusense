@@ -3,9 +3,12 @@ package com.doc.docusense.util;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Date;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import io.jsonwebtoken.JwtParser;
@@ -21,6 +24,8 @@ public class JwtTokenUtil {
     private final static SecretKey SECRET_KEY = Keys.secretKeyFor(SignatureAlgorithm.HS256);
     private final static long EXPIRATION_TIME = 86400000;   // 24 hours (in milliseconds)
 
+    private final static Set<String> blacklistedTokens = ConcurrentHashMap.newKeySet();
+
     public static String generateToken(String email) {
         return Jwts.builder()
             .setSubject(email)
@@ -31,7 +36,18 @@ public class JwtTokenUtil {
     }
 
     public boolean validateToken(String token) {
-        return !isTokenExpired(token);
+        return !isTokenBlacklisted(token) && !isTokenExpired(token);
+    }
+
+    public boolean isTokenBlacklisted(String token) {
+        return blacklistedTokens.contains(token);
+    }
+
+    public void invalidateToken(String token) {
+        if (token != null && !token.isEmpty()) {
+            blacklistedTokens.add(token);
+            System.out.println("DEBUG: Token added to blacklist");
+        }
     }
 
     public static String extractEmail(String token) {
@@ -96,5 +112,18 @@ public class JwtTokenUtil {
 
         System.out.println("DEBUG: No token found in any location");
         return null;
+    }
+
+    @Scheduled(fixedRate = 3600000 * 24) // Run every day
+    public void cleanupExpiredTokens() {
+        blacklistedTokens.removeIf(token -> {
+            try {
+                return isTokenExpired(token);
+            } catch (Exception e) {
+                // If we can't parse the token, assume it's invalid and remove it
+                return true;
+            }
+        });
+        System.out.println("DEBUG: Cleaned up expired tokens from blacklist");
     }
 }
