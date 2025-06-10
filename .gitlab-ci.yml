@@ -19,11 +19,11 @@ unit_tests:
   before_script:
     - chmod +x gradlew
   script:
-    - echo "Running unit tests with coverage (excluding frontend tests)..."
-    # Use Gradle's test filtering to exclude frontend tests
+    - echo "Running unit tests with coverage (excluding frontend/Selenium tests)..."
+    # Use Gradle's test filtering to exclude frontend tests and any Selenium-related tests
     - ./gradlew clean
-    # Run tests but exclude anything in the frontend package
-    - ./gradlew test --tests='*' --tests='!com.doc.docusense.frontend.**'
+    # Exclude specific test classes that require Selenium
+    - ./gradlew test --tests='*' --tests='!*LoginPageTest*' --tests='!*RegistrationPageTest*' --tests='!com.doc.docusense.frontend.**' --tests='!**/*SeleniumTest*'
     - ./gradlew jacocoTestReport
     # Create coverage directory and copy reports
     - mkdir -p ./coverage
@@ -68,7 +68,7 @@ selenium_tests:
     # Verify Selenium is actually ready
     - curl -f http://selenium:4444/wd/hub/status || (echo "Selenium failed to start properly" && exit 1)
     - echo "Running Selenium tests..."
-    - ./gradlew test --tests="*SeleniumTest*" -Duse.remote.driver=$USE_REMOTE_DRIVER -Dremote.selenium.url=$REMOTE_SELENIUM_URL
+    - ./gradlew test --tests="*SeleniumTest*" --tests="*LoginPageTest*" --tests="*RegistrationPageTest*" --tests="com.doc.docusense.frontend.**" -Duse.remote.driver=$USE_REMOTE_DRIVER -Dremote.selenium.url=$REMOTE_SELENIUM_URL
   artifacts:
     reports:
       junit: build/test-results/test/TEST-*.xml
