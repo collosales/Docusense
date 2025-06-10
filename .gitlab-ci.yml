@@ -41,6 +41,7 @@ unit_tests:
   artifacts:
     paths:
       - build/reports/jacoco/test/jacocoTestReport.xml
+      - build/reports/jacoco/test/html/
       - build/reports/tests/test/
     reports:
       coverage_report:
@@ -78,12 +79,3 @@ selenium_tests:
     # Run Selenium tests using the dedicated task
     - echo "Running Selenium UI tests..."
     - ./gradlew seleniumTest -Dselenium.remote.url=$REMOTE_SELENIUM_URL -Duse.remote.driver=true -Dheadless=true -Dspring.profiles.active=test
-
-  artifacts:
-    when: always
-    paths:
-      - build/reports/tests/seleniumTest/
-      - build/test-results/seleniumTest/
-    reports:
-      junit: build/test-results/seleniumTest/TEST-*.xml
-    expire_in: 1 week
