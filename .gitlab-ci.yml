@@ -42,15 +42,19 @@ unit_tests:
     # Extract coverage percentage for GitLab (fixed extraction logic)
     - |
       if [ -f "coverage/index.html" ]; then
-        echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/"`
+        cat coverage/index.html | grep -o 'Total[^%]*%'
       else
-        echo "TestCoverage: 0%"
+        echo "Total: 0%"
       fi
   artifacts:
     paths:
       - ./coverage
     when: always
-  coverage: '/TestCoverage:(\d+)%/'
+    reports:
+      coverage_report:
+        coverage_format: jacoco
+        path: ./coverage/report.xml
+  coverage: '/Total.*?([0-9]{1,3})%/'
 
 # Job 2: Run Selenium tests for UI testing (separate job)
 selenium_tests:
