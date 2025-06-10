@@ -13,14 +13,18 @@ stages:
   - test
   - ui-test
 
-# Job 1: Run unit/integration tests for Java code coverage
+# Job 1: Run unit tests for Java code coverage
 unit_tests:
   stage: test
   before_script:
     - chmod +x gradlew
   script:
-    - echo "Running unit tests with coverage..."
-    - ./gradlew clean test jacocoTestReport --exclude-task=integrationTest
+    - echo "Running unit tests with coverage (excluding frontend tests)..."
+    # Use Gradle's test filtering to exclude frontend tests
+    - ./gradlew clean
+    # Run tests but exclude anything in the frontend package
+    - ./gradlew test --tests='*' --tests='!com.doc.docusense.frontend.**'
+    - ./gradlew jacocoTestReport
     # Create coverage directory and copy reports
     - mkdir -p ./coverage
     - cp -r build/reports/jacoco/test/html/* ./coverage/ || echo "No HTML coverage reports found"
