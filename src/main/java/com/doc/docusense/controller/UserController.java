@@ -463,44 +463,87 @@ public class UserController {
                     .body(Map.of("success", false, "message", "Email is required"));
             }
 
+            // Normalize email for consistency
+            String normalizedEmail = dto.getEmail().toLowerCase().trim();
+
             // Check if user already exists
-            Optional<User> existingUser = userService.findByEmail(dto.getEmail());
+            Optional<User> existingUser = userService.findByEmail(normalizedEmail);
             if (existingUser.isPresent()) {
                 User user = existingUser.get();
                 if (user.isVerified()) {
-                    System.out.println("WARN: Attempt to register existing verified user: " + dto.getEmail());
+                    System.out.println("WARN: Attempt to register existing verified user: " + normalizedEmail);
                     return ResponseEntity.status(HttpStatus.CONFLICT)
                         .body(Map.of("success", false, "message", "User already registered and verified"));
                 }
 
-                // Resend verification token for unverified user
-                // Use instance method instead of static
-                String token = jwtUtil.generateToken(dto.getEmail());
+                // Update existing unverified user instead of creating new one
+                user.setFirstName(dto.getFirstName().trim());
+                user.setPhoneNumber(dto.getPhoneNumber() != null ? dto.getPhoneNumber().trim() : null);
+                user.setOfficeLocation(dto.getOfficeLocation() != null ? dto.getOfficeLocation().trim() : null);
+                user.setDept(dto.getDept());
+                user.setCompanyRole(dto.getCompanyRole() != null ? dto.getCompanyRole().trim() : null);
+                user.setHashPassword(passwordEncoder.encode(dto.getPassword()));
+
+                // Generate new verification token
+                String token = jwtUtil.generateToken(normalizedEmail);
                 user.setVerificationToken(token);
+
+                // Save the updated user
                 userService.saveUser(user);
-                System.out.println("INFO: Updated verification token for existing user: " + dto.getEmail());
-                return ResponseEntity.ok(Map.of("success", true, "message", "Verification email resent"));
+                System.out.println("INFO: Updated verification token for existing user: " + normalizedEmail);
+
+                return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "Verification email resent",
+                    "userId", user.getId(),
+                    "email", user.getEmail()
+                ));
             }
 
-            // Register new user (self-registered users are NOT admins by default)
-            User newUser = userService.registerNewUser(dto);
+            // Create completely new user entity
+            User newUser = new User();
+            // DO NOT SET ID - let it be auto-generated
+            newUser.setEmail(normalizedEmail);
+            newUser.setFirstName(dto.getFirstName().trim());
+            newUser.setPhoneNumber(dto.getPhoneNumber() != null ? dto.getPhoneNumber().trim() : null);
+            newUser.setOfficeLocation(dto.getOfficeLocation() != null ? dto.getOfficeLocation().trim() : null);
+            newUser.setDept(dto.getDept());
+            newUser.setCompanyRole(dto.getCompanyRole() != null ? dto.getCompanyRole().trim() : null);
+
+            // Encode password
+            newUser.setHashPassword(passwordEncoder.encode(dto.getPassword()));
+
+            // Set default values for new registration
+            newUser.setVerified(false);
+            newUser.setAdmin(false);
+            newUser.setActive(true);
+
+            // Generate verification token
+            String verificationToken = jwtUtil.generateToken(normalizedEmail);
+            newUser.setVerificationToken(verificationToken);
+
+            // Save new user - use saveUser method that handles transactions properly
+            userService.saveUser(newUser);
             System.out.println("INFO: Successfully registered new user with ID: " + newUser.getId());
 
-            // Verify user was saved
-            Optional<User> userCheck = userService.findByEmail(dto.getEmail());
-            if (userCheck.isEmpty()) {
-                System.out.println("ERROR: User not found after registration: " + dto.getEmail());
+            // Verify user was saved properly
+            if (newUser.getId() == null) {
+                System.out.println("ERROR: User ID is null after save operation");
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("success", false, "message", "Registration failed: User not saved"));
+                    .body(Map.of("success", false, "message", "Registration failed: User not saved properly"));
             }
 
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                    "success", true,
-                    "message", "User registered successfully. Please verify your email.",
-                    "userId", newUser.getId(),
-                    "email", newUser.getEmail()
-                ));
+                "success", true,
+                "message", "User registered successfully. Please verify your email.",
+                "userId", newUser.getId(),
+                "email", newUser.getEmail()
+            ));
 
+        } catch (DataIntegrityViolationException e) {
+            System.out.println("ERROR: Data integrity violation during registration: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("success", false, "message", "Registration failed: Email already exists"));
         } catch (Exception e) {
             System.out.println("ERROR: Registration failed: " + e.getMessage());
             e.printStackTrace();
