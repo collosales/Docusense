@@ -9,28 +9,76 @@ variables:
   USE_REMOTE_DRIVER: "true"
   REMOTE_SELENIUM_URL: "http://selenium:4444/wd/hub"
 
-build:
+stages:
+  - test
+
+test:
+  stage: test
   before_script:
     - chmod +x gradlew
+    - apt-get update && apt-get install -y netcat-openbsd curl
+
   script:
-    - apt-get update && apt-get install -y netcat-openbsd
+    # Wait for Selenium to be ready with better health check
     - echo "Waiting for Selenium to be ready..."
     - |
-      for i in {1..15}; do
-        nc -z selenium 4444 && echo "Selenium is up!" && break
-        echo "Waiting for Selenium... ($i)"
-        sleep 2
+      for i in {1..30}; do
+        if curl -f http://selenium:4444/wd/hub/status > /dev/null 2>&1; then
+          echo "Selenium is up and ready!"
+          break
+        fi
+        echo "Waiting for Selenium... ($i/30)"
+        sleep 3
       done
-    - git update-index --chmod=+x ./gradlew
-    - ./gradlew build jacocoTestReport
+
+    # Verify Selenium is responding
+    - curl -f http://selenium:4444/wd/hub/status || (echo "Selenium failed to start properly" && exit 1)
+
+    # Run tests with coverage
+    - echo "Running Selenium tests with coverage..."
+    - ./gradlew clean build jacocoTestReport -Duse.remote.driver=$USE_REMOTE_DRIVER -Dremote.selenium.url=$REMOTE_SELENIUM_URL
+
+    # Prepare coverage artifacts
     - mkdir -p ./coverage
-    - cp -r build/reports/jacoco/test/html/* ./coverage/
-    - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml
-    - echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/"`
+    - |
+      if [ -d "build/reports/jacoco/test/html" ]; then
+        cp -r build/reports/jacoco/test/html/* ./coverage/
+        echo "HTML coverage report copied successfully"
+      else
+        echo "Warning: HTML coverage report not found"
+      fi
+    - |
+      if [ -f "build/reports/jacoco/test/jacocoTestReport.xml" ]; then
+        cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml
+        echo "XML coverage report copied successfully"
+      else
+        echo "Warning: XML coverage report not found"
+      fi
+
+    # Extract and display coverage percentage
+    - |
+      if [ -f "./coverage/index.html" ]; then
+        COVERAGE=$(grep -o -E "Total[^%]+?%" ./coverage/index.html | sed -E "s/<[^>]*>//g" | sed -E "s/Total[^0-9]*//g" | head -1)
+        if [ ! -z "$COVERAGE" ]; then
+          echo "TestCoverage:$COVERAGE"
+        else
+          echo "Could not extract coverage percentage"
+        fi
+      else
+        echo "Coverage index.html not found"
+      fi
 
   artifacts:
     paths:
-      - ./coverage
+      - ./coverage/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: ./coverage/report.xml
     when: always
+    expire_in: 1 week
 
-  coverage: /TestCoverage:(\d+)%/
+  coverage: '/TestCoverage:(\d+)%/'
+
+  # Optional: Allow pipeline to continue even if some tests fail
+  allow_failure: false
