@@ -14,35 +14,22 @@ stages:
 
 # Job 1: Run unit/integration tests for Java code coverage
 unit_tests:
-  stage: test
-  before_script:
-    - chmod +x gradlew
-  script:
-    - echo "Running unit and integration tests for coverage..."
-    # Run tests excluding Selenium tests to get Java code coverage
-    - ./gradlew clean test jacocoTestReport -x :seleniumTest || true
-    # Alternative: specify test packages that cover Java code
-    # - ./gradlew clean test jacocoTestReport --tests="com.doc.docusense.service.*" --tests="com.doc.docusense.controller.*" --tests="com.doc.docusense.frontend.*" || true
+  build:
+    before_script:
+      - chmod +x gradlew
+    script:
+      - git update-index --chmod=+x ./gradlew
+      - ./gradlew build jacocoTestReport
+      # preserve coverage information in an easy-to-reach folder
+      - mkdir -p ./coverage
+      - cp -r build/reports/jacoco/test/html/* ./coverage/
+      - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml
+      - echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/"`
+    artifacts:
+      paths:
+        - ./coverage
+    coverage: /TestCoverage:(\d+)%/
 
-    # Prepare coverage artifacts
-    - mkdir -p ./coverage
-    - cp -r build/reports/jacoco/test/html/* ./coverage/ || true
-    - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml || true
-    - echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/" || true`
-
-  artifacts:
-    paths:
-      - ./coverage
-      - build/libs/
-    reports:
-      coverage_report:
-        coverage_format: cobertura
-        path: ./coverage/report.xml
-      junit: build/test-results/test/TEST-*.xml
-    when: always
-    expire_in: 1 week
-
-  coverage: /TestCoverage:(\d+)%/
 
 # Job 2: Run Selenium tests for UI testing
 selenium_tests:
