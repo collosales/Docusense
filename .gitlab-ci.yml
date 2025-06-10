@@ -20,6 +20,7 @@ unit_tests:
     - chmod +x gradlew
   script:
     - echo "Running unit tests with coverage..."
+    - git update-index --chmod=+x ./gradlew
     - ./gradlew clean
     # Run tests but don't fail the build if some tests fail
     # This allows us to generate coverage from the tests that do pass
@@ -38,11 +39,10 @@ unit_tests:
     - mkdir -p ./coverage
     - cp -r build/reports/jacoco/test/html/* ./coverage/ || echo "No HTML coverage reports found"
     - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml || echo "No XML coverage report found"
-    # Extract coverage percentage for GitLab
+    # Extract coverage percentage for GitLab (fixed extraction logic)
     - |
       if [ -f "coverage/index.html" ]; then
-        COVERAGE=$(cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/" || echo "TestCoverage: 0%")
-        echo "$COVERAGE"
+        echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/"`
       else
         echo "TestCoverage: 0%"
       fi
@@ -50,17 +50,21 @@ unit_tests:
     paths:
       - ./coverage
     when: always
-  coverage: '/TestCoverage:\s*(\d+(?:\.\d+)?)%/'
+  coverage: '/TestCoverage:(\d+)%/'
 
 # Job 2: Run Selenium tests for UI testing (separate job)
 selenium_tests:
-    before_script:
-      - chmod +x gradlew
-    script:
-      - apt-get update && apt-get install -y netcat-openbsd
-      - echo "Waiting for Selenium to be ready..."
-      - |
-        for i in {1..15}; do
-         echo "Waiting for Selenium... ($i)"
-         sleep 2
-        done
+  stage: ui-test
+  before_script:
+    - chmod +x gradlew
+  script:
+    - apt-get update && apt-get install -y netcat-openbsd
+    - echo "Waiting for Selenium to be ready..."
+    - |
+      for i in {1..15}; do
+       echo "Waiting for Selenium... ($i)"
+       sleep 2
+      done
+    # Add your Selenium test commands here
+    - echo "Running Selenium tests..."
+    # Example: ./gradlew seleniumTest
