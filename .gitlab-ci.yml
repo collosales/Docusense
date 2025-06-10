@@ -55,4 +55,4 @@ selenium_tests:
            for i in {1..15}; do
             echo "Waiting for Selenium... ($i)"
             sleep 2
-          done
+         -  done
