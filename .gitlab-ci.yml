@@ -22,12 +22,11 @@ build:
         sleep 2
       done
     - git update-index --chmod=+x ./gradlew
-      - ./gradlew build jacocoTestReport
-      # preserve coverage information in an easy-to-reach folder
-      - mkdir -p ./coverage
-      - cp -r build/reports/jacoco/test/html/* ./coverage/
-      - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml
-      - echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/"`
+    - ./gradlew build jacocoTestReport
+    - mkdir -p ./coverage
+    - cp -r build/reports/jacoco/test/html/* ./coverage/
+    - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml
+    - echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/"`
 
   artifacts:
     paths:
