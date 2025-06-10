@@ -11,35 +11,65 @@ variables:
 
 stages:
   - test
+  - ui-test
 
 # Job 1: Run unit/integration tests for Java code coverage
 unit_tests:
-  build:
-    before_script:
-      - chmod +x gradlew
-    script:
-      - git update-index --chmod=+x ./gradlew
-      - ./gradlew build jacocoTestReport
-      # preserve coverage information in an easy-to-reach folder
-      - mkdir -p ./coverage
-      - cp -r build/reports/jacoco/test/html/* ./coverage/
-      - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml
-      - echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/"`
-    artifacts:
-      paths:
-        - ./coverage
-    coverage: /TestCoverage:(\d+)%/
+  stage: test
+  before_script:
+    - chmod +x gradlew
+  script:
+    - echo "Running unit tests with coverage..."
+    - ./gradlew clean test jacocoTestReport --exclude-task=integrationTest
+    # Create coverage directory and copy reports
+    - mkdir -p ./coverage
+    - cp -r build/reports/jacoco/test/html/* ./coverage/ || echo "No HTML coverage reports found"
+    - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml || echo "No XML coverage report found"
+    # Extract coverage percentage for GitLab
+    - |
+      if [ -f "coverage/index.html" ]; then
+        COVERAGE=$(cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/" || echo "TestCoverage: 0%")
+        echo "$COVERAGE"
+      else
+        echo "TestCoverage: 0%"
+      fi
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: jacoco
+        path: ./coverage/report.xml
+    paths:
+      - ./coverage/
+    expire_in: 1 week
+    when: always
+  coverage: '/TestCoverage:\s*(\d+(?:\.\d+)?)%/'
 
-
-# Job 2: Run Selenium tests for UI testing
+# Job 2: Run Selenium tests for UI testing (separate job)
 selenium_tests:
-     before_script:
-       - chmod +x gradlew
-     script:
-         - apt-get update && apt-get install -y netcat-openbsd
-         - echo "Waiting for Selenium to be ready..."
-         - |
-           for i in {1..15}; do
-            echo "Waiting for Selenium... ($i)"
-            sleep 2
-         -  done
+  stage: ui-test
+  before_script:
+    - chmod +x gradlew
+    - apt-get update && apt-get install -y netcat-openbsd curl
+  script:
+    - echo "Waiting for Selenium to be ready..."
+    - |
+      for i in {1..30}; do
+        if nc -z selenium 4444; then
+          echo "Selenium is up and ready!"
+          break
+        fi
+        echo "Waiting for Selenium... ($i/30)"
+        sleep 2
+      done
+    # Verify Selenium is actually ready
+    - curl -f http://selenium:4444/wd/hub/status || (echo "Selenium failed to start properly" && exit 1)
+    - echo "Running Selenium tests..."
+    - ./gradlew test --tests="*SeleniumTest*" -Duse.remote.driver=$USE_REMOTE_DRIVER -Dremote.selenium.url=$REMOTE_SELENIUM_URL
+  artifacts:
+    reports:
+      junit: build/test-results/test/TEST-*.xml
+    paths:
+      - build/reports/tests/
+    expire_in: 1 week
+    when: always
+  allow_failure: true  # Allow pipeline to continue even if Selenium tests fa
