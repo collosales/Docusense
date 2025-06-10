@@ -72,4 +72,4 @@ selenium_tests:
       - build/reports/tests/
     expire_in: 1 week
     when: always
-  allow_failure: true  # Allow pipeline to continue even if Selenium tests fa
+  allow_failure: true
