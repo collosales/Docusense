@@ -127,7 +127,7 @@ test {
 task seleniumTest(type: Test) {
     useJUnitPlatform()
 
-    // Include only Selenium frontend tests
+    // Include only Selenium frontend tests from the specified location
     include '**/frontend/**'
 
     // System properties for Selenium configuration
@@ -136,6 +136,10 @@ task seleniumTest(type: Test) {
     systemProperty 'headless', System.getProperty('headless', 'true')
     systemProperty 'webdriver.chrome.driver', System.getProperty('webdriver.chrome.driver')
     systemProperty 'webdriver.gecko.driver', System.getProperty('webdriver.gecko.driver')
+
+    // Force headless mode for CI environment
+    systemProperty 'chrome.options.headless', 'true'
+    systemProperty 'firefox.options.headless', 'true'
 
     // Spring Boot test properties
     systemProperty 'spring.profiles.active', System.getProperty('spring.profiles.active', 'test')
@@ -161,8 +165,6 @@ task seleniumTest(type: Test) {
     systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'  // Disable for Selenium tests
     systemProperty 'junit.jupiter.execution.timeout.default', '60s'
     systemProperty 'junit.jupiter.execution.timeout.testable.method.default', '120s'
-
-    // Retry failed tests (optional)
 
     // Generate separate test reports for Selenium tests
     reports {
