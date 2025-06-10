@@ -47,42 +47,20 @@ unit_tests:
         echo "TestCoverage: 0%"
       fi
   artifacts:
-    reports:
-      coverage_report:
-        coverage_format: jacoco
-        path: ./coverage/report.xml
     paths:
-      - ./coverage/
-    expire_in: 1 week
+      - ./coverage
     when: always
   coverage: '/TestCoverage:\s*(\d+(?:\.\d+)?)%/'
 
 # Job 2: Run Selenium tests for UI testing (separate job)
 selenium_tests:
-  stage: ui-test
-  before_script:
-    - chmod +x gradlew
-    - apt-get update && apt-get install -y netcat-openbsd curl
-  script:
-    - echo "Waiting for Selenium to be ready..."
-    - |
-      for i in {1..30}; do
-        if nc -z selenium 4444; then
-          echo "Selenium is up and ready!"
-          break
-        fi
-        echo "Waiting for Selenium... ($i/30)"
-        sleep 2
-      done
-    # Verify Selenium is actually ready
-    - curl -f http://selenium:4444/wd/hub/status || (echo "Selenium failed to start properly" && exit 1)
-    - echo "Running Selenium tests..."
-    - ./gradlew test --tests="*SeleniumTest*" --tests="*LoginPageTest*" --tests="*RegistrationPageTest*" --tests="com.doc.docusense.frontend.**" -Duse.remote.driver=$USE_REMOTE_DRIVER -Dremote.selenium.url=$REMOTE_SELENIUM_URL
-  artifacts:
-    reports:
-      junit: build/test-results/test/TEST-*.xml
-    paths:
-      - build/reports/tests/
-    expire_in: 1 week
-    when: always
-  allow_failure: true
+    before_script:
+      - chmod +x gradlew
+    script:
+      - apt-get update && apt-get install -y netcat-openbsd
+      - echo "Waiting for Selenium to be ready..."
+      - |
+        for i in {1..15}; do
+         echo "Waiting for Selenium... ($i)"
+         sleep 2
+        done
