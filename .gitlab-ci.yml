@@ -31,12 +31,14 @@ test:
         sleep 3
       done
 
-    # Verify Selenium is responding
+    # Verify Selenium is responding and show available browsers
     - curl -f http://selenium:4444/wd/hub/status || (echo "Selenium failed to start properly" && exit 1)
+    - echo "Available browser capabilities:"
+    - curl -s http://selenium:4444/wd/hub/status | grep -o '"browserName":"[^"]*"' || echo "Could not extract browser info"
 
     # Run tests with coverage
     - echo "Running Selenium tests with coverage..."
-    - ./gradlew clean build jacocoTestReport -Duse.remote.driver=$USE_REMOTE_DRIVER -Dremote.selenium.url=$REMOTE_SELENIUM_URL
+    - ./gradlew clean build jacocoTestReport -Duse.remote.driver=$USE_REMOTE_DRIVER -Dremote.selenium.url=$REMOTE_SELENIUM_URL --continue
 
     # Prepare coverage artifacts
     - mkdir -p ./coverage
@@ -71,10 +73,13 @@ test:
   artifacts:
     paths:
       - ./coverage/
+      - build/libs/          # Built JAR/WAR files
+      - build/reports/tests/ # Test reports
     reports:
       coverage_report:
         coverage_format: cobertura
         path: ./coverage/report.xml
+      junit: build/test-results/test/TEST-*.xml  # Test results for GitLab
     when: always
     expire_in: 1 week
 
