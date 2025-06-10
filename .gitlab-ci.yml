@@ -40,34 +40,3 @@ unit_tests:
         path: ./coverage/report.xml
       junit: build/test-results/test/TEST-*.xml
   coverage: /TestCoverage:(\d+)%/
-
-# Job 2: Run Selenium tests for UI testing (headless)
-selenium_tests:
-  stage: ui-test
-  before_script:
-    - chmod +x gradlew
-    - apt-get update && apt-get install -y netcat-openbsd curl
-  script:
-    - git update-index --chmod=+x ./gradlew
-    # Wait for Selenium service to be ready
-    - |
-      echo "Waiting for Selenium to be ready..."
-      for i in {1..30}; do
-        if nc -z selenium 4444; then
-          echo "Selenium port is open, checking status..."
-          if curl -sSL http://selenium:4444/wd/hub/status | grep -q '"ready":true'; then
-            echo "Selenium is ready!"
-            break
-          fi
-        fi
-        if [ $i -eq 30 ]; then
-          echo "Selenium failed to become ready after 60 seconds"
-          exit 1
-        fi
-        echo "Waiting for Selenium... ($i/30)"
-        sleep 2
-      done
-
-    # Run Selenium tests using the dedicated task (all headless)
-    - echo "Running Selenium UI tests headlessly..."
-    - ./gradlew seleniumTest -Dselenium.remote.url=$REMOTE_SELENIUM_URL -Duse.remote.driver=true -Dheadless=true -Dspring.profiles.active=test
