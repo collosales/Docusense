@@ -8,52 +8,82 @@ variables:
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
   USE_REMOTE_DRIVER: "true"
   REMOTE_SELENIUM_URL: "http://selenium:4444/wd/hub"
+  SPRING_PROFILES_ACTIVE: "test"
 
 stages:
   - test
   - ui-test
 
-# Job 1: Run unit tests for Java code coverage
+# Job 1: Run unit tests for Java code coverage (excludes frontend tests)
 unit_tests:
   stage: test
   image: gradle:8.13-jdk21
   before_script:
     - chmod +x gradlew
-    - apt-get update && apt-get install -y libxml2-utils   # xmllint
+    - apt-get update && apt-get install -y libxml2-utils
   script:
-    - ./gradlew clean test jacocoTestReport               # one call is enough
-    # Grab LINE coverage from the XML (missed + covered)
+    # Run unit tests (frontend tests are excluded by default in build.gradle)
+    - ./gradlew clean test jacocoTestReport
+    # Extract line coverage from JaCoCo XML report
     - |
       C=$(xmllint --xpath "string(//counter[@type='LINE']/@covered)" \
            build/reports/jacoco/test/jacocoTestReport.xml)
       M=$(xmllint --xpath "string(//counter[@type='LINE']/@missed)" \
            build/reports/jacoco/test/jacocoTestReport.xml)
       TOTAL=$((C+M))
-      PERCENT=$((100*C/TOTAL))
-      echo "Total line coverage: ${PERCENT}%"
+      if [ $TOTAL -gt 0 ]; then
+        PERCENT=$((100*C/TOTAL))
+        echo "Total line coverage: ${PERCENT}%"
+      else
+        echo "No coverage data found"
+        exit 1
+      fi
   artifacts:
     paths:
       - build/reports/jacoco/test/jacocoTestReport.xml
+      - build/reports/tests/test/
     reports:
       coverage_report:
         coverage_format: jacoco
         path: build/reports/jacoco/test/jacocoTestReport.xml
+      junit: build/test-results/test/TEST-*.xml
   coverage: '/Total line coverage:\s+([0-9]{1,3})%/'
 
-
-# Job 2: Run Selenium tests for UI testing (separate job)
+# Job 2: Run Selenium tests for UI testing
 selenium_tests:
   stage: ui-test
   before_script:
     - chmod +x gradlew
+    - apt-get update && apt-get install -y netcat-openbsd curl
   script:
-    - apt-get update && apt-get install -y netcat-openbsd
-    - echo "Waiting for Selenium to be ready..."
+    # Wait for Selenium service to be ready
     - |
-      for i in {1..15}; do
-       echo "Waiting for Selenium... ($i)"
-       sleep 2
+      echo "Waiting for Selenium to be ready..."
+      for i in {1..30}; do
+        if nc -z selenium 4444; then
+          echo "Selenium port is open, checking status..."
+          if curl -sSL http://selenium:4444/wd/hub/status | grep -q '"ready":true'; then
+            echo "Selenium is ready!"
+            break
+          fi
+        fi
+        if [ $i -eq 30 ]; then
+          echo "Selenium failed to become ready after 60 seconds"
+          exit 1
+        fi
+        echo "Waiting for Selenium... ($i/30)"
+        sleep 2
       done
-    # Add your Selenium test commands here
-    - echo "Running Selenium tests..."
-    # Example: ./gradlew seleniumTest
+
+    # Run Selenium tests using the dedicated task
+    - echo "Running Selenium UI tests..."
+    - ./gradlew seleniumTest -Dselenium.remote.url=$REMOTE_SELENIUM_URL -Duse.remote.driver=true -Dheadless=true -Dspring.profiles.active=test
+
+  artifacts:
+    when: always
+    paths:
+      - build/reports/tests/seleniumTest/
+      - build/test-results/seleniumTest/
+    reports:
+      junit: build/test-results/seleniumTest/TEST-*.xml
+    expire_in: 1 week

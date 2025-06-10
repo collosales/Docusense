@@ -78,7 +78,6 @@ dependencies {
     testImplementation 'io.github.bonigarcia:webdrivermanager:5.9.2'
 
     // Chrome DevTools Protocol support for newer Chrome versions
-    // testImplementation 'org.seleniumhq.selenium:selenium-devtools-v128:4.27.0'
     testImplementation 'org.seleniumhq.selenium:selenium-devtools-v129:4.27.0'
     testImplementation 'org.seleniumhq.selenium:selenium-devtools-v130:4.27.0'
     testImplementation 'org.seleniumhq.selenium:selenium-devtools-v131:4.27.0'
@@ -96,8 +95,13 @@ dependencies {
     testImplementation 'org.assertj:assertj-core:3.25.1'
 }
 
+// Main test task - excludes Selenium frontend tests by default
 test {
     useJUnitPlatform()
+
+    // Exclude Selenium frontend tests from regular unit test execution
+    exclude '**/frontend/**'
+
     finalizedBy jacocoTestReport
 
     // Add the Mockito agent configuration
@@ -106,20 +110,108 @@ test {
             "-XX:+EnableDynamicAgentLoading"  // To suppress the warning about dynamic agent loading
     ]
 
-    // System properties for Selenium tests
+    // System properties for tests
     systemProperty 'webdriver.chrome.driver', System.getProperty('webdriver.chrome.driver')
     systemProperty 'webdriver.gecko.driver', System.getProperty('webdriver.gecko.driver')
 
-    // Set test execution timeout for Selenium tests
-    timeout = Duration.ofMinutes(10)
+    // Set test execution timeout
+    timeout = Duration.ofMinutes(5)  // Shorter timeout for unit tests
+
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "short"
+    }
 }
 
+// Separate task for Selenium frontend tests
+task seleniumTest(type: Test) {
+    useJUnitPlatform()
+
+    // Include only Selenium frontend tests
+    include '**/frontend/**'
+
+    // System properties for Selenium configuration
+    systemProperty 'selenium.remote.url', System.getProperty('selenium.remote.url', 'http://localhost:4444/wd/hub')
+    systemProperty 'use.remote.driver', System.getProperty('use.remote.driver', 'false')
+    systemProperty 'headless', System.getProperty('headless', 'true')
+    systemProperty 'webdriver.chrome.driver', System.getProperty('webdriver.chrome.driver')
+    systemProperty 'webdriver.gecko.driver', System.getProperty('webdriver.gecko.driver')
+
+    // Spring Boot test properties
+    systemProperty 'spring.profiles.active', System.getProperty('spring.profiles.active', 'test')
+    systemProperty 'server.port', System.getProperty('server.port', '0')  // Random port for tests
+
+    // Add the Mockito agent configuration (needed for Spring Boot tests)
+    jvmArgs += [
+            "-javaagent:${configurations.testRuntimeClasspath.find { it.name.contains('byte-buddy-agent') }}",
+            "-XX:+EnableDynamicAgentLoading"
+    ]
+
+    // Longer timeout for UI tests
+    timeout = Duration.ofMinutes(15)
+
+    // Selenium-specific test configuration
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+        showStandardStreams = false
+    }
+
+    // JUnit configuration for parallel execution (optional)
+    systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'  // Disable for Selenium tests
+    systemProperty 'junit.jupiter.execution.timeout.default', '60s'
+    systemProperty 'junit.jupiter.execution.timeout.testable.method.default', '120s'
+
+    // Retry failed tests (optional)
+
+    // Generate separate test reports for Selenium tests
+    reports {
+        html.destination = file("${buildDir}/reports/tests/seleniumTest")
+        junitXml.destination = file("${buildDir}/test-results/seleniumTest")
+    }
+}
+
+// Task to run all tests (unit + selenium)
+task allTests {
+    dependsOn test, seleniumTest
+    description = 'Run all tests including Selenium UI tests'
+    group = 'verification'
+}
+
+// JaCoCo configuration - only for unit tests
 jacocoTestReport {
-    dependsOn test  // Make sure tests are run before generating the report
+    dependsOn test  // Only depend on unit tests for coverage
 
     reports {
         xml.required = true  // Enable XML for GitLab coverage parsing
         csv.required = false
         html.required = true
     }
+
+    // Exclude frontend test classes from coverage (they test the UI, not business logic)
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                    '**/frontend/**'
+            ])
+        }))
+    }
+}
+
+// Optional: JaCoCo verification task
+jacocoTestCoverageVerification {
+    dependsOn jacocoTestReport
+
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.00
+            }
+        }
+    }
+}
+
+// Ensure clean build
+clean {
+    delete 'chromedriver.exe', 'geckodriver.exe'  // Clean up any downloaded drivers
 }
