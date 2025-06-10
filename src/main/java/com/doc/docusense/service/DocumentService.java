@@ -4,10 +4,6 @@ import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.util.DocumentDetector;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -15,6 +11,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class DocumentService {
@@ -43,7 +42,7 @@ public class DocumentService {
 
     /**
      * Detects metadata of a document from its file path.
-     *
+     * <p>
      * This method checks if the file exists, retrieves its details (name, size, path, MIME type),
      * stores this metadata in the database, and returns a response DTO with the results.
      *
@@ -93,23 +92,25 @@ public class DocumentService {
         Optional<DocumentMetadata> documentMetadata;
 
         // Check if the file exists on the path
-        if (!Files.exists(path))
+        if (!Files.exists(path)) {
             throw new NoSuchFileException(filePath);
+        }
 
 
         // Get the metadata from the file details
         documentMetadata = docuRepo.getDocumentMetadataByPath(filePath);
-        if(documentMetadata.isEmpty())
+        if (documentMetadata.isEmpty()) {
             throw new NoSuchFileException(filePath);
+        }
         return documentMetadata.get();
     }
 
-    public Optional<DocumentMetadata> getById(long docuID){
+    public Optional<DocumentMetadata> getById(long docuID) {
         return docuRepo.getDocumentMetadataById(docuID);
     }
 
     public boolean deleteById(long id) {
-        if (!docuRepo.existsById(id)){
+        if (!docuRepo.existsById(id)) {
             return false;
         }
         return docuRepo.deleteById(id);
@@ -126,11 +127,12 @@ public class DocumentService {
     public List<DocumentMetadata> findByFileNameKeyword(String keyword) {
         return docuRepo.findByFilenameContains(keyword);
     }
+
     public List<DocumentMetadata> getDocumentsByUser(String email) {
         return docuRepo.findDocumentsByUserEmail(email);
     }
 
-    public List<DocumentMetadata> getDocumentsByExtension(String extension){
+    public List<DocumentMetadata> getDocumentsByExtension(String extension) {
         return docuRepo.findDocumentMetadataByExtensionContaining(extension);
     }
 

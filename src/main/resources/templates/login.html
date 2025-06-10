@@ -195,63 +195,101 @@
 </div>
 
 <script>
+    // ========== JWT TOKEN UTILITIES ==========
+
+    // Store JWT token in localStorage
+    function storeToken(token) {
+        localStorage.setItem('jwt_token', token);
+        console.log('JWT token stored successfully');
+    }
+
+    // Get JWT token from localStorage
+    function getStoredToken() {
+        return localStorage.getItem('jwt_token');
+    }
+
+    // Remove JWT token from localStorage
+    function removeStoredToken() {
+        localStorage.removeItem('jwt_token');
+        console.log('JWT token removed');
+    }
+
+    // Create authenticated fetch function that automatically includes JWT token
+    function authenticatedFetch(url, options = {}) {
+        const token = getStoredToken();
+
+        const defaultHeaders = {
+            'Content-Type': 'application/json',
+        };
+
+        if (token) {
+            defaultHeaders.Authorization = `Bearer ${token}`;
+            console.log('DEBUG: Adding Authorization header:', `Bearer ${token.substring(0, 20)}...`);
+        } else {
+            console.log('DEBUG: No token found, Authorization header not added');
+        }
+
+        return fetch(url, {
+            ...options,
+            headers: {
+                ...defaultHeaders,
+                ...options.headers,
+            },
+            credentials: 'include' // Keep existing cookie support
+        });
+    }
+
+    // Validate token by making a test request
+    async function validateStoredToken() {
+        const token = getStoredToken();
+        if (!token) return false;
+
+        try {
+            const response = await authenticatedFetch('/api/users/auth-status');
+            return response.ok;
+        } catch (error) {
+            console.error('Token validation error:', error);
+            return false;
+        }
+    }
+
+    // ========== EXISTING FUNCTIONALITY WITH JWT SUPPORT ==========
+
     // Check authentication status when page loads
     document.addEventListener('DOMContentLoaded', function() {
         checkAuthStatus();
     });
 
     // Function to check if user is authenticated
-    // This will now work correctly
     async function checkAuthStatus() {
         try {
+            // First check if we have a stored token and if it's valid
+            const hasValidToken = await validateStoredToken();
+            if (hasValidToken) {
+                console.log('Valid JWT token found, redirecting to index');
+                window.location.href = '/index';
+                return;
+            }
+
+            // If no valid token, check cookie-based auth (fallback)
             const response = await fetch('/api/users/auth-status', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                credentials: 'include' // Important for cookies
+                credentials: 'include'
             });
 
             if (response.ok) {
                 const data = await response.json();
                 if (data.authenticated) {
-                    // User is already logged in, redirect to index
+                    console.log('Cookie-based authentication found, redirecting to index');
                     window.location.href = '/index';
                 }
             }
         } catch (error) {
             console.error('Auth check error:', error);
         }
-    }
-
-    // Updated login function
-    async function login(email, password) {
-        try {
-            const formData = new FormData();
-            formData.append('email', email);
-            formData.append('password', password);
-
-            const response = await fetch('/api/users/login', {
-                method: 'POST',
-                body: formData,
-                credentials: 'include'
-            });
-
-            const data = await response.json();
-
-            if (data.success) {
-                console.log('Login successful');
-                window.location.href = '/index';
-            } else {
-                // Convert technical error messages to user-friendly ones
-                let friendlyMessage = getFriendlyErrorMessage(data.message);
-                alert('Login failed: ' + friendlyMessage);
-            }
-        } catch (error) {
-            console.error('Login error:', error);
-            alert('Login failed');
-        }
-
     }
 
     // Function to convert technical error messages to user-friendly ones
@@ -289,9 +327,9 @@
         return "Login failed. Please check your email and password.";
     }
 
-    // Login form submission handler
+    // Login form submission handler - UPDATED WITH JWT SUPPORT
     document.getElementById('loginForm').addEventListener('submit', async function (e) {
-        e.preventDefault(); // Prevent default form submission
+        e.preventDefault();
 
         const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
@@ -314,7 +352,7 @@
         errorMsg.style.display = 'none';
 
         try {
-            // Create FormData object - this will be sent as form data
+            // Create FormData object
             const formData = new FormData();
             formData.append('email', email);
             formData.append('password', password);
@@ -322,7 +360,7 @@
             const response = await fetch('/api/users/login', {
                 method: 'POST',
                 body: formData,
-                credentials: 'include' // Important for cookies
+                credentials: 'include'
             });
 
             // Reset button state
@@ -331,21 +369,41 @@
             loginBtn.disabled = false;
 
             if (response.ok) {
-                // Login successful - redirect to index page
-                console.log("Login successful, redirecting to index page");
+                console.log("Login successful");
                 errorMsg.style.display = 'none';
+
+                // Try to extract JWT token from response
+                try {
+                    const responseData = await response.json();
+
+                    // Look for token in various possible response fields
+                    const token = responseData.token ||
+                        responseData.jwt ||
+                        responseData.accessToken ||
+                        responseData.authToken;
+
+                    if (token) {
+                        storeToken(token);
+                        console.log('JWT token extracted and stored from login response');
+                    } else {
+                        console.log('No JWT token found in response, using cookie-based auth');
+                    }
+                } catch (parseError) {
+                    console.log('Login response was not JSON, using cookie-based auth');
+                }
+
+                // Redirect to index page
                 window.location.href = '/index';
+
             } else {
                 // Show appropriate error message based on response
                 const responseText = await response.text();
                 let friendlyMessage;
 
                 try {
-                    // Try to parse as JSON first
                     const errorData = JSON.parse(responseText);
                     friendlyMessage = getFriendlyErrorMessage(errorData.message || responseText);
                 } catch {
-                    // If not JSON, treat as plain text
                     friendlyMessage = getFriendlyErrorMessage(responseText);
                 }
 
@@ -363,6 +421,35 @@
             loginBtn.disabled = false;
         }
     });
+
+    // ========== GLOBAL SETUP FOR AUTHENTICATED REQUESTS ==========
+
+    // Make authenticatedFetch available globally for other pages to use
+    window.authenticatedFetch = authenticatedFetch;
+    window.getStoredToken = getStoredToken;
+    window.removeStoredToken = removeStoredToken;
+
+    // Optional: Override fetch globally to automatically include JWT token
+    // Uncomment the following lines if you want ALL fetch requests to automatically include the JWT token
+
+    const originalFetch = window.fetch;
+    window.fetch = function(url, options = {}) {
+        const token = getStoredToken();
+
+        if (token && url.startsWith('/api/')) {
+            // Only add token to API requests
+            options.headers = options.headers || {};
+
+            if (!options.headers.Authorization) {
+                options.headers.Authorization = `Bearer ${token}`;
+                console.log('DEBUG: Auto-adding Authorization header to:', url, 'Token:', token.substring(0, 20) + '...');
+            }
+        }
+
+        return originalFetch(url, options);
+    };
+
+    console.log('JWT authentication utilities loaded');
 </script>
 </body>
 </html>

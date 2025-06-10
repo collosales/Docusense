@@ -1,15 +1,30 @@
-image: gradle:8.13-jdk21-alpine
+image: gradle:8.13-jdk21
+
+services:
+  - name: selenium/standalone-chrome:123.0
+    alias: selenium
 
 variables:
-  # Disable the Gradle daemon to ensure isolated runs of the CI pipeline.
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  USE_REMOTE_DRIVER: "true"
+  REMOTE_SELENIUM_URL: "http://selenium:4444/wd/hub"
+  SPRING_PROFILES_ACTIVE: "test"
 
-build:
+stages:
+  - test
+  - ui-test
+
+# Job 1: Run unit tests for Java code coverage (excludes frontend tests)
+unit_tests:
+  stage: test
+  image: gradle:8.13-jdk21
   before_script:
     - chmod +x gradlew
+    - apt-get update && apt-get install -y libxml2-utils
   script:
     - git update-index --chmod=+x ./gradlew
-    - ./gradlew build jacocoTestReport
+    # Run unit tests (frontend tests are excluded by default in build.gradle)
+    - ./gradlew clean test jacocoTestReport
     # preserve coverage information in an easy-to-reach folder
     - mkdir -p ./coverage
     - cp -r build/reports/jacoco/test/html/* ./coverage/
@@ -18,4 +33,10 @@ build:
   artifacts:
     paths:
       - ./coverage
+      - build/reports/tests/test/
+    reports:
+      coverage_report:
+        coverage_format: jacoco
+        path: ./coverage/report.xml
+      junit: build/test-results/test/TEST-*.xml
   coverage: /TestCoverage:(\d+)%/
