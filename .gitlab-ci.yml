@@ -56,11 +56,3 @@ selenium_tests:
             echo "Waiting for Selenium... ($i)"
             sleep 2
           done
-         - ./gradlew build jacocoTestReport -Duse.remote.driver=$USE_REMOTE_DRIVER -Dremote.selenium.url=$REMOTE_SELENIUM_URL || true
-         - mkdir -p ./coverage
-         - cp -r build/reports/jacoco/test/html/* ./coverage/
-         - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml
-         - echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/"`
-         - cp -r build/reports/jacoco/test/html/* ./coverage/ || true
-         - cp build/reports/jacoco/test/jacocoTestReport.xml ./coverage/report.xml || true
-         - echo `cat coverage/index.html | grep -o -E "Total[^%]+?%" | sed -E "s/<.*>//" | sed -E "s/Total/TestCoverage:/" || true`
