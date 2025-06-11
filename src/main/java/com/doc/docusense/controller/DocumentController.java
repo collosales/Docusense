@@ -52,7 +52,7 @@ public class DocumentController {
         DocumentMetadataDTO documentMetadataResponse = documentFacade.detectFile(path);
         if (documentMetadataResponse.getStatus().startsWith("error")){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Unexpected error: " + documentMetadataResponse.getStatus());
+                .body("Unexpected error: " + documentMetadataResponse.getStatus());
         }
         return ResponseEntity.ok(documentMetadataResponse.getDocumentMetadata());
     }
@@ -136,7 +136,7 @@ public class DocumentController {
     }
 
 
- /**
+    /**
      * Handles the uploading of a document to the server.
      *
      * This endpoint accepts a multipart form file (e.g., from a form or API call)
@@ -168,14 +168,14 @@ public class DocumentController {
             System.err.println("❌ Error in upload: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error saving file: " + e.getMessage());
+                .body("Error saving file: " + e.getMessage());
 
         } catch (Exception e) {
             // Unexpected internal errors
             System.err.println("❌ Unexpected error: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Unexpected error: " + e.getMessage());
+                .body("Unexpected error: " + e.getMessage());
         }
     }
 
