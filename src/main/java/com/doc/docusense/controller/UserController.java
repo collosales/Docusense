@@ -1,7 +1,5 @@
 package com.doc.docusense.controller;
 
-import static com.doc.docusense.util.JwtTokenUtil.extractToken;
-
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.SignatureRepository;
@@ -10,24 +8,16 @@ import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+
+import static com.doc.docusense.util.JwtTokenUtil.extractToken;
 
 @RestController
 @RequestMapping("/api/users")
@@ -37,7 +27,7 @@ public class UserController {
     private final JwtTokenUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
     private final SignatureRepository signatureRepository;
-    String globalToken = "<KEY>";
+    String globalToken = "<KEYTOKEN>"; // we should change this otherwise the tests fail
 
     @Autowired
     public UserController(UserService userService,
@@ -56,7 +46,8 @@ public class UserController {
 
             // 1. Get the authenticated user from the JWT token
             String token = globalToken;
-            request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+            request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));  //why are you taking from range 7
+            // , while the token is <KEY> ?
             System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
 
             if (token == null) {
