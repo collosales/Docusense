@@ -15,9 +15,12 @@ import java.util.Date;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.SecretKey;
 
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -40,6 +43,8 @@ public class JwtTokenUtil {
     private ObjectCodec mapper;
     private UserService userDetailsService;
 
+    private final static Set<String> blacklistedTokens = ConcurrentHashMap.newKeySet();
+
     public static String generateToken(String email) {
         return Jwts.builder()
             .setSubject(email)
@@ -50,7 +55,18 @@ public class JwtTokenUtil {
     }
 
     public boolean validateToken(String token) {
-        return !isTokenExpired(token);
+        return !isTokenBlacklisted(token) && !isTokenExpired(token);
+    }
+
+    public boolean isTokenBlacklisted(String token) {
+        return blacklistedTokens.contains(token);
+    }
+
+    public void invalidateToken(String token) {
+        if (token != null && !token.isEmpty()) {
+            blacklistedTokens.add(token);
+            System.out.println("DEBUG: Token added to blacklist");
+        }
     }
 
     public static String extractEmail(String token) {
@@ -165,5 +181,18 @@ public class JwtTokenUtil {
         errorDetails.put("timestamp", System.currentTimeMillis());
 
         mapper.writeValue((JsonGenerator) response, errorDetails);
+    }
+
+    @Scheduled(fixedRate = 3600000 * 24) // Run every day
+    public void cleanupExpiredTokens() {
+        blacklistedTokens.removeIf(token -> {
+            try {
+                return isTokenExpired(token);
+            } catch (Exception e) {
+                // If we can't parse the token, assume it's invalid and remove it
+                return true;
+            }
+        });
+        System.out.println("DEBUG: Cleaned up expired tokens from blacklist");
     }
 }
