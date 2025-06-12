@@ -52,7 +52,11 @@ class UserServiceTest {
     void registerNewUser() {
         try (MockedStatic<JwtTokenUtil> jwtTokenUtilMock = mockStatic(JwtTokenUtil.class)) {
             when(passwordEncoder.encode(userRegistrationDTO.getPassword())).thenReturn("hashpassword@123");
-            when(userRepository.save(any())).thenReturn(user);
+            when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+                User us = invocation.getArgument(0);
+                us.setId(123L);
+                return us;
+            });
             doNothing().when(userRepository).flush();
             jwtTokenUtilMock.when(() -> JwtTokenUtil.generateToken(Mockito.anyString())).thenReturn("verification  token");
 
@@ -197,8 +201,11 @@ class UserServiceTest {
 
     @Test
     void saveUser() {
-        userService.saveUser(user);
-        verify(userRepository, times(1)).save(user);
+        when(passwordEncoder.encode(any())).thenReturn(user.getHashPassword());
+        when(userRepository.save(any())).thenReturn(user);
+        userService.saveUser(userRegistrationDTO);
+        verify(userRepository, times(1)).save(any());
+        verify(passwordEncoder, times(1)).encode(any());
     }
 
     @Test

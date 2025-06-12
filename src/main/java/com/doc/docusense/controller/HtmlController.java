@@ -23,18 +23,18 @@ public class HtmlController {
         return "redirect:/logini";
     }
 
-    @GetMapping("/dashboard")
+    @GetMapping("/upload")
     public String home(HttpServletRequest request) {
         if (!isUserLoggedIn(request)) {
             return "redirect:/logini";
         }
-        return "dashboard";
+        return "upload";
     }
 
     @GetMapping("/logini")
     public String loginPage(HttpServletRequest request) {
         if (isUserLoggedIn(request)) {
-            return "redirect:/dashboard";
+            return "redirect:/upload";
         }
         return "login";
     }

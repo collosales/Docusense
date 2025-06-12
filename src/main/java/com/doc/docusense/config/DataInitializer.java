@@ -52,8 +52,9 @@ public class DataInitializer implements ApplicationRunner {
 //                adminUser.setVerificationToken(JwtTokenUtil.generateToken("admin@docusense.com"));
 
                 adminUser.setActive(true);
+                adminUser.setCanMW(true);
 
-                userService.saveUser(adminUser);
+                userService.update(adminUser);
                 logger.info("Admin user created successfully with email: admin@docusense.com");
             } else {
                 logger.info("Admin user already exists, skipping creation");
