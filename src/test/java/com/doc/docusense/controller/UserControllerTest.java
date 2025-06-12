@@ -1465,7 +1465,7 @@ class UserControllerTest {
     void registerUser() throws Exception {
         try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
             String userDTOJson = """
-            {
+            { 
               "firstName": "Harry",
               "surname": "Mister",
               "email": "harshmishra@gmail.com",
