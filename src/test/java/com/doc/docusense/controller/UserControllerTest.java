@@ -1272,193 +1272,189 @@ class UserControllerTest {
             verify(jwtUtil, times(3)).validateToken(anyString());
         }
     }
-//
-//    @Test
-//    void userDeactivatePromoteDemoteEmpty() throws Exception {
-//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-//            String tokenharsh = "tokenharsh";
-//
-//            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-//            userDeactivatePromoteDemote.setId((long) 123);
-//            userDeactivatePromoteDemote.setActive(true);
-//
-//            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
-//            when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
-//            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
-//                    .thenReturn(tokenharsh);
-//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
-//                    .thenReturn(user.getEmail());
-//
-//            //deactivate
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isForbidden())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("User not found"));
-//
-//            //promote
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isForbidden())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("User not found"));
-//
-//            //demote
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isForbidden())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("User not found"));
-//
-//            verify(userService, never()).saveUser(any());
-//            verify(userService, times(3)).findByEmail(anyString());
-//            verify(jwtUtil, times(3)).validateToken(anyString());
-//        }
-//    }
-//
-//    @Test
-//    void userDeactivatePromoteDemoteNotAdminUser() throws Exception {
-//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-//            String tokenharsh = "tokenharsh";
-//
-//            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-//            userDeactivatePromoteDemote.setId((long) 123);
-//            userDeactivatePromoteDemote.setActive(true);
-//            user.setAdmin(false);
-//
-//            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
-//            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-//            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
-//                    .thenReturn(tokenharsh);
-//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
-//                    .thenReturn(user.getEmail());
-//
-//            //deactivate
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isForbidden())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("Only admins can deactivate accounts"));
-//
-//            //promote
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isForbidden())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("Only admins can promote accounts"));
-//
-//            //demote
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isForbidden())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("Only admins can demote accounts"));
-//
-//            verify(userService, never()).saveUser(any());
-//            verify(userService, times(3)).findByEmail(anyString());
-//            verify(jwtUtil, times(3)).validateToken(anyString());
-//        }
-//    }
-//
-//    @Test
-//    void userDeactivatePromoteDemoteActiveAdminNotAdminUser() throws Exception {
-//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-//            String tokenharsh = "tokenharsh";
-//
-//            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-//            userDeactivatePromoteDemote.setId((long) 123);
-//
-//            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
-//            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.of(userDeactivatePromoteDemote), Optional.of(user), Optional.of(userDeactivatePromoteDemote), Optional.of(user), Optional.of(userDeactivatePromoteDemote));
-//            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
-//                    .thenReturn(tokenharsh);
-//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
-//                    .thenReturn(user.getEmail());
-//
-//            //deactivate
-//            userDeactivatePromoteDemote.setActive(false);
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isBadRequest())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("User already deactivated"));
-//
-//            //promote
-//            userDeactivatePromoteDemote.setAdmin(true);
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isBadRequest())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("User already admin."));
-//
-//            //demote
-//            userDeactivatePromoteDemote.setAdmin(false);
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isBadRequest())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("User already not admin."));
-//
-//            verify(userService, never()).saveUser(any());
-//            verify(userService, times(6)).findByEmail(anyString());
-//            verify(jwtUtil, times(3)).validateToken(anyString());
-//        }
-//    }
-//
-//    @Test
-//    void userDeactivatePromoteDemoteNotInDatabase() throws Exception {
-//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-//            String tokenharsh = "tokenharsh";
-//
-//            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-//            userDeactivatePromoteDemote.setId((long) 123);
-//            userDeactivatePromoteDemote.setActive(false);
-//
-//            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
-//            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty(), Optional.of(user), Optional.empty(), Optional.of(user), Optional.empty());
-//            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
-//                    .thenReturn(tokenharsh);
-//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
-//                    .thenReturn(user.getEmail());
-//
-//            //deactivate
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isBadRequest())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("User not in database."));
-//
-//            //promote
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isBadRequest())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("User not in database."));
-//
-//            //demote
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
-//                    .andExpect(status().isBadRequest())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("User not in database."));
-//
-//            verify(userService, never()).saveUser(any());
-//            verify(userService, times(6)).findByEmail(anyString());
-//            verify(jwtUtil, times(3)).validateToken(anyString());
-//        }
-//    }
+
+    @Test
+    void userDeactivatePromoteDemoteEmpty() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String tokenharsh = "tokenharsh";
+            control.globalToken = tokenharsh;
+            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            userDeactivatePromoteDemote.setId((long) 123);
+            userDeactivatePromoteDemote.setActive(true);
+
+            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+            when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(tokenharsh);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+
+            //deactivate
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User not found"));
+
+            //promote
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User not found"));
+
+            //demote
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User not found"));
+
+            verify(userService, times(3)).findByEmail(anyString());
+            verify(jwtUtil, times(3)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void userDeactivatePromoteDemoteNotAdminUser() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String tokenharsh = "tokenharsh";
+            control.globalToken = tokenharsh;
+            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            userDeactivatePromoteDemote.setId((long) 123);
+            userDeactivatePromoteDemote.setActive(true);
+            user.setAdmin(false);
+
+            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(tokenharsh);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+
+            //deactivate
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Only admins can deactivate accounts"));
+
+            //promote
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Only admins can promote accounts"));
+
+            //demote
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Only admins can demote accounts"));
+
+            verify(userService, times(3)).findByEmail(anyString());
+            verify(jwtUtil, times(3)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void userDeactivatePromoteDemoteActiveAdminNotAdminUser() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String tokenharsh = "tokenharsh";
+            control.globalToken = tokenharsh;
+            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            userDeactivatePromoteDemote.setId((long) 123);
+
+            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.of(userDeactivatePromoteDemote), Optional.of(user), Optional.of(userDeactivatePromoteDemote), Optional.of(user), Optional.of(userDeactivatePromoteDemote));
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(tokenharsh);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+
+            //deactivate
+            userDeactivatePromoteDemote.setActive(false);
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User already deactivated"));
+
+            //promote
+            userDeactivatePromoteDemote.setAdmin(true);
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User already admin."));
+
+            //demote
+            userDeactivatePromoteDemote.setAdmin(false);
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User already not admin."));
+
+            verify(userService, times(6)).findByEmail(anyString());
+            verify(jwtUtil, times(3)).validateToken(anyString());
+        }
+    }
+
+    @Test
+    void userDeactivatePromoteDemoteNotInDatabase() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String tokenharsh = "tokenharsh";
+            control.globalToken = tokenharsh;
+            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            userDeactivatePromoteDemote.setId((long) 123);
+            userDeactivatePromoteDemote.setActive(false);
+
+            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+            when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty(), Optional.of(user), Optional.empty(), Optional.of(user), Optional.empty());
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(tokenharsh);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+
+            //deactivate
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User not in database."));
+
+            //promote
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User not in database."));
+
+            //demote
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenharsh))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("User not in database."));
+
+            verify(userService, times(6)).findByEmail(anyString());
+            verify(jwtUtil, times(3)).validateToken(anyString());
+        }
+    }
 
 
     @Test
@@ -1481,8 +1477,8 @@ class UserControllerTest {
             newUser.setId((long) 0);
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
-            when(userService.findByEmail(anyString())).thenReturn(Optional.empty(), Optional.of(newUser));
-            when(userService.updateFromDTO(any())).thenReturn(newUser);
+            when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
+            when(userService.registerNewUser(any())).thenReturn(newUser);
             when(userService.update(any())).thenReturn(newUser);
             when(userService.registerNewUser(any())).thenReturn(newUser);
             mockedStatic.when(() -> JwtTokenUtil.generateToken(anyString()))
@@ -1493,15 +1489,15 @@ class UserControllerTest {
             mockMvc.perform(post("/api/users/register")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
-                    .andExpect(status().isOk())
+                    .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.success").value(true))
                     .andExpect(jsonPath("$.message").value("User registered successfully. Please verify your email."))
                     .andExpect(jsonPath("$.email").value("harshmishra@gmail.com"))
                     .andExpect(jsonPath("$.userId").value(newUser.getId()));
 
             verify(userService, times(1)).registerNewUser(any());
-            verify(userService, times(2)).findByEmail(anyString());
-            verify(userService, times(1)).updateFromDTO(any());
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, times(1)).registerNewUser(any());
             verify(userService, times(1)).update(any());
         }
     }
@@ -1634,7 +1630,7 @@ class UserControllerTest {
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(newUser));
             when(userService.updateFromDTO(any())).thenReturn(newUser);
-            when(userService.update(user)).thenReturn(newUser);
+            when(userService.update(any())).thenReturn(newUser);
             mockedStatic.when(() -> JwtTokenUtil.generateToken(anyString()))
                     .thenReturn(tokenharsh);
 
@@ -1707,13 +1703,13 @@ class UserControllerTest {
             }
             """;
             User newUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-            newUser.setId((long) 0);
+
             String tokenharsh = "tokenharsh";
             when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
             mockedStatic.when(() -> JwtTokenUtil.generateToken(anyString()))
                     .thenReturn(tokenharsh);
-            when(userService.updateFromDTO(any())).thenReturn(newUser);
-            when(userService.update(user)).thenReturn(newUser);
+            when(userService.registerNewUser(any())).thenReturn(newUser);
+            when(userService.update(any())).thenReturn(newUser);
             mockMvc.perform(post("/api/users/register")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
@@ -1721,9 +1717,9 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Registration failed: User not saved properly"));
 
-            verify(userService, never()).registerNewUser(any());
+            verify(userService, times(1)).registerNewUser(any());
             verify(userService, times(1)).findByEmail(anyString());
-            verify(userService, times(1)).updateFromDTO(any());
+            verify(userService, never()).updateFromDTO(any());
             verify(userService, times(1)).update(any());
         }
     }
@@ -1756,6 +1752,42 @@ class UserControllerTest {
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Registration failed: null"));
+
+            verify(userService, never()).registerNewUser(any());
+            verify(userService, times(1)).findByEmail(anyString());
+            verify(userService, never()).updateFromDTO(any());
+            verify(userService, never()).update(any());
+        }
+    }
+
+    @Test
+    void registerUserDataIntegrityException() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "wordertokenharsh1@",
+              "confirmPassword": "wordertokenharsh1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+
+            String tokenharsh = "tokenharsh";
+            doThrow(new DataIntegrityViolationException("")).when(userService).findByEmail(anyString());
+            mockedStatic.when(() -> JwtTokenUtil.generateToken(anyString()))
+                    .thenReturn(tokenharsh);
+
+            mockMvc.perform(post("/api/users/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Registration failed: Email already exists"));
 
             verify(userService, never()).registerNewUser(any());
             verify(userService, times(1)).findByEmail(anyString());
