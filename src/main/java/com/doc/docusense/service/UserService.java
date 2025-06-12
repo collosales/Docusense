@@ -53,7 +53,8 @@ public class UserService implements UserDetailsService {
         newUser.setPhoneNumber(dto.getPhoneNumber());
         newUser.setOfficeLocation(dto.getOfficeLocation());
         newUser.setCompanyRole(dto.getCompanyRole());
-        if (newUser.getId() == null) newUser.setId((long) 123);
+
+        // if (newUser.getId() == null) newUser.setId((long) 123);
 
         try {
             newUser.setDept(Dept.valueOf(String.valueOf(dto.getDept())));
@@ -143,6 +144,7 @@ public class UserService implements UserDetailsService {
     public User saveUser(UserRegistrationDTO userDto) {
         // 1. Create new user
         User newUser = new User();
+        //newUser.setId(null);
         newUser.setEmail(userDto.getEmail().toLowerCase().trim()); // Normalize email
         newUser.setFirstName(userDto.getFirstName().trim());
         newUser.setPhoneNumber(userDto.getPhoneNumber() != null ? userDto.getPhoneNumber().trim() : null);

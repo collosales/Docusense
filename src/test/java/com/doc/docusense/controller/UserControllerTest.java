@@ -1479,7 +1479,6 @@ class UserControllerTest {
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
             when(userService.registerNewUser(any())).thenReturn(newUser);
-            when(userService.update(any())).thenReturn(newUser);
             when(userService.registerNewUser(any())).thenReturn(newUser);
             mockedStatic.when(() -> JwtTokenUtil.generateToken(anyString()))
                     .thenReturn(tokenharsh);
@@ -1498,7 +1497,6 @@ class UserControllerTest {
             verify(userService, times(1)).registerNewUser(any());
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, times(1)).registerNewUser(any());
-            verify(userService, times(1)).update(any());
         }
     }
 
@@ -1709,7 +1707,6 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.generateToken(anyString()))
                     .thenReturn(tokenharsh);
             when(userService.registerNewUser(any())).thenReturn(newUser);
-            when(userService.update(any())).thenReturn(newUser);
             mockMvc.perform(post("/api/users/register")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(userDTOJson))
@@ -1720,7 +1717,6 @@ class UserControllerTest {
             verify(userService, times(1)).registerNewUser(any());
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).updateFromDTO(any());
-            verify(userService, times(1)).update(any());
         }
     }
 

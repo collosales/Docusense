@@ -477,16 +477,11 @@ public class UserController {
                 ));
             }
 
-
             // DO NOT SET ID - let it be auto-generated
             User newUser = userService.registerNewUser(dto);
 
-            // Generate verification token
-            String verificationToken = jwtUtil.generateToken(normalizedEmail);
-            newUser.setVerificationToken(verificationToken);
-
             // Save new user - use saveUser method that handles transactions properly
-            userService.update(newUser);
+            //userService.update(newUser);
             System.out.println("INFO: Successfully registered new user with ID: " + newUser.getId());
 
             // Verify user was saved properly
