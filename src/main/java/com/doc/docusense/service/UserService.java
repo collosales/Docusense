@@ -158,6 +158,7 @@ public class UserService implements UserDetailsService {
         newUser.setVerified(true); // Admin-created users are auto-verified
         newUser.setVerificationToken(null); // No verification needed
         newUser.setAdmin(false); // Default to non-admin (change if creating admin intentionally)
+        newUser.setActive(true);
         return userRepository.save(newUser);
     }
 
