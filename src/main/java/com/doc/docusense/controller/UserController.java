@@ -27,7 +27,7 @@ public class UserController {
     private final JwtTokenUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
     private final SignatureRepository signatureRepository;
-    String globalToken = "<KEYTOKEN>"; // we should change this otherwise the tests fail
+    String globalToken = null; // we should change this otherwise the tests fail
 
     @Autowired
     public UserController(UserService userService,
@@ -46,8 +46,6 @@ public class UserController {
 
             // 1. Get the authenticated user from the JWT token
             String token = globalToken;
-            request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));  //why are you taking from range 7
-            // , while the token is <KEY> ?
             System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
 
             if (token == null) {
@@ -59,6 +57,8 @@ public class UserController {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("success", false, "message", "Authentication required - no token found"));
             }
+
+            request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
 
             if (!jwtUtil.validateToken(token)) {
                 System.out.println("DEBUG: Token validation failed");
@@ -73,6 +73,7 @@ public class UserController {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("success", false, "message", "Invalid authentication token"));
             }
+
 
             // 2. Verify the authenticated user exists and is admin
             Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
@@ -204,7 +205,7 @@ public class UserController {
     @DeleteMapping("/delete")
     public ResponseEntity<?> delete(@RequestParam("userId") String email, HttpServletRequest request) {
         String token = globalToken;
-        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+
         System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
         if (token == null) {
             System.out.println("DEBUG: Token is null - checking request details");
@@ -215,6 +216,8 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("success", false, "message", "Authentication required - no token found"));
         }
+
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
 
         if (!jwtUtil.validateToken(token)) {
             System.out.println("DEBUG: Token validation failed");
@@ -260,7 +263,7 @@ public class UserController {
     @PutMapping("/deactivate")
     public ResponseEntity<?> deactivateUser(@RequestParam("userId") String email, HttpServletRequest request) {
         String token = globalToken;
-        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+
         System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
         if (token == null) {
             System.out.println("DEBUG: Token is null - checking request details");
@@ -271,6 +274,8 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("success", false, "message", "Authentication required - no token found"));
         }
+
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
 
         if (!jwtUtil.validateToken(token)) {
             System.out.println("DEBUG: Token validation failed");
@@ -318,7 +323,7 @@ public class UserController {
     @PutMapping("/promote")
     public ResponseEntity<?> promoteUser(@RequestParam("userId") String email, HttpServletRequest request) {
         String token = globalToken;
-        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+
         System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
         if (token == null) {
             System.out.println("DEBUG: Token is null - checking request details");
@@ -329,6 +334,8 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("success", false, "message", "Authentication required - no token found"));
         }
+
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
 
         if (!jwtUtil.validateToken(token)) {
             System.out.println("DEBUG: Token validation failed");
@@ -375,7 +382,7 @@ public class UserController {
     @PutMapping("/demote")
     public ResponseEntity<?> demoteUser(@RequestParam("userId") String email, HttpServletRequest request) {
         String token = globalToken;
-        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+
         System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
         if (token == null) {
             System.out.println("DEBUG: Token is null - checking request details");
@@ -386,6 +393,8 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("success", false, "message", "Authentication required - no token found"));
         }
+
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
 
         if (!jwtUtil.validateToken(token)) {
             System.out.println("DEBUG: Token validation failed");
