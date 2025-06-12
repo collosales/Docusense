@@ -73,14 +73,14 @@ public class HtmlController {
 
         if (isAuthenticated) {
             String token = extractToken(request);
-            if (token != null) {
-                try {
-                    userEmail = jwtTokenUtil.extractEmail(token);
-                } catch (Exception e) {
-                    // Token is invalid, user is not authenticated
-                    isAuthenticated = false;
-                }
+
+            try {
+                userEmail = JwtTokenUtil.extractEmail(token);
+            } catch (Exception e) {
+                // Token is invalid, user is not authenticated
+                isAuthenticated = false;
             }
+
         }
 
         return new AuthStatus(isAuthenticated, userEmail);
