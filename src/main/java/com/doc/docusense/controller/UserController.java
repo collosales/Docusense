@@ -611,8 +611,8 @@ public class UserController {
         try {
             // Use the same extractToken method consistently
             String token = extractToken(request);
-
-            if (token == null || !jwtUtil.validateToken(token)) {
+            globalToken = token;
+            if (token == null || !jwtUtil.validateToken(globalToken)) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("authenticated", false, "message", "Token does not exist or could not be validated"));
             }
