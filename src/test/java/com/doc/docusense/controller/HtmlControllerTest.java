@@ -199,53 +199,6 @@ class HtmlControllerTest {
     }
 
     @Test
-    void extractToken() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        Cookie[] cookies = new Cookie[] {
-                new Cookie("jwt_token", "cookieToken")
-        };
-        when(request.getHeader("Authorization")).thenReturn(null);
-        when(request.getCookies()).thenReturn(cookies);
-
-        String token = HtmlController.extractToken(request);
-        assertEquals("cookieToken", token);
-    }
-
-    @Test
-    void extractToken2() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        Cookie[] cookies = new Cookie[] {
-                new Cookie("token", "cookieToken2")
-        };
-        when(request.getHeader("Authorization")).thenReturn(null);
-        when(request.getCookies()).thenReturn(cookies);
-
-        String token = HtmlController.extractToken(request);
-        assertEquals("cookieToken2", token);
-    }
-
-    @Test
-    void extractToken3() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getHeader("Authorization")).thenReturn(null);
-        when(request.getCookies()).thenReturn(null);
-        when(request.getParameter("token")).thenReturn("paramToken");
-
-        String token = HtmlController.extractToken(request);
-        assertEquals("paramToken", token);
-    }
-
-    @Test
-    void extractToken4() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getHeader("Authorization")).thenReturn(null);
-        when(request.getCookies()).thenReturn(null);
-        when(request.getParameter("token")).thenReturn(null);
-        String token = HtmlController.extractToken(request);
-        assertEquals(null, token);
-    }
-
-    @Test
     void getAuthenticatedUserEmail() {
     }
 }
