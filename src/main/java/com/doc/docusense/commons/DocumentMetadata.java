@@ -57,6 +57,9 @@ public class DocumentMetadata {
     @Column(name = "max_index")
     private int max_index;
 
+    @ManyToOne
+    @JoinColumn(name = "uploader", referencedColumnName = "id")
+    private User uploader;
 
     public DocumentMetadata(){}
 

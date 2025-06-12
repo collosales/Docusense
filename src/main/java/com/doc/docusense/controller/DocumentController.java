@@ -331,6 +331,12 @@ public class DocumentController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Gets all the files associated with a user
+     * @param request http request
+     * @return a list of all files
+     * right now it does not include uploaded by you
+     */
     @GetMapping("/mine")
     public ResponseEntity<?> getMyFiles(HttpServletRequest request) {
         String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
