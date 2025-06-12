@@ -479,23 +479,9 @@ public class UserController {
                 ));
             }
 
-            // Create completely new user entity
-            User newUser = new User();
+
             // DO NOT SET ID - let it be auto-generated
-            newUser.setEmail(normalizedEmail);
-            newUser.setFirstName(dto.getFirstName().trim());
-            newUser.setPhoneNumber(dto.getPhoneNumber() != null ? dto.getPhoneNumber().trim() : null);
-            newUser.setOfficeLocation(dto.getOfficeLocation() != null ? dto.getOfficeLocation().trim() : null);
-            newUser.setDept(dto.getDept());
-            newUser.setCompanyRole(dto.getCompanyRole() != null ? dto.getCompanyRole().trim() : null);
-
-            // Encode password
-            newUser.setHashPassword(passwordEncoder.encode(dto.getPassword()));
-
-            // Set default values for new registration
-            newUser.setVerified(false);
-            newUser.setAdmin(false);
-            newUser.setActive(true);
+            User newUser = userService.registerNewUser(dto);
 
             // Generate verification token
             String verificationToken = jwtUtil.generateToken(normalizedEmail);
