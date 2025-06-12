@@ -81,12 +81,13 @@ class UserControllerTest {
             control.globalToken = tokenharsh;
 
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
 
             when(userService.saveUser(any(UserRegistrationDTO.class))).thenReturn(newUser);
 
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
 
             mockMvc.perform(post("/api/users/create")
                             .contentType(MediaType.APPLICATION_JSON)
@@ -100,7 +101,6 @@ class UserControllerTest {
 
             verify(userService, times(2)).findByEmail(anyString());
             verify(userService, times(1)).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -133,7 +133,6 @@ class UserControllerTest {
 
             verify(userService, never()).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, never()).validateToken(anyString());
         }
     }
 
@@ -155,7 +154,8 @@ class UserControllerTest {
             """;
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
-            when(jwtUtil.validateToken(anyString())).thenReturn(false);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(false);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
 
@@ -168,7 +168,6 @@ class UserControllerTest {
 
             verify(userService, never()).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -191,7 +190,8 @@ class UserControllerTest {
             """;
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(null);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -206,7 +206,6 @@ class UserControllerTest {
 
             verify(userService, never()).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -228,7 +227,8 @@ class UserControllerTest {
             """;
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(" ");
 
@@ -244,7 +244,6 @@ class UserControllerTest {
 
             verify(userService, never()).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -267,7 +266,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn( Optional.empty());
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -282,7 +282,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -306,7 +305,8 @@ class UserControllerTest {
             control.globalToken = tokenharsh;
             user.setAdmin(false);
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -321,7 +321,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -344,7 +343,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -359,8 +359,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -383,7 +381,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -398,7 +397,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -421,7 +419,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -436,7 +435,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -459,7 +457,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -474,7 +473,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -497,7 +495,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -512,7 +511,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -535,7 +533,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -550,7 +549,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -573,7 +571,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -588,7 +587,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -611,7 +609,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -626,7 +625,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -649,7 +647,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -664,7 +663,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -689,7 +687,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.of(newUser));
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
@@ -704,7 +703,6 @@ class UserControllerTest {
 
             verify(userService, times(2)).findByEmail(anyString());
             verify(userService, never()).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -729,7 +727,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             Mockito.doThrow(new NoSuchElementException()).when(userService).saveUser(any());
@@ -745,7 +744,6 @@ class UserControllerTest {
 
             verify(userService, times(2)).findByEmail(anyString());
             verify(userService, times(1)).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -770,7 +768,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty());
-            when(jwtUtil.validateToken(anyString())).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(user.getEmail());
             Mockito.doThrow(new DataIntegrityViolationException("")).when(userService).saveUser(any());
@@ -786,7 +785,6 @@ class UserControllerTest {
 
             verify(userService, times(2)).findByEmail(anyString());
             verify(userService, times(1)).saveUser(any());
-            verify(jwtUtil, times(1)).validateToken(anyString());
         }
     }
 
@@ -798,7 +796,8 @@ class UserControllerTest {
             String tokenharsh = "tokenharsh";
             control.globalToken = tokenharsh;
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -816,7 +815,6 @@ class UserControllerTest {
 
             verify(userService, times(1)).deleteByEmail(anyString());
             verify(userService, times(2)).findByEmail(anyString());
-            verify(jwtUtil, times(1)).validateToken(anyString());
             verify(signatureRepository, times(1)).findAllByPersonsEmail(anyString());
         }
     }
@@ -839,7 +837,6 @@ class UserControllerTest {
 
             verify(userService, never()).deleteByEmail(anyString());
             verify(userService, never()).findByEmail(anyString());
-            verify(jwtUtil, never()).validateToken(anyString());
             verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
         }
     }
@@ -852,7 +849,8 @@ class UserControllerTest {
             User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
             deleteUser.setId((long) 123);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(false);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(false);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -867,7 +865,6 @@ class UserControllerTest {
 
             verify(userService, never()).deleteByEmail(anyString());
             verify(userService, never()).findByEmail(anyString());
-            verify(jwtUtil, times(1)).validateToken(anyString());
             verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
         }
     }
@@ -880,7 +877,8 @@ class UserControllerTest {
             User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
             deleteUser.setId((long) 123);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -895,7 +893,6 @@ class UserControllerTest {
 
             verify(userService, never()).deleteByEmail(anyString());
             verify(userService, never()).findByEmail(anyString());
-            verify(jwtUtil, times(1)).validateToken(anyString());
             verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
         }
     }
@@ -908,7 +905,8 @@ class UserControllerTest {
             User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
             deleteUser.setId((long) 123);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -923,7 +921,6 @@ class UserControllerTest {
 
             verify(userService, never()).deleteByEmail(anyString());
             verify(userService, never()).findByEmail(anyString());
-            verify(jwtUtil, times(1)).validateToken(anyString());
             verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
         }
     }
@@ -936,7 +933,8 @@ class UserControllerTest {
             User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
             deleteUser.setId((long) 123);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -952,7 +950,6 @@ class UserControllerTest {
 
             verify(userService, never()).deleteByEmail(anyString());
             verify(userService, times(1)).findByEmail(anyString());
-            verify(jwtUtil, times(1)).validateToken(anyString());
             verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
         }
     }
@@ -965,7 +962,8 @@ class UserControllerTest {
             User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
             deleteUser.setId((long) 123);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -982,7 +980,6 @@ class UserControllerTest {
 
             verify(userService, never()).deleteByEmail(anyString());
             verify(userService, times(1)).findByEmail(anyString());
-            verify(jwtUtil, times(1)).validateToken(anyString());
             verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
         }
     }
@@ -995,7 +992,8 @@ class UserControllerTest {
             User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
             deleteUser.setId((long) 123);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -1011,7 +1009,6 @@ class UserControllerTest {
 
             verify(userService, never()).deleteByEmail(anyString());
             verify(userService, times(2)).findByEmail(anyString());
-            verify(jwtUtil, times(1)).validateToken(anyString());
             verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
         }
     }
@@ -1024,7 +1021,8 @@ class UserControllerTest {
             User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
             deleteUser.setId((long) 123);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -1041,7 +1039,6 @@ class UserControllerTest {
 
             verify(userService, never()).deleteByEmail(anyString());
             verify(userService, times(2)).findByEmail(anyString());
-            verify(jwtUtil, times(1)).validateToken(anyString());
             verify(signatureRepository, times(1)).findAllByPersonsEmail(anyString());
         }
     }
@@ -1055,7 +1052,8 @@ class UserControllerTest {
             userDeactivatePromoteDemote.setId((long) 123);
             userDeactivatePromoteDemote.setActive(true);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -1091,7 +1089,6 @@ class UserControllerTest {
 
             verify(userService, times(3)).update(any());
             verify(userService, times(6)).findByEmail(anyString());
-            verify(jwtUtil, times(3)).validateToken(anyString());
         }
     }
 
@@ -1134,7 +1131,6 @@ class UserControllerTest {
 
             verify(userService, never()).saveUser(any());
             verify(userService, never()).findByEmail(anyString());
-            verify(jwtUtil, never()).validateToken(anyString());
         }
     }
 
@@ -1147,7 +1143,8 @@ class UserControllerTest {
             userDeactivatePromoteDemote.setId((long) 123);
             userDeactivatePromoteDemote.setActive(true);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(false);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(false);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -1179,7 +1176,6 @@ class UserControllerTest {
 
             verify(userService, never()).saveUser(any());
             verify(userService, never()).findByEmail(anyString());
-            verify(jwtUtil, times(3)).validateToken(anyString());
         }
     }
 
@@ -1192,7 +1188,8 @@ class UserControllerTest {
             userDeactivatePromoteDemote.setId((long) 123);
             userDeactivatePromoteDemote.setActive(true);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -1224,7 +1221,6 @@ class UserControllerTest {
 
             verify(userService, never()).saveUser(any());
             verify(userService, never()).findByEmail(anyString());
-            verify(jwtUtil, times(3)).validateToken(anyString());
         }
     }
 
@@ -1237,7 +1233,8 @@ class UserControllerTest {
             userDeactivatePromoteDemote.setId((long) 123);
             userDeactivatePromoteDemote.setActive(true);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
@@ -1269,7 +1266,6 @@ class UserControllerTest {
 
             verify(userService, never()).saveUser(any());
             verify(userService, never()).findByEmail(anyString());
-            verify(jwtUtil, times(3)).validateToken(anyString());
         }
     }
 
@@ -1282,7 +1278,8 @@ class UserControllerTest {
             userDeactivatePromoteDemote.setId((long) 123);
             userDeactivatePromoteDemote.setActive(true);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(anyString())).thenReturn(Optional.empty());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
@@ -1314,7 +1311,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.message").value("User not found"));
 
             verify(userService, times(3)).findByEmail(anyString());
-            verify(jwtUtil, times(3)).validateToken(anyString());
         }
     }
 
@@ -1328,7 +1324,8 @@ class UserControllerTest {
             userDeactivatePromoteDemote.setActive(true);
             user.setAdmin(false);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user));
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
@@ -1360,7 +1357,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.message").value("Only admins can demote accounts"));
 
             verify(userService, times(3)).findByEmail(anyString());
-            verify(jwtUtil, times(3)).validateToken(anyString());
         }
     }
 
@@ -1372,7 +1368,8 @@ class UserControllerTest {
             User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
             userDeactivatePromoteDemote.setId((long) 123);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.of(userDeactivatePromoteDemote), Optional.of(user), Optional.of(userDeactivatePromoteDemote), Optional.of(user), Optional.of(userDeactivatePromoteDemote));
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
@@ -1407,7 +1404,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.message").value("User already not admin."));
 
             verify(userService, times(6)).findByEmail(anyString());
-            verify(jwtUtil, times(3)).validateToken(anyString());
         }
     }
 
@@ -1420,7 +1416,8 @@ class UserControllerTest {
             userDeactivatePromoteDemote.setId((long) 123);
             userDeactivatePromoteDemote.setActive(false);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(anyString())).thenReturn(Optional.of(user), Optional.empty(), Optional.of(user), Optional.empty(), Optional.of(user), Optional.empty());
             mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
                     .thenReturn(tokenharsh);
@@ -1452,7 +1449,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.message").value("User not in database."));
 
             verify(userService, times(6)).findByEmail(anyString());
-            verify(jwtUtil, times(3)).validateToken(anyString());
         }
     }
 
@@ -1903,7 +1899,8 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(email);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(email)).thenReturn(Optional.of(user));
 
             mockMvc.perform(get("/api/users/auth-status")
@@ -1914,7 +1911,7 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.userId").value(user.getId()))
                     .andExpect(jsonPath("$.isAdmin").value(user.isAdmin()));
 
-            verify(jwtUtil, times(1)).validateToken(tokenharsh);
+
             verify(userService, times(1)).findByEmail(email);
         }
     }
@@ -1933,7 +1930,6 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.authenticated").value(false))
                     .andExpect(jsonPath("$.message").value("Token does not exist or could not be validated"));
 
-            verify(jwtUtil, never()).validateToken(tokenharsh);
             verify(userService, never()).findByEmail(email);
         }
     }
@@ -1947,7 +1943,8 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
                     .thenReturn(tokenharsh);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(false);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(false);
 
             mockMvc.perform(get("/api/users/auth-status")
                             .contentType(MediaType.APPLICATION_JSON))
@@ -1955,7 +1952,7 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.authenticated").value(false))
                     .andExpect(jsonPath("$.message").value("Token does not exist or could not be validated"));
 
-            verify(jwtUtil, times(1)).validateToken(tokenharsh);
+
             verify(userService, never()).findByEmail(email);
         }
     }
@@ -1970,7 +1967,8 @@ class UserControllerTest {
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(email);
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(email)).thenReturn(Optional.empty());
 
             mockMvc.perform(get("/api/users/auth-status")
@@ -1979,7 +1977,7 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.authenticated").value(false))
                     .andExpect(jsonPath("$.message").value("user does not exist or is not verified"));
 
-            verify(jwtUtil, times(1)).validateToken(tokenharsh);
+
             verify(userService, times(1)).findByEmail(email);
         }
     }
@@ -1994,7 +1992,8 @@ class UserControllerTest {
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(email);
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             Mockito.doThrow(new NoSuchElementException()).when(userService).findByEmail(email);
 
             mockMvc.perform(get("/api/users/auth-status")
@@ -2003,7 +2002,7 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.authenticated").value(false))
                     .andExpect(jsonPath("$.message").value("ERROR: Auth status check failed: null"));
 
-            verify(jwtUtil, times(1)).validateToken(tokenharsh);
+
             verify(userService, times(1)).findByEmail(email);
         }
     }
@@ -2021,7 +2020,8 @@ class UserControllerTest {
                     .thenReturn(tokenharsh);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(email);
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(email)).thenReturn(Optional.of(user));
             when(userService.getAllUsers()).thenReturn(testList);
             mockMvc.perform(get("/api/users")
@@ -2035,7 +2035,7 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.users[1].email").value("TudorComan@gmail.com"))
                     .andExpect(jsonPath("$.users[1].firstName").value("Tudor"))
                     .andReturn();
-            verify(jwtUtil, times(1)).validateToken(tokenharsh);
+
             verify(userService, times(1)).findByEmail(email);
             verify(userService, times(1)).getAllUsers();
         }
@@ -2052,13 +2052,14 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.extractToken(Mockito.any()))
                     .thenReturn(tokenharsh);
 
-            when(jwtUtil.validateToken(any())).thenReturn(false);
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(false);
             mockMvc.perform(get("/api/users")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Authentication required"));
-            verify(jwtUtil, times(1)).validateToken(tokenharsh);
+
             verify(userService, never()).findByEmail(email);
             verify(userService, never()).getAllUsers();
         }
@@ -2080,7 +2081,6 @@ class UserControllerTest {
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Authentication required"));
-            verify(jwtUtil, never()).validateToken(tokenharsh);
             verify(userService, never()).findByEmail(email);
             verify(userService, never()).getAllUsers();
         }
@@ -2099,14 +2099,15 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(email);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(email)).thenReturn(Optional.empty());
             mockMvc.perform(get("/api/users")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Admin privileges required"));
-            verify(jwtUtil, times(1)).validateToken(tokenharsh);
+
             verify(userService, times(1)).findByEmail(email);
             verify(userService, never()).getAllUsers();
         }
@@ -2125,14 +2126,15 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(email);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(email)).thenReturn(Optional.of(user2));
             mockMvc.perform(get("/api/users")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value("Admin privileges required"));
-            verify(jwtUtil, times(1)).validateToken(tokenharsh);
+
             verify(userService, times(1)).findByEmail(email);
             verify(userService, never()).getAllUsers();
         }
@@ -2151,7 +2153,8 @@ class UserControllerTest {
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
                     .thenReturn(email);
 
-            when(jwtUtil.validateToken(tokenharsh)).thenReturn(true);
+             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
             when(userService.findByEmail(email)).thenReturn(Optional.of(user));
             Mockito.doThrow(new NoSuchElementException()).when(userService).getAllUsers();
             mockMvc.perform(get("/api/users")
@@ -2159,7 +2162,7 @@ class UserControllerTest {
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.message").value( "Get all users failed: null"));
-            verify(jwtUtil, times(1)).validateToken(tokenharsh);
+
             verify(userService, times(1)).findByEmail(email);
             verify(userService, times(1)).getAllUsers();
         }

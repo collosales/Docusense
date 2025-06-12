@@ -21,8 +21,6 @@ import java.util.*;
 
 import static com.doc.docusense.util.JwtTokenUtil.extractToken;
 
-import static com.doc.docusense.util.JwtTokenUtil.extractToken;
-
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -31,7 +29,7 @@ public class UserController {
     private final JwtTokenUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
     private final SignatureRepository signatureRepository;
-    String globalToken = null; // we should change this otherwise the tests fail
+    String globalToken = null;
 
     @Autowired
     public UserController(UserService userService,
