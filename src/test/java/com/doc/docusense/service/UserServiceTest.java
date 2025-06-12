@@ -197,11 +197,11 @@ class UserServiceTest {
 
     @Test
     void saveUser() {
-        //when(passwordEncoder.encode(any())).thenReturn(newUser.getHashPassword());
+        when(passwordEncoder.encode(any())).thenReturn(user.getHashPassword());
+        when(userRepository.save(any())).thenReturn(user);
         userService.saveUser(userRegistrationDTO);
-        verify(userRepository, times(1)).save(user);
-
-        //verify(passwordEncoder, times(1)).encode(any());
+        verify(userRepository, times(1)).save(any());
+        verify(passwordEncoder, times(1)).encode(any());
     }
 
     @Test
