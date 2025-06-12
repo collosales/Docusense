@@ -20,7 +20,7 @@ import java.util.Optional;
 import static com.doc.docusense.commons.Status.REJECTED;
 
 @RestController
-@RequestMapping("/api/sign/")
+@RequestMapping("/api/sign")
 public class SignatureController {
     private final Workflow workflow;
     private final DocumentFacade documentFacade;
@@ -60,6 +60,7 @@ public class SignatureController {
     }
 
     /**
+     * deprecated
      * Signs a document using a user id
      * @param docuId id of document to be signed
      * @param email email of user signing
@@ -86,6 +87,7 @@ public class SignatureController {
     }
 
     /**
+     * deprecated
      * Signs a document using a user's department
      * @param docuId id of document to be signed
      * @param userId id of user signing
@@ -115,10 +117,20 @@ public class SignatureController {
     }
 
     // Modified endpoint using HttpServletRequest
+
+    /**
+     * signs a document provided in the http request
+     * instead of a path variable
+     * @param request http request
+     * @return if the operation was successful or not
+     * you need to provide a document Id as well as a sign boolean,
+     * indicating if you signed or rejected
+     */
     @PostMapping("/this")
     public ResponseEntity<String> signDocument(HttpServletRequest request) {
         // Extract parameters from the request
         String docuIdParam = request.getParameter("docuId");
+        String sign = request.getParameter("sign");
         String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
 
         // Validate and parse parameters
@@ -133,7 +145,7 @@ public class SignatureController {
         try {
             docuId = Long.parseLong(docuIdParam);
         } catch (NumberFormatException e) {
-            return ResponseEntity.status(406).body("Invalid parameter format");
+            return ResponseEntity.status(406).body("Invalid docuId parameter format");
         }
 
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
@@ -143,52 +155,27 @@ public class SignatureController {
         Optional<User> optionalUser = userService.findByEmail(userEmail);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(404).body("User not found");
-
-        try{
-            workflow.hasSignedDocuId(optionalUser.get().getEmail(), docuId);
-            return ResponseEntity.ok().build();
-        } catch (NoSuchElementException e) {
-            if(signByDeptMethod(optionalUser.get().getDept(), docuId))
-                return ResponseEntity.ok().build();
-            return ResponseEntity.status(404).body("Signature not valid for this document");
-        }
-    }
-
-    @PutMapping("/{docuId}/customWdocuId")
-    public ResponseEntity<String> createEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
-        // Extract the string parameter from the request
-        String params = request.getParameter("params");
-        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
-
-        // File not found
-        if(optional.isEmpty())
-            return ResponseEntity.status(404).body("File not found");
-        // Validate that the parameter exists
-        if (params == null || params.trim().isEmpty()) {
-            return ResponseEntity.status(400).body("Missing required parameter: params");
-        }
-
         try {
-            // Convert the string using the static method
-            List<String> emails = RequestBodyParser.convertCustomWorkflowByEmail(params);
-            // Validate that emails were extracted
-            if (emails == null || emails.isEmpty()) {
-                return ResponseEntity.status(400).body("No valid emails found in parameters");
+            boolean b = Boolean.parseBoolean(sign);
+            if(b == false) {
+                workflow.reject(optional.get());
+                return ResponseEntity.status(400).body("Document successfully rejected");
             }
-
-
-            String title = emails.removeFirst();
-
-            workflow.createEmailWorkflow(emails, optional.get());
-            //optional.get().setMax_index(optional.get().getMax_index() + 1);
-            documentFacade.updateMetadata(optional.get());
-            return ResponseEntity.ok("Email workflow created successfully");
-
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body("Error creating email workflow: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.status(406).body("Invalid sign parameter format");
         }
+        try {
+            String s = workflow.signAny(optional.get(), optionalUser.get());
+            return ResponseEntity.ok().body("Signed by" + optionalUser.get().getEmail()+", via : " + s);
+        } catch (Exception e){
+            return ResponseEntity.status(404).body("Signature not found");
+        }
+
     }
 
+    /**
+     * deprecated
+     *
     @PostMapping("/{docuId}/signcustomWdocuId")
     public ResponseEntity<String> signEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         String params = request.getParameter("sign");
@@ -204,7 +191,7 @@ public class SignatureController {
         if(userEmail == null || userEmail.equals(""))
             return ResponseEntity.status(401).body("Not logged in");
         try {
-            String sign = workflow.signCustomByEmail(docuId, userEmail);
+            String sign = workflow.signCustomByEmail(optional.get(), );
         } catch (NoSuchElementException e){
             ResponseEntity.status(406).body("Signature not required yet.");
         }
@@ -213,5 +200,33 @@ public class SignatureController {
             documentFacade.updateMetadata(optional.get());
         }
         return ResponseEntity.status(209).body("Document successfully rejected");
+    }*/
+
+
+    @PutMapping("/workflow/{docuId}/test/{userId}")
+    public ResponseEntity<?> createWorkflowTest(@PathVariable long docuId, @PathVariable long userId){
+        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+
+        // File not found
+        if(optional.isEmpty())
+            return ResponseEntity.status(404).body("File not found");
+
+        // User not found
+        Optional<User> optionalUser = userService.getUserById(userId);
+        if(optionalUser.isEmpty())
+            return ResponseEntity.status(406).body("User not found");
+
+        // User is NOT an admin
+        //if(!userService.validate(userId))
+        //    return ResponseEntity.status(401).body("Not an admin");
+
+
+        try{
+            workflow.makeSign(optional.get(), optionalUser.get());
+        } catch (NoSuchElementException e){
+            return ResponseEntity.status(406).body("User not found");
+        }
+        return ResponseEntity.ok().body("make success");
     }
+
 }

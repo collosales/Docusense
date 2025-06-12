@@ -46,16 +46,21 @@ public class DocumentMetadata {
 
     @Column(name = "status")
     @Enumerated(EnumType.STRING)
-    private Status status;
+    private Status status = Status.UPLOADED;
 
     @Column(name = "custom_workflow")
-    private boolean custom_workflow;
+    private boolean custom_workflow = false;
 
     @Column(name = "status_index")
     private int status_index;
 
     @Column(name = "max_index")
     private int max_index;
+
+    @ManyToOne
+    @JoinColumn(name = "uploader", referencedColumnName = "id")
+    private User uploader;
+
     public DocumentMetadata(){}
 
     public DocumentMetadata(String filename, String mimeType, String extension,
@@ -65,8 +70,6 @@ public class DocumentMetadata {
         this.extension = extension;
         this.size = size;
         this.path = path;
-        this.status = Status.UPLOADED;
-        //this.custom_workflow = false;
     }
 
     /**
