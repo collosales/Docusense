@@ -61,11 +61,11 @@ class DataInitializerTest {
         verify(userService, times(1)).findByEmail(ADMIN_EMAIL);
 
         // Verify that saveUser was called once
-        verify(userService, times(1)).saveUser(any(User.class));
+        verify(userService, times(1)).update(any(User.class));
 
         // Optionally, capture the User object passed to saveUser and assert its properties
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userService).saveUser(userCaptor.capture());
+        verify(userService).update(userCaptor.capture());
         User savedUser = userCaptor.getValue();
 
         assertThat(savedUser.getEmail()).isEqualTo(ADMIN_EMAIL);
@@ -100,7 +100,7 @@ class DataInitializerTest {
         verify(userService, times(1)).findByEmail(ADMIN_EMAIL);
 
         // Verify that saveUser was NEVER called
-        verify(userService, never()).saveUser(any(User.class));
+        verify(userService, never()).update(any(User.class));
     }
 
     /**
@@ -124,6 +124,6 @@ class DataInitializerTest {
         verify(userService, times(1)).findByEmail(ADMIN_EMAIL);
 
         // Verify that saveUser was NEVER called (as the error occurred before that)
-        verify(userService, never()).saveUser(any(User.class));
+        verify(userService, never()).update(any(User.class));
     }
 }
