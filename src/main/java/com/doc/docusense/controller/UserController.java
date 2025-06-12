@@ -133,26 +133,10 @@ public class UserController {
                     .body(Map.of("success", false, "message", "User with this email already exists"));
             }
 
-            // 8. Create new user
-            User newUser = new User();
-            newUser.setEmail(userDto.getEmail().toLowerCase().trim()); // Normalize email
-            newUser.setFirstName(userDto.getFirstName().trim());
-            newUser.setPhoneNumber(userDto.getPhoneNumber() != null ? userDto.getPhoneNumber().trim() : null);
-            newUser.setOfficeLocation(userDto.getOfficeLocation() != null ? userDto.getOfficeLocation().trim() : null);
-            newUser.setDept(userDto.getDept());
-            newUser.setCompanyRole(userDto.getCompanyRole() != null ? userDto.getCompanyRole().trim() : null);
 
-            // 9. Encode password
-            String encodedPassword = passwordEncoder.encode(userDto.getPassword());
-            newUser.setHashPassword(encodedPassword);
-
-            // 10. Set admin-created user properties
-            newUser.setVerified(true); // Admin-created users are auto-verified
-            newUser.setVerificationToken(null); // No verification needed
-            newUser.setAdmin(false); // Default to non-admin (change if creating admin intentionally)
 
             // 11. Save to database
-            userService.saveUser(newUser);
+            User newUser = userService.saveUser(userDto);
 
             // 12. Log the action (replace with proper logging in production)
             System.out.println("Admin " + currentUserEmail + " created user: " + newUser.getEmail());
@@ -305,7 +289,7 @@ public class UserController {
                     .body(Map.of("success", false, "message", "User already deactivated"));
             } else {
                 subject.get().setActive(false);
-                userService.saveUser(subject.get());
+                userService.update(subject.get());
                 return ResponseEntity.status(HttpStatus.OK)
                     .body(Map.of("success", true, "message", "User deactivated"));
             }
@@ -362,7 +346,7 @@ public class UserController {
                     .body(Map.of("success", false, "message", "User already admin."));
             } else {
                 subject.get().setAdmin(true);
-                userService.saveUser(subject.get());
+                userService.update(subject.get());
                 return ResponseEntity.status(HttpStatus.OK)
                     .body(Map.of("success", true, "message", "User promoted!"));
             }
@@ -420,7 +404,7 @@ public class UserController {
                     .body(Map.of("success", false, "message", "User already not admin."));
             } else {
                 subject.get().setAdmin(false);
-                userService.saveUser(subject.get());
+                userService.update(subject.get());
                 return ResponseEntity.status(HttpStatus.OK)
                     .body(Map.of("success", true, "message", "User demoted."));
             }
@@ -468,19 +452,14 @@ public class UserController {
                 }
 
                 // Update existing unverified user instead of creating new one
-                user.setFirstName(dto.getFirstName().trim());
-                user.setPhoneNumber(dto.getPhoneNumber() != null ? dto.getPhoneNumber().trim() : null);
-                user.setOfficeLocation(dto.getOfficeLocation() != null ? dto.getOfficeLocation().trim() : null);
-                user.setDept(dto.getDept());
-                user.setCompanyRole(dto.getCompanyRole() != null ? dto.getCompanyRole().trim() : null);
-                user.setHashPassword(passwordEncoder.encode(dto.getPassword()));
+                user = userService.updateFromDTO(dto);
 
                 // Generate new verification token
                 String token = jwtUtil.generateToken(normalizedEmail);
                 user.setVerificationToken(token);
 
                 // Save the updated user
-                userService.saveUser(user);
+                userService.update(user);
                 System.out.println("INFO: Updated verification token for existing user: " + normalizedEmail);
 
                 return ResponseEntity.ok(Map.of(
@@ -514,7 +493,7 @@ public class UserController {
             newUser.setVerificationToken(verificationToken);
 
             // Save new user - use saveUser method that handles transactions properly
-            userService.saveUser(newUser);
+            userService.update(newUser);
             System.out.println("INFO: Successfully registered new user with ID: " + newUser.getId());
 
             // Verify user was saved properly

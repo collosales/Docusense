@@ -140,9 +140,42 @@ public class UserService implements UserDetailsService {
         userRepository.deleteByEmail(email);
     }
 
-    public void saveUser(User user) {
-        userRepository.save(user);
+    public User saveUser(UserRegistrationDTO userDto) {
+        // 8. Create new user
+        User newUser = new User();
+        newUser.setEmail(userDto.getEmail().toLowerCase().trim()); // Normalize email
+        newUser.setFirstName(userDto.getFirstName().trim());
+        newUser.setPhoneNumber(userDto.getPhoneNumber() != null ? userDto.getPhoneNumber().trim() : null);
+        newUser.setOfficeLocation(userDto.getOfficeLocation() != null ? userDto.getOfficeLocation().trim() : null);
+        newUser.setDept(userDto.getDept());
+        newUser.setCompanyRole(userDto.getCompanyRole() != null ? userDto.getCompanyRole().trim() : null);
+
+        // 9. Encode password
+        String encodedPassword = passwordEncoder.encode(userDto.getPassword());
+        newUser.setHashPassword(encodedPassword);
+
+        // 10. Set admin-created user properties
+        newUser.setVerified(true); // Admin-created users are auto-verified
+        newUser.setVerificationToken(null); // No verification needed
+        newUser.setAdmin(false); // Default to non-admin (change if creating admin intentionally)
+        return userRepository.save(newUser);
     }
+
+    public User update(User user){
+        return userRepository.save(user);
+    }
+
+    public User updateFromDTO(UserRegistrationDTO dto){
+        User user = userRepository.findByEmail(dto.getEmail()).get();
+        user.setFirstName(dto.getFirstName().trim());
+        user.setPhoneNumber(dto.getPhoneNumber() != null ? dto.getPhoneNumber().trim() : null);
+        user.setOfficeLocation(dto.getOfficeLocation() != null ? dto.getOfficeLocation().trim() : null);
+        user.setDept(dto.getDept());
+        user.setCompanyRole(dto.getCompanyRole() != null ? dto.getCompanyRole().trim() : null);
+        user.setHashPassword(passwordEncoder.encode(dto.getPassword()));
+        return userRepository.save(user);
+    }
+
 
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
