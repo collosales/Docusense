@@ -1,6 +1,7 @@
 package com.doc.docusense.service;
 
 import com.doc.docusense.commons.DocumentMetadata;
+import com.doc.docusense.commons.Status;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.util.DocumentDetector;
@@ -70,7 +71,7 @@ public class DocumentService {
             // Detect the file type (default = "unknown" if unavailable)
             String mime = Files.probeContentType(path);
             documentMetadata.setMimeType(mime != null ? mime : "unknown");
-
+            documentMetadata.setStatus(Status.UPLOADED);
             // Get file extension
             String filename = path.getFileName().toString();
             int dotIndex = filename.lastIndexOf(".");
