@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface StatusRepository extends JpaRepository<Custom_Status, Long> {
     List<Custom_Status> findAllByDocumentId(long docuId);
     Optional<Custom_Status> findCustom_StatusByDocument_IdAndIndex(long docuId, long index);
+    List<Custom_Status> findAllByDocumentIdAndAndName(long docuId, String name);
 }

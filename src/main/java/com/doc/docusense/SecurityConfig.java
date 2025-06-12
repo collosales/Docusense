@@ -70,32 +70,33 @@ public class SecurityConfig {
             )
 
             // Configure endpoint access rules
+
             .authorizeHttpRequests(auth -> auth
-                // Public web pages and static resources
-                .requestMatchers(
-                    "/", "/login", "/logini", "/registeri",
-                    "/css/**", "/signup.js", "/images/**",
-                    "/webjars/**", "/h2-console/**", "/documents", "/sign", "/actuator/prometheus", "/api/users/check-email",
-                    "/upload", "/k6/**", "/api/notifications"
-                ).permitAll()
+                    // Public web pages and static resources
+                    .requestMatchers(
+                            "/", "/login", "/logini", "/registeri",
+                            "/css/**", "/signup.js", "/images/**",
+                            "/webjars/**", "/h2-console/**", "/documents", "/sign", "/actuator/prometheus", "/api/users/check-email",
+                            "/upload", "/k6/**", "/api/notifications"
+                    ).permitAll()
 
-                // Public API endpoints (no authentication required)
-                .requestMatchers(
-                    "/api/users/register", "/api/users/verify",
-                    "/api/users/login", "/api/users/auth-status",
-                    "/api/sign/**", "/api/documents/**", "/api/users/**"
-                ).permitAll()
+                    // Public API endpoints (no authentication required)
+                    .requestMatchers(
+                            "/api/users/register", "/api/users/verify",
+                            "/api/users/login", "/api/users/auth-status",
+                            "/api/sign/**", "/api/documents/**", "/api/users/**"
+                    ).permitAll()
 
-                // Protected API endpoints (require JWT authentication
+                    // Protected API endpoints (require JWT authentication
 
-                // Web pages that require authentication
-                .requestMatchers("/upload").authenticated()
+                    // Web pages that require authentication
+                    .requestMatchers("/upload").authenticated()
 
-                // All other requests require authentication
-                .anyRequest().authenticated()
+                    // All other requests require authentication
+                    .anyRequest().authenticated()
             )
 
-            // Add JWT filter for API endpoints
+                // Add JWT filter for API endpoints
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
             // Configure exception handling for REST APIs

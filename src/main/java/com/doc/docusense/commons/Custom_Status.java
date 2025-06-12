@@ -8,7 +8,7 @@ import lombok.Setter;
 import java.util.List;
 
 @Entity
-@Table(name = "SIGNATURE")
+@Table(name = "CSTATUS")
 @Data
 @Getter
 @Setter

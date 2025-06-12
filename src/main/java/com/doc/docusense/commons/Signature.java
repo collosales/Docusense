@@ -34,38 +34,38 @@ public class Signature {
     @Column(name = "isSigned")
     private boolean isSigned;
 
-    /*@Column(name = "isCustomStatus")
+    @Column(name = "index")
+    private long index;
+
+    @Column(name = "isCustomStatus")
     private boolean isCustomStatus;
 
-    @Column(name = "customStatus")
-    private String customStatus;
-
     @Column(name = "enabled")
-    private boolean enabled;*/
+    private boolean enabled;
 
     public Signature(DocumentMetadata document, User persons, Dept dept) {
         this.document = document;
         this.persons = persons;
         this.dept = dept;
         this.isSigned = false;
-        //this.isCustomStatus = false;
-        //this.enabled = true;
+        this.isCustomStatus = false;
+        this.enabled = true;
     }
 
     public Signature(DocumentMetadata document, User persons) {
         this.document = document;
         this.persons = persons;
         this.isSigned = false;
-        //this.isCustomStatus = false;
-        //this.enabled = true;
+        this.isCustomStatus = false;
+        this.enabled = true;
     }
 
     public Signature(DocumentMetadata document, Dept dept) {
         this.document = document;
         this.dept = dept;
         this.isSigned = false;
-        //this.isCustomStatus = false;
-        //this.enabled = true;
+        this.isCustomStatus = false;
+        this.enabled = true;
     }
 
 

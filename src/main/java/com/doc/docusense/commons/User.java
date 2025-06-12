@@ -61,6 +61,9 @@ public class User {
     @Column(name = "isActive")
     private boolean isActive = true;
 
+    @Column(name = "canMW")
+    private boolean canMW = false;
+
     public User(String email, String firstName, String surname, String phoneNumber, String officeLocation, Dept dept,
                 String companyRole, String hashPassword) {
         this.email = email;
