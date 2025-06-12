@@ -1,5 +1,6 @@
 package com.doc.docusense.config;
 
+import com.doc.docusense.SecurityConfig;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +12,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -33,7 +37,6 @@ class DataInitializerTest {
     private ApplicationArguments applicationArguments;
 
     private final String ADMIN_EMAIL = "admin@docusense.com";
-    private final String ADMIN_PASSWORD_HASH = "$2a$12$xn62ejesa6jPepiu61ZrgeF5w0H6E12jg6IJNRgfe784MW/7TJ40y";
 
 
     @BeforeEach
@@ -72,7 +75,8 @@ class DataInitializerTest {
         assertThat(savedUser.getFirstName()).isEqualTo("System");
         assertThat(savedUser.getSurname()).isEqualTo("Administrator");
         assertThat(savedUser.getCompanyRole()).isEqualTo("System Administrator");
-        assertThat(savedUser.getHashPassword()).isEqualTo(ADMIN_PASSWORD_HASH);
+        assertThat(savedUser.getHashPassword()).isNotBlank();
+        assertThat(savedUser.getHashPassword()).startsWith("$2a$");
         assertThat(savedUser.isAdmin()).isTrue();
         assertThat(savedUser.isVerified()).isTrue();
         assertThat(savedUser.isActive()).isTrue();

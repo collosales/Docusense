@@ -4,6 +4,7 @@ import com.doc.docusense.commons.User;
 import com.doc.docusense.commons.Dept;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
+import lombok.Getter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -43,14 +44,9 @@ public class DataInitializer implements ApplicationRunner {
                 adminUser.setOfficeLocation("Head Office");
                 adminUser.setDept(Dept.LEGAL);
                 adminUser.setCompanyRole("System Administrator");
-                PasswordEncoder encoder = new BCryptPasswordEncoder();
-                //DaoAuthenticationProvider provider = new DaoAuthenticationProvider(encoder);
-                adminUser.setHashPassword(encoder.encode("b"));
+                adminUser.setHashPassword("$2a$10$.H0TQTQN3r5t/UYX/.AYw.Gplx2uyBHYJ4yFX5EFAWyEtQuGJi9we");
                 adminUser.setAdmin(true);
                 adminUser.setVerified(true);
-//                adminUser.setVerificationToken("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyQHMiLCJpYXQiOjE3NDczMTk2NzUsImV4cCI6MTc0NzQwNjA3NX0.nUeEgUT_gKjlDXPo8b9hU9KZRML77Fvd5jbRHhU_COMPLETE_TOKEN_HERE");
-//                adminUser.setVerificationToken(JwtTokenUtil.generateToken("admin@docusense.com"));
-
                 adminUser.setActive(true);
                 adminUser.setCanMW(true);
 
@@ -63,4 +59,5 @@ public class DataInitializer implements ApplicationRunner {
             logger.error("Error creating admin user: ", e);
         }
     }
+
 }
