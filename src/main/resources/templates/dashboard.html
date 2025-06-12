@@ -500,14 +500,15 @@
     async function logout(event) {
         event.preventDefault(); // prevent form submit or page reload
 
-        const token = localStorage.getItem('token');
+        // Clear token from localStorage
+        localStorage.removeItem('jwt_token');
 
         try {
             await fetch('/api/users/logout', {
                 method: 'POST',
+                // If token is required here for server invalidation, retrieve it again
                 headers: {
-                    // Send token if it's in header
-                    'Authorization': token ? `Bearer ${token}` : ''
+                    'Authorization': localStorage.getItem('jwt_token') ? `Bearer ${localStorage.getItem('jwt_token')}` : ''
                 },
                 credentials: 'include'
             });
@@ -516,12 +517,13 @@
             // Optionally continue with clearing local data anyway
         }
 
-        // Clear cookie
-        document.cookie = 'token=; Max-Age=0; path=/;';
+        // Clear cookie too (if any)
+        document.cookie = 'jwt_token=; Max-Age=0; path=/;';
 
         // Redirect to login
         window.location.href = '/login.html';
     }
+
 
 
     // Modal functions

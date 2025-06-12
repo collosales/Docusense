@@ -54,15 +54,15 @@ public class JwtTokenUtil {
             .compact();
     }
 
-    public boolean validateToken(String token) {
+    public static boolean validateToken(String token) {
         return !isTokenBlacklisted(token) && !isTokenExpired(token);
     }
 
-    public boolean isTokenBlacklisted(String token) {
+    public static boolean isTokenBlacklisted(String token) {
         return blacklistedTokens.contains(token);
     }
 
-    public void invalidateToken(String token) {
+    public static void invalidateToken(String token) {
         if (token != null && !token.isEmpty()) {
             blacklistedTokens.add(token);
             System.out.println("DEBUG: Token added to blacklist");
@@ -79,11 +79,11 @@ public class JwtTokenUtil {
             .getSubject();
     }
 
-    private boolean isTokenExpired(String token) {
+    private static boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
     }
 
-    private Date extractExpiration(String token) {
+    private static Date extractExpiration(String token) {
         JwtParser jwtParser = Jwts.parserBuilder()
             .setSigningKey(SECRET_KEY)
             .build();
@@ -93,8 +93,12 @@ public class JwtTokenUtil {
             .getExpiration();
     }
 
-    // Make this method non-static and add debugging
-    // Add this method to your JwtTokenUtil class or update the existing one
+    /**
+     * Extracts the JWT token from the HTTP request.
+     * Checks in order: Authorization header, cookies, and request parameter.
+     * @param request HttpServletRequest containing the JWT token
+     * @return the extracted JWT token if present, otherwise null
+     */
     public static String extractToken(HttpServletRequest request) {
         System.out.println("DEBUG: Extracting token from request");
 

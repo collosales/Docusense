@@ -70,13 +70,14 @@ public class SecurityConfig {
                 )
 
                 // Configure endpoint access rules
+
                 .authorizeHttpRequests(auth -> auth
                         // Public web pages and static resources
                         .requestMatchers(
-                                "/", "/login", "/logini", "/registeri",
+                                "/", "/login", "/logini", "/registeri", "/dashboard",
                                 "/css/**", "/signup.js", "/images/**",
                                 "/webjars/**", "/h2-console/**", "/documents", "/sign", "/actuator/prometheus", "/api/users/check-email",
-                                "/upload", "/dashboard", "/k6/**", "/api/notifications"
+                                "/upload", "/k6/**", "/api/notifications/", "/api/users/logout"
                         ).permitAll()
 
                         // Public API endpoints (no authentication required)
@@ -129,4 +130,3 @@ public class SecurityConfig {
         return http.build();
     }
 }
-

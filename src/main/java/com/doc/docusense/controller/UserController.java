@@ -1,7 +1,5 @@
 package com.doc.docusense.controller;
 
-import static com.doc.docusense.util.JwtTokenUtil.extractToken;
-
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.SignatureRepository;
@@ -30,6 +28,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import static com.doc.docusense.util.JwtTokenUtil.extractToken;
 
 @RestController
 @RequestMapping("/api/users")
@@ -612,17 +612,19 @@ public class UserController {
     public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) {
         String token = JwtTokenUtil.extractToken(request);
         if (token != null) {
-            jwtUtil.invalidateToken(token);
+            JwtTokenUtil.invalidateToken(token);
         }
 
         // Invalidate cookie (must match name and path)
-        ResponseCookie clearedCookie = ResponseCookie.from("jwt-token", "")
+        ResponseCookie clearedCookie = ResponseCookie.from("jwt_token", "")
                 .path("/")
                 .maxAge(0)
-                .httpOnly(true) // if you use HttpOnly
-                .sameSite("Strict") // optional
-                .secure(true) // only if using HTTPS
+                .httpOnly(false)
+                .sameSite("Strict")
+//                .secure(isProductionEnvironment()) // conditional secure flag
                 .build();
+        response.setHeader(HttpHeaders.SET_COOKIE, clearedCookie.toString());
+
 
         response.setHeader(HttpHeaders.SET_COOKIE, clearedCookie.toString());
 
@@ -637,13 +639,13 @@ public class UserController {
             // Use the same extractToken method consistently
             String token = extractToken(request);
 
-            if (token == null || !jwtUtil.validateToken(token)) {
+            if (token == null || !JwtTokenUtil.validateToken(token)) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("authenticated", false, "message", "Token does not exist or could not be validated"));
             }
 
 
-            String email = jwtUtil.extractEmail(token);
+            String email = JwtTokenUtil.extractEmail(token);
             Optional<User> userOpt = userService.findByEmail(email);
 
             if (userOpt.isPresent() && userOpt.get().isVerified()) {
@@ -674,12 +676,12 @@ public class UserController {
     public ResponseEntity<?> getAllUsers(HttpServletRequest request) {
         try {
             String token = extractToken(request);
-            if (token == null || !jwtUtil.validateToken(token)) {
+            if (token == null || !JwtTokenUtil.validateToken(token)) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("success", false, "message", "Authentication required"));
             }
 
-            String currentUserEmail = jwtUtil.extractEmail(token);
+            String currentUserEmail = JwtTokenUtil.extractEmail(token);
             Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
 
             if (currentUserOpt.isEmpty() || !currentUserOpt.get().isAdmin()) {
