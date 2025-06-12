@@ -134,8 +134,6 @@ public class UserController {
                     .body(Map.of("success", false, "message", "User with this email already exists"));
             }
 
-
-
             // 11. Save to database
             User newUser = userService.saveUser(userDto);
 

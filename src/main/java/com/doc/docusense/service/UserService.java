@@ -141,7 +141,7 @@ public class UserService implements UserDetailsService {
     }
 
     public User saveUser(UserRegistrationDTO userDto) {
-        // 8. Create new user
+        // 1. Create new user
         User newUser = new User();
         newUser.setEmail(userDto.getEmail().toLowerCase().trim()); // Normalize email
         newUser.setFirstName(userDto.getFirstName().trim());
@@ -150,11 +150,11 @@ public class UserService implements UserDetailsService {
         newUser.setDept(userDto.getDept());
         newUser.setCompanyRole(userDto.getCompanyRole() != null ? userDto.getCompanyRole().trim() : null);
 
-        // 9. Encode password
+        // 2. Encode password
         String encodedPassword = passwordEncoder.encode(userDto.getPassword());
         newUser.setHashPassword(encodedPassword);
 
-        // 10. Set admin-created user properties
+        // 3. Set admin-created user properties
         newUser.setVerified(true); // Admin-created users are auto-verified
         newUser.setVerificationToken(null); // No verification needed
         newUser.setAdmin(false); // Default to non-admin (change if creating admin intentionally)
