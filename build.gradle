@@ -25,16 +25,6 @@ repositories {
 }
 
 
-ext {
-    set('springAiVersion', "1.0.0")
-}
-
-dependencyManagement {
-    imports {
-        mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
-    }
-}
-
 
 
 dependencies {
@@ -50,8 +40,6 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webflux'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
 
-    implementation 'org.springframework.ai:spring-ai-starter-model-ollama'
-    implementation 'org.springframework.ai:spring-ai-starter-model-openai'
     // Lombok
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
@@ -234,4 +222,10 @@ jacocoTestCoverageVerification {
 // Ensure clean build
 clean {
     delete 'chromedriver.exe', 'geckodriver.exe'  // Clean up any downloaded drivers
+}
+
+task runAI(type: Exec) {
+    group = 'application'
+    description = 'Run the ai module'
+    commandLine './gradlew', ':AI_microservice:bootRun'
 }
