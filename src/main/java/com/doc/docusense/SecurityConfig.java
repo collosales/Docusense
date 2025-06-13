@@ -59,73 +59,73 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            // Configure CSRF - disable for APIs, allow for web forms
-            .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/api/**", "/h2-console/**")
-            )
+                // Configure CSRF - disable for APIs, allow for web forms
+                .csrf(csrf -> csrf
+                        .ignoringRequestMatchers("/api/**", "/h2-console/**")
+                )
 
-            // Allow frame access for H2 console
-            .headers(headers -> headers
-                .frameOptions(frame -> frame.sameOrigin())
-            )
+                // Allow frame access for H2 console
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.sameOrigin())
+                )
 
-            // Configure endpoint access rules
+                // Configure endpoint access rules
 
-            .authorizeHttpRequests(auth -> auth
-                    // Public web pages and static resources
-                    .requestMatchers(
-                            "/", "/login", "/logini", "/registeri",
-                            "/css/**", "/signup.js", "/images/**",
-                            "/webjars/**", "/h2-console/**", "/documents", "/sign", "/actuator/prometheus", "/api/users/check-email",
-                            "/upload", "/k6/**", "/api/notifications"
-                    ).permitAll()
+                .authorizeHttpRequests(auth -> auth
+                        // Public web pages and static resources
+                        .requestMatchers(
+                                "/", "/login", "/logini", "/registeri", "/dashboard",
+                                "/css/**", "/signup.js", "/images/**",
+                                "/webjars/**", "/h2-console/**", "/documents", "/sign", "/actuator/prometheus", "/api/users/check-email",
+                                "/upload", "/k6/**", "/api/notifications/", "/api/users/logout"
+                        ).permitAll()
 
-                    // Public API endpoints (no authentication required)
-                    .requestMatchers(
-                            "/api/users/register", "/api/users/verify",
-                            "/api/users/login", "/api/users/auth-status",
-                            "/api/sign/**", "/api/documents/**", "/api/users/**"
-                    ).permitAll()
+                        // Public API endpoints (no authentication required)
+                        .requestMatchers(
+                                "/api/users/register", "/api/users/verify",
+                                "/api/users/login", "/api/users/auth-status",
+                                "/api/sign/**", "/api/documents/**", "/api/users/**"
+                        ).permitAll()
 
-                    // Protected API endpoints (require JWT authentication
+                        // Protected API endpoints (require JWT authentication
 
-                    // Web pages that require authentication
-                    .requestMatchers("/upload").authenticated()
+                        // Web pages that require authentication
+                        .requestMatchers("/dashboard").authenticated()
 
-                    // All other requests require authentication
-                    .anyRequest().authenticated()
-            )
+                        // All other requests require authentication
+                        .anyRequest().authenticated()
+                )
 
                 // Add JWT filter for API endpoints
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
-            // Configure exception handling for REST APIs
-            .exceptionHandling(ex -> ex
-                .authenticationEntryPoint(new RestAuthenticationEntryPoint())
-                .accessDeniedHandler(new RestAccessDeniedHandler())
-            )
+                // Configure exception handling for REST APIs
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(new RestAuthenticationEntryPoint())
+                        .accessDeniedHandler(new RestAccessDeniedHandler())
+                )
 
-            // Form login configuration for web pages only
-            .formLogin(form -> form
-                .loginPage("/logini")
-                .loginProcessingUrl("/perform_login")
-                .defaultSuccessUrl("/upload", true)
-                .failureUrl("/logini?error=true")
-                .permitAll()
-            )
+                // Form login configuration for web pages only
+                .formLogin(form -> form
+                        .loginPage("/logini")
+                        .loginProcessingUrl("/perform_login")
+                        .defaultSuccessUrl("/dashboard", true)
+                        .failureUrl("/logini?error=true")
+                        .permitAll()
+                )
 
-            // Session management - hybrid approach
-            .sessionManagement(session -> session
-                    .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                // This allows sessions for web pages but JWT filter handles API auth
-            )
+                // Session management - hybrid approach
+                .sessionManagement(session -> session
+                                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        // This allows sessions for web pages but JWT filter handles API auth
+                )
 
-            .logout(logout -> logout
-                .logoutRequestMatcher(new AntPathRequestMatcher("/api/users/logout"))
-                .logoutSuccessUrl("/logini")
-                .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
-            );
+                .logout(logout -> logout
+                        .logoutRequestMatcher(new AntPathRequestMatcher("/api/users/logout"))
+                        .logoutSuccessUrl("/logini")
+                        .invalidateHttpSession(true)
+                        .deleteCookies("JSESSIONID", "jwt_token")
+                );
 
         return http.build();
     }

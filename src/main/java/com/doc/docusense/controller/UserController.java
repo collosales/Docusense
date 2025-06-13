@@ -10,7 +10,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +29,7 @@ public class UserController {
     private final JwtTokenUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
     private final SignatureRepository signatureRepository;
-    String globalToken = null; // we should change this otherwise the tests fail
+    String globalToken = null;
 
     @Autowired
     public UserController(UserService userService,
@@ -73,7 +75,6 @@ public class UserController {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("success", false, "message", "Invalid authentication token"));
             }
-
 
             // 2. Verify the authenticated user exists and is admin
             Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
@@ -564,6 +565,31 @@ public class UserController {
         }
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) {
+        String token = JwtTokenUtil.extractToken(request);
+        if (token != null) {
+            JwtTokenUtil.invalidateToken(token);
+        }
+
+        // Invalidate cookie (must match name and path)
+        ResponseCookie clearedCookie = ResponseCookie.from("jwt_token", "")
+                .path("/")
+                .maxAge(0)
+                .httpOnly(false)
+                .sameSite("Strict")
+//                .secure(isProductionEnvironment()) // conditional secure flag
+                .build();
+        response.setHeader(HttpHeaders.SET_COOKIE, clearedCookie.toString());
+
+
+        response.setHeader(HttpHeaders.SET_COOKIE, clearedCookie.toString());
+
+        return ResponseEntity.ok().body("Logged out");
+    }
+
+
+
     @GetMapping("/auth-status")
     public ResponseEntity<?> checkAuthStatus(HttpServletRequest request) {
         try {
@@ -576,7 +602,7 @@ public class UserController {
             }
 
 
-            String email = jwtUtil.extractEmail(token);
+            String email = JwtTokenUtil.extractEmail(token);
             Optional<User> userOpt = userService.findByEmail(email);
 
             if (userOpt.isPresent() && userOpt.get().isVerified()) {
@@ -607,12 +633,12 @@ public class UserController {
     public ResponseEntity<?> getAllUsers(HttpServletRequest request) {
         try {
             String token = extractToken(request);
-            if (token == null || !jwtUtil.validateToken(token)) {
+            if (token == null || !JwtTokenUtil.validateToken(token)) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("success", false, "message", "Authentication required"));
             }
 
-            String currentUserEmail = jwtUtil.extractEmail(token);
+            String currentUserEmail = JwtTokenUtil.extractEmail(token);
             Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
 
             if (currentUserOpt.isEmpty() || !currentUserOpt.get().isAdmin()) {

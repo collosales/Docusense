@@ -267,7 +267,7 @@
             const hasValidToken = await validateStoredToken();
             if (hasValidToken) {
                 console.log('Valid JWT token found, redirecting to index');
-                window.location.href = '/index';
+                window.location.href = '/dashboard';
                 return;
             }
 
@@ -284,7 +284,7 @@
                 const data = await response.json();
                 if (data.authenticated) {
                     console.log('Cookie-based authentication found, redirecting to index');
-                    window.location.href = '/index';
+                    window.location.href = '/dashboard';
                 }
             }
         } catch (error) {
@@ -393,7 +393,7 @@
                 }
 
                 // Redirect to index page
-                window.location.href = '/index';
+                window.location.href = '/dashboard';
 
             } else {
                 // Show appropriate error message based on response

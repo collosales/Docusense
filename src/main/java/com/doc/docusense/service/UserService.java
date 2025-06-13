@@ -87,19 +87,22 @@ public class UserService implements UserDetailsService {
      */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-
         Optional<User> user = userRepository.findByEmail(username);
         if (user.isPresent()) {
             var userObj = user.get();
+
+            String role = userObj.isAdmin() ? "ADMIN" : "USER";
+
             return org.springframework.security.core.userdetails.User.builder()
-                .username(userObj.getEmail())
-                .password(userObj.getHashPassword())
-                .roles("USER")
-                .build();
+                    .username(userObj.getEmail())
+                    .password(userObj.getHashPassword())
+                    .roles(role) // Spring will prefix with ROLE_
+                    .build();
         } else {
             throw new UsernameNotFoundException(username);
         }
     }
+
 
     public User authenticate(String email, String password) {
         Optional<User> userOpt = userRepository.findByEmail(email);
