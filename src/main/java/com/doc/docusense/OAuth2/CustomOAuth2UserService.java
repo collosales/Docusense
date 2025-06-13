@@ -34,9 +34,11 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
     private User processOAuth2User(String email, String name, String providerId, String provider, OAuth2User oAuth2User) {
         Optional<User> userOptional = userRepository.findByEmail(email);
 
-        User user;
-        user = userOptional.get();
-        userRepository.save(user);
+        User user = new User();
+        if(userOptional.isPresent()) {
+            user = userOptional.get();
+            userRepository.save(user);
+        }
         return user;
     }
 }

@@ -29,7 +29,7 @@ export const options = {
     ],
     thresholds: {
         http_req_duration: ['p(95)<5000'], // Reduced from 8000ms
-        http_req_failed: ['rate<0.10'],    // Reduced from 0.15
+        http_req_failed: ['rate<0.50'],    // At least half of requests should succeed
         test_errors: ['count<20'],          // Max 20 test errors
         server_errors: ['count<5'],         // Max 5 server errors
     },

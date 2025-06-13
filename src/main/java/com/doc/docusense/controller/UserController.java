@@ -7,6 +7,7 @@ import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
+import io.jsonwebtoken.security.SignatureException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -576,7 +577,7 @@ public class UserController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) throws SignatureException {
         String token = JwtTokenUtil.extractToken(request);
         if (token != null) {
             JwtTokenUtil.invalidateToken(token);
