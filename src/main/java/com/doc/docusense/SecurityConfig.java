@@ -77,7 +77,7 @@ public class SecurityConfig {
                                 "/", "/login", "/logini", "/registeri", "/dashboard",
                                 "/css/**", "/signup.js", "/images/**",
                                 "/webjars/**", "/h2-console/**", "/documents", "/sign", "/actuator/prometheus", "/api/users/check-email",
-                                "/upload", "/k6/**", "/api/notifications/", "/api/users/logout"
+                                "/upload", "/k6/**", "/api/notifications/", "/api/users/logout", "/login.html"
                         ).permitAll()
 
                         // Public API endpoints (no authentication required)
