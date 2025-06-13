@@ -200,6 +200,8 @@ class HtmlControllerTest {
     @Test
     void checkAuthStatusException() throws Exception {
         try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("token");
             mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
                     .thenReturn(true);
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
