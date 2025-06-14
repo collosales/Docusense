@@ -28,8 +28,7 @@ import java.util.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
 class UserControllerTest {
@@ -1885,6 +1884,36 @@ class UserControllerTest {
                     .andExpect(jsonPath("$.message").value("Login failed: null"));
 
             verify(userService, times(1)).authenticate(email, password);
+        }
+    }
+
+    @Test
+    void logout() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String tokenharsh = "tokenharsh";
+            control.globalToken = tokenharsh;
+
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(tokenharsh);
+
+            mockMvc.perform(post("/api/users/logout")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string("Logged out"));;
+
+        }
+    }
+
+    @Test
+    void logoutNulltoken() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(control.globalToken);
+
+            mockMvc.perform(post("/api/users/logout")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string("Logged out"));;
         }
     }
 
