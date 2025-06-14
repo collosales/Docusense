@@ -1899,7 +1899,7 @@ class UserControllerTest {
             mockMvc.perform(post("/api/users/logout")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk())
-                    .andExpect(content().string("Logged out"));;
+                    .andExpect(content().string("Logged out"));
 
         }
     }
