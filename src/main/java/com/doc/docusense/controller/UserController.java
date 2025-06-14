@@ -1,13 +1,21 @@
 package com.doc.docusense.controller;
 
+import static com.doc.docusense.util.JwtTokenUtil.extractToken;
+
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
+import io.jsonwebtoken.security.SignatureException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -15,11 +23,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.*;
-
-import static com.doc.docusense.util.JwtTokenUtil.extractToken;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users")
@@ -566,7 +577,7 @@ public class UserController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) throws SignatureException {
         String token = JwtTokenUtil.extractToken(request);
         if (token != null) {
             JwtTokenUtil.invalidateToken(token);
@@ -574,20 +585,19 @@ public class UserController {
 
         // Invalidate cookie (must match name and path)
         ResponseCookie clearedCookie = ResponseCookie.from("jwt_token", "")
-                .path("/")
-                .maxAge(0)
-                .httpOnly(false)
-                .sameSite("Strict")
+            .path("/")
+            .maxAge(0)
+            .httpOnly(false)
+            .sameSite("Strict")
 //                .secure(isProductionEnvironment()) // conditional secure flag
-                .build();
+            .build();
         response.setHeader(HttpHeaders.SET_COOKIE, clearedCookie.toString());
 
 
         response.setHeader(HttpHeaders.SET_COOKIE, clearedCookie.toString());
-
+        globalToken = null;
         return ResponseEntity.ok().body("Logged out");
     }
-
 
 
     @GetMapping("/auth-status")
