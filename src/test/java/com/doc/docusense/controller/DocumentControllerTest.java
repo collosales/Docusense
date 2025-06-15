@@ -253,6 +253,17 @@ class DocumentControllerTest {
     }
 
     @Test
+    void getStatus2() throws Exception {
+        documentMetadata.setCustom_workflow(true);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        mockMvc.perform(get("/api/documents/workflow/{docuId}", documentMetadata.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("")));
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
+    }
+
+    @Test
     void getNotStatus() throws Exception {
         when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
         mockMvc.perform(get("/api/documents/workflow/{docuId}", documentMetadata.getId())
@@ -670,11 +681,37 @@ class DocumentControllerTest {
 
 
     @Test
-    void createEmailCustomWorkflow() {
+    void createEmailCustomWorkflow() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            when(workflow.eStatusByDocAndName(any(DocumentMetadata.class), anyString())).thenReturn(true);
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuIdEmail")
+                            .param("title", documentMetadata.getFilename())
+                            .param("emails", user.getEmail())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Email workflow created successfully")));
+            verify(workflow).addCustomStatus(documentMetadata, documentMetadata.getFilename(), List.of(user.getEmail()), List.of());
+        }
     }
 
     @Test
-    void createDeptsCustomWorkflow() {
+    void createDeptsCustomWorkflow() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            when(workflow.eStatusByDocAndName(any(DocumentMetadata.class), anyString())).thenReturn(true);
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuIdDept")
+                            .param("title", documentMetadata.getFilename())
+                            .param("depts", user.getDept().toString())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Email workflow created successfully")));
+            verify(workflow).addCustomStatus(documentMetadata, documentMetadata.getFilename(), List.of(), List.of(user.getDept()));
+        }
     }
 
     @Test
@@ -736,34 +773,6 @@ class DocumentControllerTest {
             verify(workflow, never()).reapprove(any());
         }
     }
-
-
-//    void createEmailCustomWorkflow() throws Exception {
-//        HttpServletRequest request = mock(HttpServletRequest.class);
-//        docu.setId(0);
-//        User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
-//        user.setId((long) 0);
-//
-//        when(facade.getById(docu.getId())).thenReturn(optional);
-//        when(workflow.createEmailWorkflow(List.of("harshm1624@gmail.com"), optional.get())).thenReturn(true);
-//        doNothing().when(facade).updateMetadata(optional.get());
-//        when(request.getParameter(anyString())).thenReturn("parameterString");
-//        MvcResult result = mockMvc.perform(put("/api/sign/" + docu.getId() + "/customWdocuId" )
-//                        .contentType(MediaType.APPLICATION_JSON))
-//                .andReturn();
-//
-//        assertEquals(200, result.getResponse().getStatus());
-//
-//        //
-//        //yet to mock static method; fix later
-//        //List<String> emails = RequestBodyParser.convertCustomWorkflowByEmail(params);
-//
-//        Mockito.verify(facade).getById(docu.getId());
-//        Mockito.verify(facade).updateMetadata(optional.get());
-//        Mockito.verify(request).getParameter(anyString());
-//        Mockito.verify(workflow).createEmailWorkflow(List.of(), optional.get());
-//    }
-
 
     @Test
     void delete() {
