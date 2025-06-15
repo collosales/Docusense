@@ -7,6 +7,7 @@ import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.facade.DocumentFacade;
 import com.doc.docusense.service.UserService;
+import com.doc.docusense.util.JwtTokenUtil;
 import com.doc.docusense.workflow.Workflow;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -248,6 +250,17 @@ class DocumentControllerTest {
                 .andExpect(content().string(containsString("UPLOADED")));
         verify(mockFacade, times(1)).getById(documentMetadata.getId());
         verify(workflow, times(1)).checkAndUpdateStatus(documentMetadata);
+    }
+
+    @Test
+    void getStatus2() throws Exception {
+        documentMetadata.setCustom_workflow(true);
+        when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+        mockMvc.perform(get("/api/documents/workflow/{docuId}", documentMetadata.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("")));
+        verify(mockFacade, times(1)).getById(documentMetadata.getId());
     }
 
     @Test
@@ -536,6 +549,230 @@ class DocumentControllerTest {
                 .andExpect(content().string(containsString("User not found")));
     }
 
+    @Test
+    void getMyFiles() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(workflow.getAllMine(anyString())).thenReturn(List.of(documentMetadata, documentMetadata2));
+            mockMvc.perform(get("/api/documents/mine", documentMetadata.getId())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$.length()").value(2))
+                    .andExpect(jsonPath("$[0].filename").value("DocuIntelligence.pdf"))
+                    .andExpect(jsonPath("$[1].filename").value("DocuIntelligence.docx"));
+            verify(workflow).getAllMine(anyString());
+        }
+    }
+
+    @Test
+    void getMyFilesException() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(workflow.getAllMine(anyString())).thenThrow(new NoSuchElementException());
+            mockMvc.perform(get("/api/documents/mine", documentMetadata.getId())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string(containsString("Files not found")));
+            verify(workflow).getAllMine(anyString());
+        }
+    }
+
+    @Test
+    void createMixedCustomWorkflow() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            when(workflow.eStatusByDocAndName(any(DocumentMetadata.class), anyString())).thenReturn(true);
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuId")
+                            .param("title", documentMetadata.getFilename())
+                            .param("emails", user.getEmail())
+                            .param("depts", user.getDept().toString())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Email workflow created successfully")));
+            verify(workflow).addCustomStatus(documentMetadata, documentMetadata.getFilename(), List.of(user.getEmail()), List.of(user.getDept()));
+        }
+    }
+
+    @Test
+    void createMixedCustomWorkflowNoDocu() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuId")
+                            .param("title", documentMetadata.getFilename())
+                            .param("emails", user.getEmail())
+                            .param("depts", user.getDept().toString())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string(containsString("File not found")));
+        }
+    }
+
+    @Test
+    void createMixedCustomWorkflowNoTitle() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuId")
+                            .param("emails", user.getEmail())
+                            .param("depts", user.getDept().toString())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().is4xxClientError())
+                    .andExpect(content().string(containsString("Missing required parameter: title")));
+        }
+    }
+
+    @Test
+    void createMixedCustomWorkflowNoTitle2() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuId")
+                            .param("title", " ")
+                            .param("emails", user.getEmail())
+                            .param("depts", user.getDept().toString())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().is4xxClientError())
+                    .andExpect(content().string(containsString("Missing required parameter: title")));
+        }
+    }
+
+    @Test
+    void createMixedCustomWorkflowExistingstatus() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuId")
+                            .param("title", documentMetadata.getFilename())
+                            .param("emails", user.getEmail())
+                            .param("depts", user.getDept().toString())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isMethodNotAllowed())
+                    .andExpect(content().string(containsString("Status already exists.")));
+        }
+    }
+
+    @Test
+    void createMixedCustomWorkflowException() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            when(workflow.eStatusByDocAndName(any(DocumentMetadata.class), anyString())).thenReturn(true);
+            doThrow(new NoSuchElementException()).when(workflow).addCustomStatus(any(), any(), any(), any());
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuId")
+                            .param("title", documentMetadata.getFilename())
+                            .param("emails", user.getEmail())
+                            .param("depts", user.getDept().toString())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().is5xxServerError())
+                    .andExpect(content().string(containsString("Error creating email workflow: ")));
+        }
+    }
+
+
+    @Test
+    void createEmailCustomWorkflow() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            when(workflow.eStatusByDocAndName(any(DocumentMetadata.class), anyString())).thenReturn(true);
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuIdEmail")
+                            .param("title", documentMetadata.getFilename())
+                            .param("emails", user.getEmail())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Email workflow created successfully")));
+            verify(workflow).addCustomStatus(documentMetadata, documentMetadata.getFilename(), List.of(user.getEmail()), List.of());
+        }
+    }
+
+    @Test
+    void createDeptsCustomWorkflow() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            when(workflow.eStatusByDocAndName(any(DocumentMetadata.class), anyString())).thenReturn(true);
+            mockMvc.perform(put("/api/documents/" + documentMetadata.getId() + "/customWdocuIdDept")
+                            .param("title", documentMetadata.getFilename())
+                            .param("depts", user.getDept().toString())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Email workflow created successfully")));
+            verify(workflow).addCustomStatus(documentMetadata, documentMetadata.getFilename(), List.of(), List.of(user.getDept()));
+        }
+    }
+
+    @Test
+    void reset() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNonAuthoritativeInformation())
+                    .andExpect(content().string(containsString("Document reevaluation has started")));
+            verify(mockFacade).getById(anyLong());
+            verify(workflow).reapprove(any());
+        }
+    }
+
+    @Test
+    void resetFileNotFound() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
+            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string(containsString("File not found")));
+            verify(mockFacade).getById(anyLong());
+            verify(workflow, never()).reapprove(any());
+        }
+    }
+
+    @Test
+    void resetUserNotFound() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(null);
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string(containsString("User not found")));
+            verify(mockFacade).getById(anyLong());
+            verify(workflow, never()).reapprove(any());
+        }
+    }
+
+    @Test
+    void resetUserNotFound2() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn("");
+            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string(containsString("User not found")));
+            verify(mockFacade).getById(anyLong());
+            verify(workflow, never()).reapprove(any());
+        }
+    }
 
     @Test
     void delete() {

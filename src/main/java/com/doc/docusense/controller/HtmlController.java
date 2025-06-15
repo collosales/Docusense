@@ -1,8 +1,6 @@
 package com.doc.docusense.controller;
 
 import com.doc.docusense.util.JwtTokenUtil;
-
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -138,22 +136,22 @@ public class HtmlController {
 //        return null;
 //    }
 
-    /**
-     * Helper method to get the authenticated user's email.
-     * @param request HttpServletRequest containing the JWT token
-     * @return the authenticated user's email if token is valid, otherwise null
-     */
-    private String getAuthenticatedUserEmail(HttpServletRequest request) {
-        try {
-            String token = JwtTokenUtil.extractToken(request);
-            if (token != null && JwtTokenUtil.validateToken(token)) {
-                return JwtTokenUtil.extractEmail(token);
-            }
-        } catch (Exception e) {
-            // Token is invalid
-        }
-        return null;
-    }
+//    /**
+//     * Helper method to get the authenticated user's email.
+//     * @param request HttpServletRequest containing the JWT token
+//     * @return the authenticated user's email if token is valid, otherwise null
+//     */
+//    private String getAuthenticatedUserEmail(HttpServletRequest request) {
+//        try {
+//            String token = JwtTokenUtil.extractToken(request);
+//            if (token != null && JwtTokenUtil.validateToken(token)) {
+//                return JwtTokenUtil.extractEmail(token);
+//            }
+//        } catch (Exception e) {
+//            // Token is invalid
+//        }
+//        return null;
+//    }
 
     // Response class for API calls
     public static class AuthStatus {

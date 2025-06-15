@@ -3,7 +3,6 @@ package com.doc.docusense.controller;
 import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.User;
-import com.doc.docusense.converters.RequestBodyParser;
 import com.doc.docusense.facade.DocumentFacade;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
@@ -13,11 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
-
-import static com.doc.docusense.commons.Status.REJECTED;
 
 @RestController
 @RequestMapping("/api/sign")
@@ -156,21 +152,26 @@ public class SignatureController {
         if(optionalUser.isEmpty())
             return ResponseEntity.status(404).body("User not found");
         try {
-            boolean b = Boolean.parseBoolean(sign);
-            if(b == false) {
+            boolean b = parseStrictlyBoolean(sign);
+            if(!b) {
                 workflow.reject(optional.get());
                 return ResponseEntity.status(400).body("Document successfully rejected");
             }
-        } catch (NumberFormatException e) {
+        } catch (IllegalArgumentException e) {
             return ResponseEntity.status(406).body("Invalid sign parameter format");
         }
         try {
             String s = workflow.signAny(optional.get(), optionalUser.get());
-            return ResponseEntity.ok().body("Signed by" + optionalUser.get().getEmail()+", via : " + s);
+            return ResponseEntity.ok().body("Signed by " + optionalUser.get().getEmail()+", via: " + s);
         } catch (Exception e){
             return ResponseEntity.status(404).body("Signature not found");
         }
+    }
 
+    private boolean parseStrictlyBoolean(String value) {
+        if ("true".equalsIgnoreCase(value)) return true;
+        if ("false".equalsIgnoreCase(value)) return false;
+        throw new IllegalArgumentException("Invalid boolean value: " + value); //Boolean.parseBoolean unfortunately does not work in this way
     }
 
     /**
@@ -214,7 +215,7 @@ public class SignatureController {
         // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
-            return ResponseEntity.status(406).body("User not found");
+            return ResponseEntity.status(404).body("User not found");
 
         // User is NOT an admin
         //if(!userService.validate(userId))
