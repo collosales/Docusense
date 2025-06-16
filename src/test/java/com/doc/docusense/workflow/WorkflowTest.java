@@ -1,4 +1,4 @@
-package com.doc.docusense.service;
+package com.doc.docusense.workflow;
 
 import com.doc.docusense.commons.*;
 import com.doc.docusense.repos.DocumentRepository;
