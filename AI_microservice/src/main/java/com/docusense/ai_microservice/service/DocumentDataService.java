@@ -178,7 +178,10 @@ public class DocumentDataService {
     }
 
     public List<String> pathParser(String input){
-        return Arrays.stream(input.split(";")).map(String::valueOf)
+        String regex = "\\\\";
+        List<String> collect = Arrays.stream(input.split(regex)).map(String::valueOf)
                 .collect(Collectors.toList());
+        System.out.println(collect);
+        return collect;
     }
 }
