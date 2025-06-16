@@ -106,6 +106,18 @@ class UserServiceTest {
     }
 
     @Test
+    void loadUserByUsernameAdmin() {
+        user.setAdmin(true);
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        UserDetails userDetails = userService.loadUserByUsername(user.getEmail());
+        assertEquals(user.getEmail(), userDetails.getUsername());
+        assertEquals(user.getHashPassword(), userDetails.getPassword());
+        assertTrue(userDetails.getAuthorities().stream()
+                .anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN")));
+        verify(userRepository, times(1)).findByEmail(user.getEmail());
+    }
+
+    @Test
     void loadUserByUsername2() {
         when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.empty());
         assertThrows(UsernameNotFoundException.class, () -> {
@@ -187,6 +199,29 @@ class UserServiceTest {
     }
 
     @Test
+    void validate2() {
+        user.setCanMW(true);
+        when(userRepository.getUserById(user.getId())).thenReturn(Optional.of(user));
+        assertTrue(userService.validate(user.getId()));
+        verify(userRepository, times(1)).getUserById(user.getId());
+    }
+
+    @Test
+    void validate3() {
+        when(userRepository.getUserById(user.getId())).thenReturn(Optional.of(user));
+        assertFalse(userService.validate(user.getId()));
+        verify(userRepository, times(1)).getUserById(user.getId());
+    }
+
+    @Test
+    void validateNoUser() {
+        user.setAdmin(true);
+        when(userRepository.getUserById(user.getId())).thenReturn(Optional.empty());
+        assertFalse(userService.validate(user.getId()));
+        verify(userRepository, times(1)).getUserById(user.getId());
+    }
+
+    @Test
     void existsById() {
         when(userRepository.existsById(user.getId())).thenReturn(true);
         assertTrue(userService.existsById(user.getId()));
@@ -209,9 +244,70 @@ class UserServiceTest {
     }
 
     @Test
+    void saveUserNull() {
+        userRegistrationDTO.setPhoneNumber(null);
+        userRegistrationDTO.setOfficeLocation(null);
+        userRegistrationDTO.setCompanyRole(null);
+        when(passwordEncoder.encode(any())).thenReturn(user.getHashPassword());
+        when(userRepository.save(any())).thenReturn(user);
+        userService.saveUser(userRegistrationDTO);
+        verify(userRepository, times(1)).save(any());
+        verify(passwordEncoder, times(1)).encode(any());
+    }
+
+    @Test
     void existsByEmail() {
         when(userRepository.existsByEmail(user.getEmail())).thenReturn(true);
         assertTrue(userService.existsByEmail(user.getEmail()));
         verify(userRepository, times(1)).existsByEmail(user.getEmail());
+    }
+
+    @Test
+    void update() {
+        userService.update(user);
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void updateFromDTO() {
+        when(userRepository.findByEmail(userRegistrationDTO.getEmail())).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode(userRegistrationDTO.getPassword())).thenReturn(user.getHashPassword());
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+
+        User updated = userService.updateFromDTO(userRegistrationDTO);
+
+        assertEquals(user.getFirstName(), updated.getFirstName());
+        assertEquals(user.getPhoneNumber(), updated.getPhoneNumber());
+        assertEquals(user.getOfficeLocation(), updated.getOfficeLocation());
+        assertEquals(user.getDept(), updated.getDept());
+        assertEquals(user.getCompanyRole(), updated.getCompanyRole());
+        assertEquals(user.getHashPassword(), updated.getHashPassword());
+
+        verify(userRepository).findByEmail(user.getEmail());
+        verify(passwordEncoder).encode(userRegistrationDTO.getPassword());
+        verify(userRepository).save(updated);
+    }
+
+    @Test
+    void updateFromDTONull() {
+        userRegistrationDTO.setPhoneNumber(null);
+        userRegistrationDTO.setOfficeLocation(null);
+        userRegistrationDTO.setCompanyRole(null);
+        when(userRepository.findByEmail(userRegistrationDTO.getEmail())).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode(userRegistrationDTO.getPassword())).thenReturn(user.getHashPassword());
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+
+        User updated = userService.updateFromDTO(userRegistrationDTO);
+
+        assertEquals(user.getFirstName(), updated.getFirstName());
+        assertNull( updated.getPhoneNumber());
+        assertNull( updated.getOfficeLocation());
+        assertEquals(user.getDept(), updated.getDept());
+        assertNull( updated.getCompanyRole());
+        assertEquals(user.getHashPassword(), updated.getHashPassword());
+
+        verify(userRepository).findByEmail(user.getEmail());
+        verify(passwordEncoder).encode(userRegistrationDTO.getPassword());
+        verify(userRepository).save(updated);
     }
 }
