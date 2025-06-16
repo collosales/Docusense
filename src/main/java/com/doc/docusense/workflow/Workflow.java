@@ -137,18 +137,18 @@ public class Workflow {
      */
     public Status checkAndUpdateStatus(DocumentMetadata docu){
         ArrayList<Signature> signs = (ArrayList<Signature>) signRepo.getSignaturesByDocument_Id(docu.getId());
-        boolean all = true;
-        if(signs.isEmpty())
+        if(signs.isEmpty()) {
+            docu.setStatus(Status.UPLOADED);
+            docuRepo.save(docu);
             return Status.UPLOADED;
+        }
         for(Signature sign : signs)
-            if(!sign.isSigned()){
-                all = false;
-                break;
-            }
-        if(all)
-            return Status.COMPLETED;
-        else
-            return Status.IN_REVIEW;
+            if(!sign.isSigned())
+                return Status.IN_REVIEW;
+
+        docu.setStatus(Status.COMPLETED);
+        docuRepo.save(docu);
+        return Status.COMPLETED;
     }
 
     public String checkAndUpdateCustomStatus(DocumentMetadata docu){
