@@ -2,6 +2,7 @@ package com.doc.docusense.service;
 
 import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.Status;
+import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.util.DocumentDetector;
@@ -34,6 +35,7 @@ public class DocumentService {
         Files.createDirectories(dir);
         Path path = dir.resolve(file.getOriginalFilename());
         file.transferTo(path);
+        System.out.println(path);
         return path.toString();
     }
 
@@ -50,7 +52,7 @@ public class DocumentService {
      * @param filePath the path to the document file
      * @return DocumentMetadataDTO containing the document's metadata and status of the detection
      */
-    public DocumentMetadataDTO detect(String filePath) {
+    public DocumentMetadataDTO detect(String filePath, User uploader) {
         // Create "path" object & initialize the response DTO and the metadata entity
         Path path = Paths.get(filePath);
         DocumentMetadataDTO response = new DocumentMetadataDTO();
@@ -71,7 +73,10 @@ public class DocumentService {
             // Detect the file type (default = "unknown" if unavailable)
             String mime = Files.probeContentType(path);
             documentMetadata.setMimeType(mime != null ? mime : "unknown");
-            documentMetadata.setStatus(Status.UPLOADED);
+            documentMetadata.setStatus(
+                    !documentMetadata.getStatus().equals(Status.UPLOADED)?
+                            documentMetadata.getStatus():Status.UPLOADED);
+            documentMetadata.setUploader(uploader);
             // Get file extension
             String filename = path.getFileName().toString();
             int dotIndex = filename.lastIndexOf(".");
@@ -135,6 +140,10 @@ public class DocumentService {
 
     public List<DocumentMetadata> getDocumentsByExtension(String extension) {
         return docuRepo.findDocumentMetadataByExtensionContaining(extension);
+    }
+
+    public List<DocumentMetadata> getDocumentsByUploader(User uploader) {
+        return docuRepo.findDocumentMetadataByUploaderId(uploader.getId());
     }
 
 }

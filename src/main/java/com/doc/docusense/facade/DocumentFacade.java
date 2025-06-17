@@ -1,6 +1,7 @@
 package com.doc.docusense.facade;
 
 import com.doc.docusense.commons.DocumentMetadata;
+import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.service.DocumentService;
@@ -23,14 +24,14 @@ public class DocumentFacade {
         this.documentService = documentService;
     }
 
-    public DocumentMetadataDTO saveFile(MultipartFile file) throws IOException, Exception {
+    public DocumentMetadataDTO saveFile(MultipartFile file, User uploader) throws IOException, Exception {
 
-        return documentService.detect(documentService.save(file));
+        return documentService.detect(documentService.save(file), uploader);
     }
 
 
-    public DocumentMetadataDTO detectFile(String filePath) {
-        return documentService.detect(filePath);
+    public DocumentMetadataDTO detectFile(String filePath, User uploader) {
+        return documentService.detect(filePath, uploader);
     }
 
     public Optional<DocumentMetadata> getById(long docuID){

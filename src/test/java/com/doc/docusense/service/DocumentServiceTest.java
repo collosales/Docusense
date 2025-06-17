@@ -75,7 +75,7 @@ class DocumentServiceTest {
 
         try (MockedStatic<Files> filesMock = mockStatic(Files.class)) {
             filesMock.when(() -> Files.exists(Path.of(path))).thenReturn(false);
-            DocumentMetadataDTO result = documentService.detect(path);
+            DocumentMetadataDTO result = documentService.detect(path, user);
             assertEquals("error: file not found", result.getStatus());
             assertNull(result.getDocumentMetadata());
             verify(documentRepository, never()).save(any());
@@ -93,7 +93,7 @@ class DocumentServiceTest {
             filesMock.when(() -> Files.probeContentType(path)).thenReturn("application/pdf");
             when(documentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-            DocumentMetadataDTO result = documentService.detect(strPath);
+            DocumentMetadataDTO result = documentService.detect(strPath, user);
 
             assertEquals("success", result.getStatus());
             assertNotNull(result.getDocumentMetadata());
@@ -116,7 +116,7 @@ class DocumentServiceTest {
             filesMock.when(() -> Files.probeContentType(path)).thenReturn(null);
             when(documentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-            DocumentMetadataDTO result = documentService.detect(strPath);
+            DocumentMetadataDTO result = documentService.detect(strPath, user);
 
             assertEquals("success", result.getStatus());
             assertNotNull(result.getDocumentMetadata());
@@ -137,7 +137,7 @@ class DocumentServiceTest {
             filesMock.when(() -> Files.exists(path)).thenReturn(true);
             filesMock.when(() -> Files.size(path)).thenThrow(new IOException("IO failure"));
 
-            DocumentMetadataDTO result = documentService.detect(strPath);
+            DocumentMetadataDTO result = documentService.detect(strPath, user);
 
             assertTrue(result.getStatus().startsWith("error:"));
             assertTrue(result.getStatus().contains("IO failure"));

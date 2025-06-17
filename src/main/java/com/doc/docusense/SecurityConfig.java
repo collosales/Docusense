@@ -81,17 +81,18 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/", "/login", "/logini", "/registeri", "/dashboard",
                     "/css/**", "/signup.js", "/images/**",
-                    "/webjars/**", "/h2-console/**", "/documents", "/sign",
-                    "/actuator/prometheus", "/api/users/check-email",
-                    "/upload", "/k6/**", "/api/notifications/", "/api/users/logout",
+                    "/webjars/**", "/h2-console/**",  "/sign",
+                    "/actuator/prometheus", "/k6/**",
+                    "/documents", "/upload", //deprecated pages
                     "/login.html", "/oauth2/**", "/login/oauth2/**"
                 ).permitAll()
 
                 // Public API endpoints (no authentication required)
                 .requestMatchers(
                     "/api/users/register", "/api/users/verify",
-                    "/api/users/login", "/api/users/auth-status",
+                    "/api/users/login", "/api/users/auth-status", "/api/users/check-email",
                     "/api/sign/**", "/api/documents/**", "/api/users/**",
+                    "/api/notifications/", "/api/users/logout",
                     "/api/auth/oauth2/**"
                 ).permitAll()
 

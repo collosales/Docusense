@@ -3,10 +3,10 @@ package com.doc.docusense.controller;
 import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.Status;
-import com.doc.docusense.commons.User;
 import com.doc.docusense.converters.RequestBodyParser;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.facade.DocumentFacade;
+import com.doc.docusense.service.DocumentService;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
 import com.doc.docusense.workflow.Workflow;
@@ -16,14 +16,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.User;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Optional;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/documents")
@@ -32,11 +30,14 @@ public class DocumentController {
     private final DocumentFacade documentFacade;
     private final Workflow workflow;
     private final UserService userService;
+    private final DocumentService documentService;
+
     @Autowired
-    public DocumentController(DocumentFacade documentFacade, Workflow workflow, UserService userService) {
+    public DocumentController(DocumentFacade documentFacade, Workflow workflow, UserService userService, DocumentService documentService) {
         this.documentFacade = documentFacade;
         this.workflow = workflow;
         this.userService = userService;
+        this.documentService = documentService;
     }
 
     /**
@@ -51,12 +52,26 @@ public class DocumentController {
      */
     @GetMapping("/{path}")
     public ResponseEntity<?> getByPath(@PathVariable String path){
-        DocumentMetadataDTO documentMetadataResponse = documentFacade.detectFile(path);
-        if (documentMetadataResponse.getStatus().startsWith("error")){
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body("Unexpected error: " + documentMetadataResponse.getStatus());
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getPrincipal() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body("User must be authenticated to access documents");
         }
-        return ResponseEntity.ok(documentMetadataResponse.getDocumentMetadata());
+        User currentUser = (User) auth.getPrincipal();
+        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(currentUser.getUsername());
+        if (user.isPresent()) {
+            DocumentMetadataDTO documentMetadataResponse = documentFacade.detectFile(path, user.get());
+            if (documentMetadataResponse.getStatus().startsWith("error")) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body("Unexpected error: " + documentMetadataResponse.getStatus());
+            }
+            return ResponseEntity.ok(documentMetadataResponse.getDocumentMetadata());
+        } else {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body("User must be authenticated to access documents");
+        }
+
+
     }
 
     /**
@@ -159,9 +174,15 @@ public class DocumentController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         System.out.println("👤 Current user: " + (auth != null ? auth.getName() : "anonymous"));
 
+        User currentUser = (User) auth.getPrincipal();
+        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(currentUser.getUsername());
+        if (user.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body("User must be authenticated to upload documents");
+        }
         try {
             // Successful upload
-            DocumentMetadataDTO savedPath = documentFacade.saveFile(file);
+            DocumentMetadataDTO savedPath = documentFacade.saveFile(file, user.get());
             System.out.println("✅ Facade returned: " + savedPath.toString());
             return ResponseEntity.ok("Uploaded successfully: " + savedPath.toString());
 
@@ -192,7 +213,17 @@ public class DocumentController {
      */
     @GetMapping("/detect")
     public ResponseEntity<DocumentMetadataDTO> detectDocumentType(@RequestParam("filename") String filename) {
-        DocumentMetadataDTO metadata = documentFacade.detectFile("uploads/" + filename);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getPrincipal() == null) {
+            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        }
+        User currentUser = (User) auth.getPrincipal();
+        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(currentUser.getUsername());
+        if (user.isEmpty()) {
+            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        }
+
+        DocumentMetadataDTO metadata = documentFacade.detectFile(filename, user.get());
         HttpStatus status = metadata.getStatus().startsWith("error") ? HttpStatus.BAD_REQUEST : HttpStatus.OK;
         return new ResponseEntity<>(metadata, status);
     }
@@ -235,7 +266,7 @@ public class DocumentController {
             return ResponseEntity.status(404).body("File not found");
 
         // User not found
-        Optional<User> optionalUser = userService.getUserById(userId);
+        Optional<com.doc.docusense.commons.User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
 
@@ -273,7 +304,7 @@ public class DocumentController {
             return ResponseEntity.status(404).body("File not found");
 
         // User not found
-        Optional<User> optionalUser = userService.getUserById(userId);
+        Optional<com.doc.docusense.commons.User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
 
@@ -311,7 +342,7 @@ public class DocumentController {
             return ResponseEntity.status(404).body("File not found");
 
         // User not found
-        Optional<User> optionalUser = userService.getUserById(userId);
+        Optional<com.doc.docusense.commons.User> optionalUser = userService.getUserById(userId);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(406).body("User not found");
 
@@ -341,13 +372,37 @@ public class DocumentController {
     @GetMapping("/mine")
     public ResponseEntity<?> getMyFiles(HttpServletRequest request) {
         String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
+        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(userEmail);
+        if (user.isEmpty()) {
+            return ResponseEntity.status(404).body("User not found");
+        }
         try {
-            List<DocumentMetadata> docs = workflow.getAllMine(userEmail);
-            return ResponseEntity.ok().body(docs);
+            List<DocumentMetadata> workflowDocs = workflow.getAllMine(userEmail);
+            List<DocumentMetadata> uploadedDocs = documentService.getDocumentsByUploader(user.get());
+            Set<DocumentMetadata> combinedDocs = new HashSet<>();
+            combinedDocs.addAll(workflowDocs);
+            combinedDocs.addAll(uploadedDocs);
+
+            // Convert back to List if needed, or return the Set directly
+            return ResponseEntity.ok().body(new ArrayList<>(combinedDocs));
+
         } catch (NoSuchElementException e)
         {
             return ResponseEntity.status(404).body("Files not found");
         }
+    }
+
+    @GetMapping("/metadata/{id}")
+    public ResponseEntity<DocumentMetadataDTO> getDocumentMetadata(@PathVariable long id) {
+        Optional<DocumentMetadata> document = documentFacade.getById(id);
+        if (document.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        DocumentMetadata doc = document.get();
+        DocumentMetadataDTO dto = new DocumentMetadataDTO();
+        dto.setDocumentMetadata(doc);
+        return ResponseEntity.ok(dto);
     }
 
     @PutMapping("/{docuId}/customWdocuId")
