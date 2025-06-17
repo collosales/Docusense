@@ -46,7 +46,7 @@ public class User {
     @Column(name = "companyRole")
     private String companyRole;
 
-    @Column(name = "hashPassword", nullable = false)
+    @Column(name = "hashPassword")
     private String hashPassword;
 
     @Column(name = "admin")
@@ -64,6 +64,24 @@ public class User {
     @Column(name = "canMW")
     private boolean canMW = false;
 
+    // OAuth2 Google Authentication fields
+    @Column(name = "googleId")
+    private String googleId;
+
+    @Column(name = "profilePictureUrl")
+    private String profilePictureUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "authProvider", nullable = false)
+    private AuthProvider authProvider = AuthProvider.LOCAL;
+
+    // JWT Token fields
+    @Column(name = "refreshToken")
+    private String refreshToken;
+
+    @Column(name = "tokenVersion")
+    private Long tokenVersion = 0L;
+
     public User(String email, String firstName, String surname, String phoneNumber, String officeLocation, Dept dept,
                 String companyRole, String hashPassword) {
         this.email = email;
@@ -77,18 +95,23 @@ public class User {
         this.admin = false;
     }
 
-    public User() {
-
+    // Constructor for OAuth2 Google users
+    public User(String email, String firstName, String surname, String googleId, String profilePictureUrl,
+                Dept dept, String companyRole, AuthProvider authProvider) {
+        this.email = email;
+        this.firstName = firstName;
+        this.surname = surname;
+        this.googleId = googleId;
+        this.profilePictureUrl = profilePictureUrl;
+        this.dept = dept;
+        this.companyRole = companyRole;
+        this.admin = false;
+        this.authProvider = authProvider;
+        this.isVerified = true; // Google users are automatically verified
     }
 
-//    public void setVerificationToken(String verificationToken) {
-//        this.verificationToken = verificationToken;
-//    }
-//
-//    public boolean isVerified() {
-//        return isVerified;
-//    }
-//
+    public User() {
+    }
 
     public boolean isUser() {
         return !admin;
@@ -110,6 +133,13 @@ public class User {
             ", office location: '" + officeLocation + '\'' +
             ", department: " + dept +
             ", company role: '" + companyRole + '\'' +
+            ", auth provider: " + authProvider +
             " and hashed password: '" + hashPassword + '\'';
+    }
+
+    // Enum for Authentication Providers
+    public enum AuthProvider {
+        LOCAL,
+        GOOGLE
     }
 }

@@ -53,7 +53,8 @@ public class UserService implements UserDetailsService {
         newUser.setPhoneNumber(dto.getPhoneNumber());
         newUser.setOfficeLocation(dto.getOfficeLocation());
         newUser.setCompanyRole(dto.getCompanyRole());
-        if (newUser.getId() == null) newUser.setId((long) 123);
+
+        // if (newUser.getId() == null) newUser.setId((long) 123);
 
         try {
             newUser.setDept(Dept.valueOf(String.valueOf(dto.getDept())));
@@ -86,19 +87,22 @@ public class UserService implements UserDetailsService {
      */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-
         Optional<User> user = userRepository.findByEmail(username);
         if (user.isPresent()) {
             var userObj = user.get();
+
+            String role = userObj.isAdmin() ? "ADMIN" : "USER";
+
             return org.springframework.security.core.userdetails.User.builder()
-                .username(userObj.getEmail())
-                .password(userObj.getHashPassword())
-                .roles("USER")
-                .build();
+                    .username(userObj.getEmail())
+                    .password(userObj.getHashPassword())
+                    .roles(role) // Spring will prefix with ROLE_
+                    .build();
         } else {
             throw new UsernameNotFoundException(username);
         }
     }
+
 
     public User authenticate(String email, String password) {
         Optional<User> userOpt = userRepository.findByEmail(email);
@@ -144,9 +148,44 @@ public class UserService implements UserDetailsService {
         userRepository.deleteByEmail(email);
     }
 
-    public void saveUser(User user) {
-        userRepository.save(user);
+    public User saveUser(UserRegistrationDTO userDto) {
+        // 1. Create new user
+        User newUser = new User();
+        //newUser.setId(null);
+        newUser.setEmail(userDto.getEmail().toLowerCase().trim()); // Normalize email
+        newUser.setFirstName(userDto.getFirstName().trim());
+        newUser.setPhoneNumber(userDto.getPhoneNumber() != null ? userDto.getPhoneNumber().trim() : null);
+        newUser.setOfficeLocation(userDto.getOfficeLocation() != null ? userDto.getOfficeLocation().trim() : null);
+        newUser.setDept(userDto.getDept());
+        newUser.setCompanyRole(userDto.getCompanyRole() != null ? userDto.getCompanyRole().trim() : null);
+
+        // 2. Encode password
+        String encodedPassword = passwordEncoder.encode(userDto.getPassword());
+        newUser.setHashPassword(encodedPassword);
+
+        // 3. Set admin-created user properties
+        newUser.setVerified(true); // Admin-created users are auto-verified
+        newUser.setVerificationToken(null); // No verification needed
+        newUser.setAdmin(false); // Default to non-admin (change if creating admin intentionally)
+        newUser.setActive(true);
+        return userRepository.save(newUser);
     }
+
+    public User update(User user){
+        return userRepository.save(user);
+    }
+
+    public User updateFromDTO(UserRegistrationDTO dto){
+        User user = userRepository.findByEmail(dto.getEmail()).get();
+        user.setFirstName(dto.getFirstName().trim());
+        user.setPhoneNumber(dto.getPhoneNumber() != null ? dto.getPhoneNumber().trim() : null);
+        user.setOfficeLocation(dto.getOfficeLocation() != null ? dto.getOfficeLocation().trim() : null);
+        user.setDept(dto.getDept());
+        user.setCompanyRole(dto.getCompanyRole() != null ? dto.getCompanyRole().trim() : null);
+        user.setHashPassword(passwordEncoder.encode(dto.getPassword()));
+        return userRepository.save(user);
+    }
+
 
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);

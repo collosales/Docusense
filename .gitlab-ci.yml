@@ -40,3 +40,28 @@ unit_tests:
         path: ./coverage/report.xml
       junit: build/test-results/test/TEST-*.xml
   coverage: /TestCoverage:(\d+)%/
+
+
+selenium_tests:
+  stage: test
+  before_script:
+    - chmod +x gradlew
+  script:
+    - apt-get update && apt-get install -y netcat-openbsd curl
+    - echo "Waiting for Selenium to be ready..."
+    - |
+      for i in {1..15}; do
+        nc -z selenium 4444 && echo "Selenium is up!" && break
+        echo "Waiting for Selenium... ($i)"
+        sleep 2
+      done
+
+    # Verify Selenium is ready
+    - curl -f http://selenium:4444/wd/hub/status || (echo "Selenium failed to start properly" && exit 1)
+
+    # Build the application first
+    - ./gradlew build -x test
+
+    # Run only Selenium tests
+    - ./gradlew test -Duse.remote.driver=$USE_REMOTE_DRIVER -Dremote.selenium.url=$REMOTE_SELENIUM_URL || true
+

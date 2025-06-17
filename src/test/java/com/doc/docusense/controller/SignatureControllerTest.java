@@ -5,12 +5,14 @@ import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.facade.DocumentFacade;
 import com.doc.docusense.service.UserService;
+import com.doc.docusense.util.JwtTokenUtil;
 import com.doc.docusense.workflow.Workflow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -22,9 +24,12 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 class SignatureControllerTest {
@@ -45,9 +50,14 @@ class SignatureControllerTest {
 
     private Optional<DocumentMetadata> optional;
     private DocumentMetadata docu;
+    private User user;
 
     @BeforeEach
     void setUp() {
+        user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
+        user.setAdmin(true);
+        user.setVerified(true);
+        user.setId((long) 0);
         docu = new DocumentMetadata("name", "txt", "txt", Long.valueOf(16534), "b/b/");
         optional = Optional.of(docu);
 
@@ -73,7 +83,7 @@ class SignatureControllerTest {
         // Verify interactions
         Mockito.verify(facade).getById(id);
         //Mockito.verify(userService, Mockito.never()).getUserById(Mockito.any());
-        Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(Mockito.any(), Mockito.any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(any(), any());
     }
 
     @Test
@@ -93,8 +103,8 @@ class SignatureControllerTest {
         // Verify interactions
         Mockito.verify(facade).getById(id);
         Mockito.verify(userService).getUserById(Long.valueOf(777));
-        Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(Mockito.any(), Mockito.any());
-        Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(any(), any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDept(any(), any());
     }
 
     @Test
@@ -119,7 +129,7 @@ class SignatureControllerTest {
         Mockito.verify(userService).getUserById(Long.valueOf(777));
         Mockito.verify(mockUser).getEmail();
         Mockito.verify(workflow).hasSignedDocuId("test@example.com", id);
-        Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDept(any(), any());
     }
 
     @Test
@@ -198,8 +208,8 @@ class SignatureControllerTest {
 
         // Verify interactions
         Mockito.verify(facade).getById(id);
-        Mockito.verify(userService, Mockito.never()).findByEmail(Mockito.any());
-        Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(Mockito.any(), Mockito.any());
+        Mockito.verify(userService, Mockito.never()).findByEmail(any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(any(), any());
     }
 
     @Test
@@ -219,8 +229,8 @@ class SignatureControllerTest {
         // Verify interactions
         Mockito.verify(facade).getById(id);
         Mockito.verify(userService).findByEmail("test@example.com");
-        Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(Mockito.any(), Mockito.any());
-        Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDocuId(any(), any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDept(any(), any());
     }
 
     @Test
@@ -244,7 +254,7 @@ class SignatureControllerTest {
         Mockito.verify(userService).findByEmail("test@example.com");
         Mockito.verify(mockUser, Mockito.never()).getEmail();
         Mockito.verify(workflow).hasSignedDocuId("test@example.com", id);
-        Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDept(any(), any());
     }
 
     @Test
@@ -322,7 +332,7 @@ class SignatureControllerTest {
         // Verify interactions
         Mockito.verify(facade).getById(id);
         Mockito.verify(userService, Mockito.never()).getUserById(Mockito.anyLong());
-        Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDept(any(), any());
     }
 
     @Test
@@ -342,7 +352,7 @@ class SignatureControllerTest {
         // Verify interactions
         Mockito.verify(facade).getById(id);
         Mockito.verify(userService).getUserById(Long.valueOf(777));
-        Mockito.verify(workflow, Mockito.never()).hasSignedDept(Mockito.any(), Mockito.any());
+        Mockito.verify(workflow, Mockito.never()).hasSignedDept(any(), any());
     }
 
     @Test
@@ -396,90 +406,282 @@ class SignatureControllerTest {
         Mockito.verify(workflow).hasSignedDept(mockDept, id);
     }
 
-//    @Test
-//    void createEmailCustomWorkflow() throws Exception {
-//        HttpServletRequest request = mock(HttpServletRequest.class);
-//        docu.setId(0);
-//        User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
-//        user.setId((long) 0);
-//
-//        when(facade.getById(docu.getId())).thenReturn(optional);
-//        when(workflow.createEmailWorkflow(List.of("harshm1624@gmail.com"), optional.get())).thenReturn(true);
-//        doNothing().when(facade).updateMetadata(optional.get());
-//        when(request.getParameter(anyString())).thenReturn("parameterString");
-//        MvcResult result = mockMvc.perform(put("/api/sign/" + docu.getId() + "/customWdocuId" )
-//                        .contentType(MediaType.APPLICATION_JSON))
-//                .andReturn();
-//
-//        assertEquals(200, result.getResponse().getStatus());
-//
-//        //
-//        //yet to mock static method; fix later
-//        //List<String> emails = RequestBodyParser.convertCustomWorkflowByEmail(params);
-//
-//        Mockito.verify(facade).getById(docu.getId());
-//        Mockito.verify(facade).updateMetadata(optional.get());
-//        Mockito.verify(request).getParameter(anyString());
-//        Mockito.verify(workflow).createEmailWorkflow(List.of(), optional.get());
-//    }
-//
-//    @Test
-//    void createWorkflowTestFileNotFound() throws Exception {
-//        docu.setId(0);
-//        User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
-//        user.setId((long) 0);
-//        when(facade.getById(docu.getId())).thenReturn(Optional.empty());
-//
-//        MvcResult result = mockMvc.perform(post("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
-//                        .contentType(MediaType.APPLICATION_JSON))
-//                .andReturn();
-//
-//        assertEquals(404, result.getResponse().getStatus());
-//        assertEquals("File not found", result.getResponse().getContentAsString());
-//
-//        Mockito.verify(facade).getById(docu.getId());
-//        Mockito.verify(userService, Mockito.never()).getUserById(Mockito.anyLong());
-//        Mockito.verify(workflow, Mockito.never()).createIdWorkflow(Mockito.any(), Mockito.any());
-//    }
-//
-//    @Test
-//    void createWorkflowTestUserNotFound() throws Exception {
-//        docu.setId(0);
-//        User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
-//        user.setId((long) 0);
-//        when(facade.getById(docu.getId())).thenReturn(optional);
-//        when(userService.getUserById(user.getId())).thenReturn(Optional.empty());
-//
-//        MvcResult result = mockMvc.perform(post("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
-//                        .contentType(MediaType.APPLICATION_JSON))
-//                .andReturn();
-//
-//        assertEquals(406, result.getResponse().getStatus());
-//        assertEquals("User not found", result.getResponse().getContentAsString());
-//
-//        Mockito.verify(facade).getById(docu.getId());
-//        Mockito.verify(userService).getUserById(user.getId());
-//        Mockito.verify(workflow, Mockito.never()).createIdWorkflow(Mockito.any(), Mockito.any());
-//    }
-//
-//    @Test
-//    void createWorkflowTestExceptionCreated() throws Exception {
-//        docu.setId(0);
-//        User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
-//        user.setId((long) 0);
-//        when(facade.getById(docu.getId())).thenReturn(optional);
-//        when(userService.getUserById(user.getId())).thenReturn(Optional.of(user));
-//        Mockito.doThrow(new NoSuchElementException()).when(workflow).createIdWorkflow(List.of(user.getId()), docu);
-//
-//        MvcResult result = mockMvc.perform(post("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
-//                        .contentType(MediaType.APPLICATION_JSON))
-//                .andReturn();
-//
-//        assertEquals(406, result.getResponse().getStatus());
-//        assertEquals("User not found", result.getResponse().getContentAsString());
-//
-//        Mockito.verify(facade).getById(docu.getId());
-//        Mockito.verify(userService).getUserById(user.getId());
-//        Mockito.verify(workflow).createIdWorkflow(List.of(user.getId()), docu);
-//    }
+    @Test
+    void signDocument() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "tokenharsh123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                    .thenReturn(user.getEmail());
+            when(facade.getById(anyLong())).thenReturn(Optional.of(docu));
+            when(userService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            when(workflow.signAny(any(), any())).thenReturn("controller");
+
+
+            mockMvc.perform(post("/api/sign/this")
+                            .param("docuId", "123")
+                            .param("sign", "true")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string("Signed by " + user.getEmail() + ", via: controller"));
+
+            verify(facade).getById(anyLong());
+            verify(userService).findByEmail(anyString());
+            verify(workflow).signAny(any(), any());
+            verify(workflow, never()).reject(any());
+        }
+    }
+
+    @Test
+    void signDocumentNoDocuIdParam() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "tokenharsh123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                    .thenReturn(user.getEmail());
+
+            mockMvc.perform(post("/api/sign/this")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().string("Missing required parameters: docuId"));
+
+        }
+    }
+
+    @Test
+    void signDocumentNullEmail() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "tokenharsh123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                    .thenReturn(null);
+
+            mockMvc.perform(post("/api/sign/this")
+                            .param("docuId", "123")
+                            .param("sign", "true")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().string("Not logged in"));
+
+        }
+    }
+
+    @Test
+    void signDocumentEmptyEmail() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "tokenharsh123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                    .thenReturn("");
+
+            mockMvc.perform(post("/api/sign/this")
+                            .param("docuId", "123")
+                            .param("sign", "true")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().string("Not logged in"));
+
+        }
+    }
+
+    @Test
+    void signDocumentLongException() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+                String token = "tokenharsh123";
+                mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                        .thenReturn(token);
+                mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                        .thenReturn(user.getEmail());
+
+                mockMvc.perform(post("/api/sign/this")
+                                .param("docuId", "hallo")
+                                .param("sign", "true")
+                                .contentType(MediaType.APPLICATION_JSON))
+                        .andExpect(status().isNotAcceptable())
+                        .andExpect(content().string("Invalid docuId parameter format"));
+        }
+    }
+
+    @Test
+    void signDocumentNoFile() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "tokenharsh123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                    .thenReturn(user.getEmail());
+            when(facade.getById(anyLong())).thenReturn(Optional.empty());
+
+            mockMvc.perform(post("/api/sign/this")
+                            .param("docuId", "123")
+                            .param("sign", "true")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string("File not found"));
+
+            verify(facade).getById(anyLong());
+        }
+    }
+
+    @Test
+    void signDocumentNoUser() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "tokenharsh123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                    .thenReturn(user.getEmail());
+            when(facade.getById(anyLong())).thenReturn(Optional.of(docu));
+            when(userService.findByEmail(user.getEmail())).thenReturn(Optional.empty());
+
+            mockMvc.perform(post("/api/sign/this")
+                            .param("docuId", "123")
+                            .param("sign", "true")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string("User not found"));
+
+            verify(facade).getById(anyLong());
+            verify(userService).findByEmail(anyString());
+        }
+    }
+
+    @Test
+    void signDocumentFalseSign() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "tokenharsh123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                    .thenReturn(user.getEmail());
+            when(facade.getById(anyLong())).thenReturn(Optional.of(docu));
+            when(userService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+
+
+            mockMvc.perform(post("/api/sign/this")
+                            .param("docuId", "123")
+                            .param("sign", "false")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().is4xxClientError())
+                    .andExpect(content().string("Document successfully rejected"));
+
+            verify(facade).getById(anyLong());
+            verify(userService).findByEmail(anyString());
+        }
+    }
+
+    @Test
+    void signDocumentSignExc() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "tokenharsh123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                    .thenReturn(user.getEmail());
+            when(facade.getById(anyLong())).thenReturn(Optional.of(docu));
+            when(userService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+
+
+            mockMvc.perform(post("/api/sign/this")
+                            .param("docuId", "123")
+                            .param("sign", "hallo")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().is4xxClientError())
+                    .andExpect(content().string("Invalid sign parameter format"));
+
+            verify(facade).getById(anyLong());
+            verify(userService).findByEmail(anyString());
+        }
+    }
+
+    @Test
+    void signDocumentExc() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String token = "tokenharsh123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(token);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(anyString()))
+                    .thenReturn(user.getEmail());
+            when(facade.getById(anyLong())).thenReturn(Optional.of(docu));
+            when(userService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            when(workflow.signAny(any(), any())).thenThrow(new NoSuchElementException());
+
+
+            mockMvc.perform(post("/api/sign/this")
+                            .param("docuId", "123")
+                            .param("sign", "true")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string("Signature not found"));
+
+            verify(facade).getById(anyLong());
+            verify(userService).findByEmail(anyString());
+            verify(workflow).signAny(any(), any());
+            verify(workflow, never()).reject(any());
+        }
+    }
+
+    @Test
+    void createWorkflow() throws Exception {
+
+        when(facade.getById(docu.getId())).thenReturn(Optional.of(docu));
+        when(userService.getUserById(user.getId())).thenReturn(Optional.of(user));
+
+        mockMvc.perform(put("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().string("make success"));
+
+        Mockito.verify(facade).getById(docu.getId());
+        Mockito.verify(userService).getUserById(Mockito.anyLong());
+    }
+
+    @Test
+    void createWorkflowNoFile() throws Exception {
+
+        when(facade.getById(docu.getId())).thenReturn(Optional.empty());
+
+        mockMvc.perform(put("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("File not found"));
+
+        Mockito.verify(facade).getById(docu.getId());
+    }
+
+    @Test
+    void createWorkflowNoUser() throws Exception {
+
+        when(facade.getById(docu.getId())).thenReturn(Optional.of(docu));
+        when(userService.getUserById(user.getId())).thenReturn(Optional.empty());
+
+        mockMvc.perform(put("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("User not found"));
+
+        Mockito.verify(facade).getById(docu.getId());
+        Mockito.verify(userService).getUserById(Mockito.anyLong());
+    }
+
+    @Test
+    void createWorkflowException() throws Exception {
+
+        when(facade.getById(docu.getId())).thenReturn(Optional.of(docu));
+        when(userService.getUserById(user.getId())).thenReturn(Optional.of(user));
+        when(workflow.makeSign(any(), any())).thenThrow(new NoSuchElementException());
+
+        mockMvc.perform(put("/api/sign/workflow/" + docu.getId() + "/test/" + user.getId())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().string("User not found"));
+
+        Mockito.verify(facade).getById(docu.getId());
+        Mockito.verify(userService).getUserById(Mockito.anyLong());
+    }
+
 }

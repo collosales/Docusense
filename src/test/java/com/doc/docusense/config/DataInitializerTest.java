@@ -1,5 +1,6 @@
 package com.doc.docusense.config;
 
+import com.doc.docusense.SecurityConfig;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +12,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -33,7 +37,6 @@ class DataInitializerTest {
     private ApplicationArguments applicationArguments;
 
     private final String ADMIN_EMAIL = "admin@docusense.com";
-    private final String ADMIN_PASSWORD_HASH = "$2a$12$xn62ejesa6jPepiu61ZrgeF5w0H6E12jg6IJNRgfe784MW/7TJ40y";
 
 
     @BeforeEach
@@ -61,18 +64,19 @@ class DataInitializerTest {
         verify(userService, times(1)).findByEmail(ADMIN_EMAIL);
 
         // Verify that saveUser was called once
-        verify(userService, times(1)).saveUser(any(User.class));
+        verify(userService, times(1)).update(any(User.class));
 
         // Optionally, capture the User object passed to saveUser and assert its properties
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userService).saveUser(userCaptor.capture());
+        verify(userService).update(userCaptor.capture());
         User savedUser = userCaptor.getValue();
 
         assertThat(savedUser.getEmail()).isEqualTo(ADMIN_EMAIL);
         assertThat(savedUser.getFirstName()).isEqualTo("System");
         assertThat(savedUser.getSurname()).isEqualTo("Administrator");
         assertThat(savedUser.getCompanyRole()).isEqualTo("System Administrator");
-        assertThat(savedUser.getHashPassword()).isEqualTo(ADMIN_PASSWORD_HASH);
+        assertThat(savedUser.getHashPassword()).isNotBlank();
+        assertThat(savedUser.getHashPassword()).startsWith("$2a$");
         assertThat(savedUser.isAdmin()).isTrue();
         assertThat(savedUser.isVerified()).isTrue();
         assertThat(savedUser.isActive()).isTrue();
@@ -100,7 +104,7 @@ class DataInitializerTest {
         verify(userService, times(1)).findByEmail(ADMIN_EMAIL);
 
         // Verify that saveUser was NEVER called
-        verify(userService, never()).saveUser(any(User.class));
+        verify(userService, never()).update(any(User.class));
     }
 
     /**
@@ -124,6 +128,6 @@ class DataInitializerTest {
         verify(userService, times(1)).findByEmail(ADMIN_EMAIL);
 
         // Verify that saveUser was NEVER called (as the error occurred before that)
-        verify(userService, never()).saveUser(any(User.class));
+        verify(userService, never()).update(any(User.class));
     }
 }

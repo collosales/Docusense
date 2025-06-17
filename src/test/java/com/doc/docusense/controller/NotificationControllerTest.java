@@ -14,7 +14,6 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -36,7 +35,6 @@ public class NotificationControllerTest {
     @InjectMocks
     private NotificationController control;
 
-    @Autowired
     private ObjectMapper objectMapper;
     private Notification notification;
     private DocumentMetadata document;

@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8f9fa;
+        }
+
+        .topbar {
+            width: 100%;
+            height: 60px;
+            background: #ffffff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 25px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+        }
+
+        .topbar-left {
+            font-size: 1.25rem;
+            color: #333;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logout-btn {
+            background: none;
+            border: 1px solid #ddd;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .logout-btn:hover {
+            background: #f5f5f5;
+        }
+
+        .container {
+            margin-top: 80px;
+            padding: 20px;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ddd;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            text-align: center;
+            padding: 40px;
+            color: #ef4444;
+        }
+
+        .error-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .refresh-btn, .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .refresh-btn:hover, .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .document-list {
+            list-style: none;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        .document-item {
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .document-item:last-child {
+            border-bottom: none;
+        }
+
+        .document-link {
+            display: block;
+            padding: 20px;
+            color: #333;
+            text-decoration: none;
+            transition: background 0.2s ease;
+        }
+
+        .document-link:hover {
+            background: #f8f9ff;
+            color: #667eea;
+        }
+
+        .upload {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.2s ease;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        .modal h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+            font-weight: 300;
+        }
+
+        .upload-section {
+            background: #f8f9ff;
+            border: 2px dashed #667eea;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-section.drag-over {
+            border-color: #22c55e !important;
+            background: #f0fdf4 !important;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 15px 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .file-input-label:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+
+        .modal-upload-button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .modal-upload-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .modal-upload-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .info-section {
+            margin-bottom: 25px;
+        }
+
+        .info-section h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+            font-weight: 500;
+        }
+
+        .info-box {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 0 10px 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            min-height: 60px;
+        }
+
+        .success {
+            color: #22c55e;
+            font-weight: 600;
+        }
+
+        .error-text {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .file-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+<!-- Top Navbar -->
+<div class="topbar">
+    <div class="topbar-left">
+        <strong>DocuSense</strong>
+    </div>
+    <div class="topbar-right">
+        <button class="logout-btn" onclick="logout(event)" >Logout</button>
+    </div>
+</div>
+
+<!-- Main container -->
+<div class="container">
+    <div class="header">
+        <h1>My Documents</h1>
+        <p>Click on any document to sign it</p>
+    </div>
+    <div class="content">
+        <!-- Loading -->
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            Loading your documents...
+        </div>
+        <!-- Error -->
+        <div id="error" class="error" style="display: none;">
+            <div class="error-icon">⚠️</div>
+            <div id="error-message"></div>
+            <button class="refresh-btn" onclick="loadDocuments()">Try Again</button>
+        </div>
+        <!-- Empty state -->
+        <div id="empty" class="empty-state" style="display: none;">
+            <div class="empty-icon">📄</div>
+            <h3>No documents found</h3>
+            <p>You don't have any documents to sign at the moment.</p>
+            <button class="refresh-btn" onclick="loadDocuments()">Refresh</button>
+        </div>
+        <!-- List -->
+        <ul id="document-list" class="document-list" style="display: none;"></ul>
+        <!-- Upload -->
+        <div id='upload' class="upload">
+            <button class='upload-btn' onclick="openUploadModal()">📄 Upload a document</button>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Modal -->
+<div id="uploadModal" class="modal-overlay">
+    <div class="modal-content">
+        <button class="close-btn" onclick="closeUploadModal()">&times;</button>
+        <h2>📄 Upload Document</h2>
+
+        <div class="upload-section" id="dropZone">
+            <div class="file-icon">📁</div>
+            <label for="fileInput" class="file-input-label">
+                Choose File
+            </label>
+            <input type="file" id="fileInput" class="file-input" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png">
+            <p style="margin-top: 10px; color: #666;">or drag and drop a file here</p>
+            <button id="modalUploadButton" class="modal-upload-button" disabled>
+                Upload Document
+            </button>
+        </div>
+
+        <div class="info-section">
+            <h3>📋 File Information</h3>
+            <div id="fileInfo" class="info-box">No file selected</div>
+        </div>
+
+        <div class="info-section">
+            <h3>🔄 Server Response</h3>
+            <div id="serverResponse" class="info-box">Ready to upload...</div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script>
+    function getAuthToken() {
+        let token = localStorage.getItem('token') || sessionStorage.getItem('token');
+        if (!token) {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                const [name, value] = cookie.trim().split('=');
+                if (name === 'token' || name === 'jwt' || name === 'authToken') {
+                    token = value;
+                    break;
+                }
+            }
+        }
+        return token;
+    }
+
+    async function loadDocuments() {
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const empty = document.getElementById('empty');
+        const documentList = document.getElementById('document-list');
+
+        loading.style.display = 'block';
+        error.style.display = 'none';
+        empty.style.display = 'none';
+        documentList.style.display = 'none';
+
+        try {
+            const token = getAuthToken();
+            const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+            const response = await fetch('/api/documents/mine', {
+                method: 'GET',
+                headers: headers
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            const documents = await response.json();
+            loading.style.display = 'none';
+
+            if (!documents || documents.length === 0) {
+                empty.style.display = 'block';
+                return;
+            }
+
+            documentList.innerHTML = '';
+            documents.forEach(doc => {
+                const listItem = document.createElement('li');
+                listItem.className = 'document-item';
+
+                const link = document.createElement('a');
+                link.href = `sign?docuId=${doc.id}&filename=${encodeURIComponent(doc.filename)}`;
+                link.className = 'document-link';
+                link.textContent = doc.filename;
+
+                listItem.appendChild(link);
+                documentList.appendChild(listItem);
+            });
+
+            documentList.style.display = 'block';
+        } catch (err) {
+            loading.style.display = 'none';
+            error.style.display = 'block';
+            document.getElementById('error-message').textContent =
+                `Failed to load documents: ${err.message}`;
+        }
+    }
+
+    async function logout(event) {
+        event.preventDefault(); // prevent form submit or page reload
+
+        // Clear token from localStorage
+        localStorage.removeItem('jwt_token');
+
+        try {
+            await fetch('/api/users/logout', {
+                method: 'POST',
+                // If token is required here for server invalidation, retrieve it again
+                headers: {
+                    'Authorization': localStorage.getItem('jwt_token') ? `Bearer ${localStorage.getItem('jwt_token')}` : ''
+                },
+                credentials: 'include'
+            });
+        } catch (error) {
+            console.error('Logout request failed:', error);
+            // Optionally continue with clearing local data anyway
+        }
+
+        // Clear cookie too (if any)
+        document.cookie = 'jwt_token=; Max-Age=0; path=/;';
+
+        // Redirect to login
+        window.location.href = '/login.html';
+    }
+
+
+
+    // Modal functions
+    function openUploadModal() {
+        const modal = document.getElementById('uploadModal');
+        modal.style.display = 'flex';
+        setTimeout(() => modal.classList.add('show'), 10);
+        resetUploadForm();
+    }
+
+    function closeUploadModal() {
+        const modal = document.getElementById('uploadModal');
+        modal.classList.remove('show');
+        setTimeout(() => modal.style.display = 'none', 300);
+        resetUploadForm();
+    }
+
+    function resetUploadForm() {
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const uploadButton = document.getElementById('modalUploadButton');
+        const serverResponse = document.getElementById('serverResponse');
+
+        fileInput.value = '';
+        fileInfo.textContent = 'No file selected';
+        uploadButton.disabled = true;
+        uploadButton.style.background = '#ccc';
+        uploadButton.innerHTML = 'Upload Document';
+        serverResponse.innerHTML = 'Ready to upload...';
+    }
+
+    // Upload functionality
+    document.addEventListener("DOMContentLoaded", () => {
+        const fileInput = document.getElementById("fileInput");
+        const fileInfo = document.getElementById("fileInfo");
+        const uploadButton = document.getElementById("modalUploadButton");
+        const dropZone = document.getElementById("dropZone");
+        const serverResponse = document.getElementById("serverResponse");
+
+        // File input change handler
+        fileInput.addEventListener("change", handleFileSelect);
+
+        // Drag and drop handlers
+        dropZone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropZone.classList.add("drag-over");
+        });
+
+        dropZone.addEventListener("dragleave", () => {
+            dropZone.classList.remove("drag-over");
+        });
+
+        dropZone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropZone.classList.remove("drag-over");
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect();
+            }
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('uploadModal').addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal-overlay')) {
+                closeUploadModal();
+            }
+        });
+
+        // Upload button click handler
+        uploadButton.addEventListener("click", handleUpload);
+
+        // Load documents on page load
+        loadDocuments();
+    });
+
+    function handleFileSelect() {
+        const fileInput = document.getElementById("fileInput");
+        const fileInfo = document.getElementById("fileInfo");
+        const uploadButton = document.getElementById("modalUploadButton");
+
+        const file = fileInput.files[0];
+        if (file) {
+            fileInfo.innerHTML = `<strong>✅ File Selected:</strong>
+📁 Name: ${file.name}
+📏 Size: ${(file.size / 1024).toFixed(2)} KB
+🏷️ Type: ${file.type || 'Unknown'}
+📅 Modified: ${new Date(file.lastModified).toLocaleString()}`;
+            uploadButton.disabled = false;
+            uploadButton.style.background = "linear-gradient(135deg, #667eea 0%, #764ba2 100%)";
+        } else {
+            fileInfo.textContent = "No file selected";
+            uploadButton.disabled = true;
+            uploadButton.style.background = "#ccc";
+        }
+    }
+
+    async function handleUpload() {
+        const fileInput = document.getElementById("fileInput");
+        const file = fileInput.files[0];
+        const serverResponse = document.getElementById("serverResponse");
+        const uploadButton = document.getElementById("modalUploadButton");
+
+        if (!file) {
+            alert("Please select a file first.");
+            return;
+        }
+
+        // Update UI for upload state
+        uploadButton.disabled = true;
+        uploadButton.innerHTML = '<span class="loading-spinner"></span>Uploading...';
+        serverResponse.innerHTML = "🔄 Uploading file...";
+
+        const formData = new FormData();
+        formData.append("document", file);
+
+        console.log("🚀 Sending request to: /api/documents/upload");
+        console.log("📄 File being uploaded:", file.name);
+
+        try {
+            const response = await fetch("/api/documents/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            console.log("📡 Response status:", response.status);
+            console.log("📋 Response headers:", [...response.headers.entries()]);
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            const result = await response.text();
+            console.log("✅ Server response:", result);
+
+            serverResponse.innerHTML = `<span class="success">✅ SUCCESS!</span>
+${result}`;
+
+            // Refresh the document list after successful upload
+            setTimeout(() => {
+                closeUploadModal();
+                loadDocuments();
+            }, 2000);
+
+        } catch (error) {
+            console.error("❌ Upload error:", error);
+            serverResponse.innerHTML = `<span class="error-text">❌ UPLOAD FAILED</span>
+Error: ${error.message}
+
+💡 Troubleshooting:
+* Check if your Spring Boot server is running
+* Verify the server is running on the expected port
+* Check browser console (F12) for more details
+* Ensure the endpoint /api/documents/upload exists`;
+        } finally {
+            // Reset button state
+            uploadButton.disabled = false;
+            uploadButton.innerHTML = "Upload Document";
+        }
+    }
+
+    // Test server connection on page load
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            console.log("🔍 Testing server connection...");
+            const response = await fetch("/api/documents/test", { method: "GET" });
+            console.log("🔗 Server connection test:", response.status);
+        } catch (error) {
+            console.warn("⚠️ Server connection test failed:", error.message);
+        }
+    });
+</script>
+</body>
+</html>

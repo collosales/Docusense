@@ -3,21 +3,15 @@ package com.doc.docusense.util;
 import com.doc.docusense.service.UserService;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.ObjectCodec;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.SignatureException;
+import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.util.Date;
-
-import java.util.HashMap;
-import java.util.Map;
-import javax.crypto.SecretKey;
-
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,10 +19,13 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 
-import io.jsonwebtoken.JwtParser;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
+import javax.crypto.SecretKey;
+import java.io.IOException;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 
@@ -40,6 +37,8 @@ public class JwtTokenUtil {
     private ObjectCodec mapper;
     private UserService userDetailsService;
 
+    private final static Set<String> blacklistedTokens = ConcurrentHashMap.newKeySet();
+
     public static String generateToken(String email) {
         return Jwts.builder()
             .setSubject(email)
@@ -49,8 +48,19 @@ public class JwtTokenUtil {
             .compact();
     }
 
-    public boolean validateToken(String token) {
-        return !isTokenExpired(token);
+    public static boolean validateToken(String token) {
+        return !isTokenBlacklisted(token) && !isTokenExpired(token);
+    }
+
+    public static boolean isTokenBlacklisted(String token) {
+        return blacklistedTokens.contains(token);
+    }
+
+    public static void invalidateToken(String token) {
+        if (token != null && !token.isEmpty()) {
+            blacklistedTokens.add(token);
+            System.out.println("DEBUG: Token added to blacklist");
+        }
     }
 
     public static String extractEmail(String token) {
@@ -63,11 +73,11 @@ public class JwtTokenUtil {
             .getSubject();
     }
 
-    private boolean isTokenExpired(String token) {
+    private static boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
     }
 
-    private Date extractExpiration(String token) {
+    private static Date extractExpiration(String token) {
         JwtParser jwtParser = Jwts.parserBuilder()
             .setSigningKey(SECRET_KEY)
             .build();
@@ -77,8 +87,12 @@ public class JwtTokenUtil {
             .getExpiration();
     }
 
-    // Make this method non-static and add debugging
-    // Add this method to your JwtTokenUtil class or update the existing one
+    /**
+     * Extracts the JWT token from the HTTP request.
+     * Checks in order: Authorization header, cookies, and request parameter.
+     * @param request HttpServletRequest containing the JWT token
+     * @return the extracted JWT token if present, otherwise null
+     */
     public static String extractToken(HttpServletRequest request) {
         System.out.println("DEBUG: Extracting token from request");
 
@@ -165,5 +179,18 @@ public class JwtTokenUtil {
         errorDetails.put("timestamp", System.currentTimeMillis());
 
         mapper.writeValue((JsonGenerator) response, errorDetails);
+    }
+
+    @Scheduled(fixedRate = 3600000 * 24) // Run every day
+    public void cleanupExpiredTokens() {
+        blacklistedTokens.removeIf(token -> {
+            try {
+                return isTokenExpired(token);
+            } catch (Exception e) {
+                // If we can't parse the token, assume it's invalid and remove it
+                return true;
+            }
+        });
+        System.out.println("DEBUG: Cleaned up expired tokens from blacklist");
     }
 }

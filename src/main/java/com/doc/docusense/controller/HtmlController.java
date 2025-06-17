@@ -1,8 +1,6 @@
 package com.doc.docusense.controller;
 
 import com.doc.docusense.util.JwtTokenUtil;
-
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -23,18 +21,18 @@ public class HtmlController {
         return "redirect:/logini";
     }
 
-    @GetMapping("/upload")
+    @GetMapping("/dashboard")
     public String home(HttpServletRequest request) {
         if (!isUserLoggedIn(request)) {
             return "redirect:/logini";
         }
-        return "upload";
+        return "dashboard";
     }
 
     @GetMapping("/logini")
     public String loginPage(HttpServletRequest request) {
         if (isUserLoggedIn(request)) {
-            return "redirect:/upload";
+            return "redirect:/dashboard";
         }
         return "login";
     }
@@ -72,10 +70,10 @@ public class HtmlController {
         String userEmail = null;
 
         if (isAuthenticated) {
-            String token = extractToken(request);
+            String token = JwtTokenUtil.extractToken(request);
             if (token != null) {
                 try {
-                    userEmail = jwtTokenUtil.extractEmail(token);
+                    userEmail = JwtTokenUtil.extractEmail(token);
                 } catch (Exception e) {
                     // Token is invalid, user is not authenticated
                     isAuthenticated = false;
@@ -93,12 +91,12 @@ public class HtmlController {
      */
     private boolean isUserLoggedIn(HttpServletRequest request) {
         try {
-            String token = extractToken(request);
+            String token = JwtTokenUtil.extractToken(request);
             if (token == null) {
                 return false;
             }
 
-            return jwtTokenUtil.validateToken(token);
+            return JwtTokenUtil.validateToken(token);
 
         } catch (Exception e) {
             // Any JWT parsing exception means the token is invalid
@@ -106,54 +104,54 @@ public class HtmlController {
         }
     }
 
-    /**
-     * Extracts the JWT token from the HTTP request.
-     * Checks in order: Authorization header, cookies, and request parameter.
-     * @param request HttpServletRequest containing the JWT token
-     * @return the extracted JWT token if present, otherwise null
-     */
-    static String extractToken(HttpServletRequest request) {
-        // Try to get token from Authorization header first (Bearer token)
-        String authHeader = request.getHeader("Authorization");
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            return authHeader.substring(7);
-        }
+//    /**
+//     * Extracts the JWT token from the HTTP request.
+//     * Checks in order: Authorization header, cookies, and request parameter.
+//     * @param request HttpServletRequest containing the JWT token
+//     * @return the extracted JWT token if present, otherwise null
+//     */
+//    static String extractToken(HttpServletRequest request) {
+//        // Try to get token from Authorization header first (Bearer token)
+//        String authHeader = request.getHeader("Authorization");
+//        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+//            return authHeader.substring(7);
+//        }
+//
+//        // Try to get token from cookie
+//        Cookie[] cookies = request.getCookies();
+//        if (cookies != null) {
+//            for (Cookie cookie : cookies) {
+//                if ("jwt_token".equals(cookie.getName()) || "token".equals(cookie.getName())) {
+//                    return cookie.getValue();
+//                }
+//            }
+//        }
+//
+//        // Try to get token from request parameter (for specific use cases)
+//        String tokenParam = request.getParameter("token");
+//        if (tokenParam != null && !tokenParam.isEmpty()) {
+//            return tokenParam;
+//        }
+//
+//        return null;
+//    }
 
-        // Try to get token from cookie
-        Cookie[] cookies = request.getCookies();
-        if (cookies != null) {
-            for (Cookie cookie : cookies) {
-                if ("jwt_token".equals(cookie.getName()) || "token".equals(cookie.getName())) {
-                    return cookie.getValue();
-                }
-            }
-        }
-
-        // Try to get token from request parameter (for specific use cases)
-        String tokenParam = request.getParameter("token");
-        if (tokenParam != null && !tokenParam.isEmpty()) {
-            return tokenParam;
-        }
-
-        return null;
-    }
-
-    /**
-     * Helper method to get the authenticated user's email.
-     * @param request HttpServletRequest containing the JWT token
-     * @return the authenticated user's email if token is valid, otherwise null
-     */
-    private String getAuthenticatedUserEmail(HttpServletRequest request) {
-        try {
-            String token = extractToken(request);
-            if (token != null && jwtTokenUtil.validateToken(token)) {
-                return jwtTokenUtil.extractEmail(token);
-            }
-        } catch (Exception e) {
-            // Token is invalid
-        }
-        return null;
-    }
+//    /**
+//     * Helper method to get the authenticated user's email.
+//     * @param request HttpServletRequest containing the JWT token
+//     * @return the authenticated user's email if token is valid, otherwise null
+//     */
+//    private String getAuthenticatedUserEmail(HttpServletRequest request) {
+//        try {
+//            String token = JwtTokenUtil.extractToken(request);
+//            if (token != null && JwtTokenUtil.validateToken(token)) {
+//                return JwtTokenUtil.extractEmail(token);
+//            }
+//        } catch (Exception e) {
+//            // Token is invalid
+//        }
+//        return null;
+//    }
 
     // Response class for API calls
     public static class AuthStatus {
