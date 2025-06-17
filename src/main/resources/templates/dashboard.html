@@ -364,6 +364,27 @@
             animation: spin 1s ease-in-out infinite;
             margin-right: 10px;
         }
+
+        .notification-link {
+            position: relative;
+            display: inline-block;
+        }
+
+        .badge {
+            position: absolute;
+            top: -5px;
+            right: -10px;
+            background-color: #ef4444;
+            color: white;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 12px;
+            line-height: 1;
+            min-width: 20px;
+            text-align: center;
+        }
+
     </style>
 </head>
 <body>
@@ -373,7 +394,9 @@
         <strong>DocuSense</strong>
     </div>
     <div class="topbar-right">
-        <a href="/notification" class="notif-button">My Notifications</a>
+        <a href="/notification" class="notif-button notification-link">
+            My Notifications
+            <span class="badge" th:if="${unreadCount > 0}" th:text="${unreadCount}">0</span></a>
         <button class="logout-btn" onclick="logout(event)" >Logout</button>
     </div>
 </div>

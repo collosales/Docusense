@@ -31,6 +31,11 @@ public class NotificationService {
         return notificationRepository.findById(notificationId);
     }
 
+    public long countUnread(Long userId) {
+        return notificationRepository.countByRecipientIdAndIsReadFalse(userId);
+    }
+
+
     /**
      * Mark a specific notification as read/unread.
      * @param notificationId ID of the notification

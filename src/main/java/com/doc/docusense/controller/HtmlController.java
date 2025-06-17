@@ -1,5 +1,6 @@
 package com.doc.docusense.controller;
 
+import com.doc.docusense.service.NotificationService;
 import org.springframework.ui.Model;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.service.UserService;
@@ -19,10 +20,12 @@ public class HtmlController {
     private JwtTokenUtil jwtTokenUtil;
 
     private final UserService userService;
+    private final NotificationService notificationService;
 
     @Autowired
-    public HtmlController(UserService userService) {
+    public HtmlController(UserService userService, NotificationService notificationService) {
         this.userService = userService;
+        this.notificationService = notificationService;
     }
 
     @GetMapping("/")
@@ -34,10 +37,23 @@ public class HtmlController {
     }
 
     @GetMapping("/dashboard")
-    public String home(HttpServletRequest request) {
+    public String home(HttpServletRequest request, Model model) {
         if (!isUserLoggedIn(request)) {
             return "redirect:/logini";
         }
+
+        String token = JwtTokenUtil.extractToken(request);
+        String email = JwtTokenUtil.extractEmail(token);
+        Optional<User> optUser = userService.findByEmail(email);
+
+        if (optUser.isEmpty()) {
+            return "redirect:/login";
+        }
+
+        User user = optUser.get();
+        long unreadCount = notificationService.countUnread(user.getId());
+        model.addAttribute("unreadCount", unreadCount);
+
         return "dashboard";
     }
 
