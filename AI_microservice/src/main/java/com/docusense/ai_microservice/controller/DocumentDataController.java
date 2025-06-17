@@ -59,5 +59,27 @@ public class DocumentDataController {
         return ResponseEntity.ok().body(data.getSummary());
     }
 
-
+    @PutMapping("/{id}/classify")
+    public ResponseEntity<?> getTypeById(@PathVariable long id, @RequestBody String path){
+        DocumentData data;
+        try {
+            data = dataService.getDocuData(id);
+            if(data.getType() != null){
+                return ResponseEntity.status(200).body(dataService.readFile(path));
+            }
+            String s = ai_service.classify(path);
+            System.out.println("Summary :" + s);
+            data.setType(s);
+            dataService.update(data);
+            return ResponseEntity.ok().body(data.getType());
+        } catch (NoSuchElementException e){
+            String type = ai_service.classify(path);
+            String fileName = dataService.pathParser(path).getLast();
+            data = dataService.makeDocuDataFull(id, path, ai_service.summarize(path), fileName, type);
+        } catch (IOException e){
+            System.out.println("Bad path");
+            return ResponseEntity.status(505).body("Bad path");
+        }
+        return ResponseEntity.ok().body(data.getSummary());
+    }
 }

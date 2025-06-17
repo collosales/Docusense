@@ -55,6 +55,19 @@ public class DocumentDataService {
         return docuRepo.save(data);
     }
 
+    public DocumentData makeDocuDataFull(long id, String path, String summary, String name, String type) {
+        DocumentData data = new DocumentData(id, path);
+        String summaryPath = null;
+        try {
+            summaryPath = saveSummaryToFile(name, summary);
+        } catch (IOException e) {
+            throw new RuntimeException("broke while making new docudata");
+        }
+        data.setSummary(summaryPath);
+        data.setType(type);
+        return docuRepo.save(data);
+    }
+
 
     /**
      * Saves the summary to a text file in the summary folder

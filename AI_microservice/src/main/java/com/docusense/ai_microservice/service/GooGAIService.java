@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -32,8 +33,6 @@ public class GooGAIService {
     private static final int MAX_RETRIES = 3;
     private static final long INITIAL_BACKOFF_MS = 2000; // 2 seconds for Google AI
     private static final int BACKOFF_MULTIPLIER = 2;
-
-
     public GooGAIService(RestTemplate restTemplate, ObjectMapper objectMapper) {
         this.restTemplate = restTemplate;
         this.objectMapper = objectMapper;
@@ -75,6 +74,52 @@ public class GooGAIService {
             // Create the request for Google AI
             String prompt = "You are a helpful assistant that creates accurate and concise summaries of documents. " +
                     "Generate a comprehensive but concise summary for the following document:\n\n" + fileContent;
+
+            return executeWithRetry(() -> callGoogleAI(prompt));
+
+        } catch (IOException e) {
+            throw new RuntimeException("Error reading file: " + e.getMessage(), e);
+        } catch (Exception e) {
+            throw new RuntimeException("Error calling Google AI API: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Classifies a document using Google AI Gemma 3 27B model
+     *
+     * @param path The file path to the document to be classified
+     * @return A string containing the type of the document
+     * @throws RuntimeException if there's an error reading the file or calling the API
+     */
+    public String classify(String path) {
+        try {
+            Path filePath = Paths.get(path);
+
+            // Check if file exists
+            if (!Files.exists(filePath)) {
+                throw new RuntimeException("File not found: " + path);
+            }
+
+            String fileName = filePath.getFileName().toString().toLowerCase();
+
+            // For now, we'll handle text files directly. PDF/DOC processing would need additional libraries
+            if (fileName.endsWith(".pdf") || fileName.endsWith(".doc") || fileName.endsWith(".docx")) {
+                throw new RuntimeException("PDF and Word document processing not implemented yet. Please convert to text first.");
+            }
+            String fileContent = readFileContent(filePath);
+
+            // Check file size and truncate if necessary
+            if (fileContent.length() > 200000) { // ~200KB limit for Google AI
+                System.out.println("File is large, truncating content to avoid token limits");
+                fileContent = fileContent.substring(0, 200000) + "\n\n[Content truncated due to size limits]";
+            }
+
+            System.out.println("Processing file content of length: " + fileContent.length());
+
+            String types = "invoice, report, article, technical document or another type you find more fitting for this document";
+            // Create the request for Google AI
+            String prompt = "You are a helpful assistant that creates accurate and concise two word classification of documents. " +
+                    "Classify the following document into one of these types:" + types + "\n\n" + fileContent;
 
             return executeWithRetry(() -> callGoogleAI(prompt));
 
