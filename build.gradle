@@ -78,6 +78,9 @@ dependencies {
     testImplementation 'org.seleniumhq.selenium:selenium-edge-driver:4.26.0'
     testImplementation 'org.seleniumhq.selenium:selenium-safari-driver:4.26.0'
 
+    // for all of @AutoConfigureTestDatabase tests:
+    testImplementation "com.h2database:h2"
+
     // WebDriverManager for automatic driver management - Compatible version
     testImplementation 'io.github.bonigarcia:webdrivermanager:5.9.2'
 
