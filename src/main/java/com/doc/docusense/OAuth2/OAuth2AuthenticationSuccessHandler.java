@@ -3,6 +3,7 @@ package com.doc.docusense.OAuth2;
 import static com.doc.docusense.commons.Dept.LEGAL;
 
 import com.doc.docusense.commons.User;
+import com.doc.docusense.controller.UserController;
 import com.doc.docusense.repos.UserRepository;
 import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.ServletException;
@@ -29,9 +30,9 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException, ServletException {
+        String token = JwtTokenUtil.extractToken(request);
         CustomOAuth2UserService service = new CustomOAuth2UserService(userRepository);
         OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
-        String token = JwtTokenUtil.extractToken(request);
         System.out.println("DEBUG: Token: " + token);
         String email = oAuth2User.getAttribute("email");
         String firstName = oAuth2User.getAttribute("given_name");
@@ -52,6 +53,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
         // Generate JWT token for the OAuth2 user
         token = JwtTokenUtil.generateToken(oAuth2User.getAttribute("email"));
+        UserController.globalToken = token;
         Cookie jwtCookie = new Cookie("jwt_token", token);
         jwtCookie.setHttpOnly(true);
         jwtCookie.setPath("/");
