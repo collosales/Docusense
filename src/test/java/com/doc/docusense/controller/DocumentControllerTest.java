@@ -26,6 +26,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.multipart.MultipartFile;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.BDDMockito.given;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +36,6 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -552,6 +554,37 @@ class DocumentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotAcceptable())
                 .andExpect(content().string(containsString("User not found")));
+    }
+
+    @Test
+    void testGetDocumentMetadataFound() {
+        // Given
+        long documentId = 1L;
+        DocumentMetadata metadata = new DocumentMetadata();
+        metadata.setId(documentId);  // Assuming it has a setId
+        given(mockFacade.getById(documentId)).willReturn(Optional.of(metadata));
+
+        // When
+        ResponseEntity<DocumentMetadataDTO> response = control.getDocumentMetadata(documentId);
+
+        // Then
+        assertEquals(200, response.getStatusCodeValue());
+        assertNotNull(response.getBody());
+        assertEquals(documentId, response.getBody().getDocumentMetadata().getId());
+    }
+
+    @Test
+    void testGetDocumentMetadataNotFound() {
+        // Given
+        long documentId = 999L;
+        given(mockFacade.getById(documentId)).willReturn(Optional.empty());
+
+        // When
+        ResponseEntity<DocumentMetadataDTO> response = control.getDocumentMetadata(documentId);
+
+        // Then
+        assertEquals(404, response.getStatusCodeValue());
+        assertNull(response.getBody());
     }
 
 //    @Test

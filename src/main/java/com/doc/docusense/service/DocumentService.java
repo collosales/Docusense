@@ -30,6 +30,12 @@ public class DocumentService {
         this.docuRepo = docuRepo;
     }
 
+    /**
+     * Saves a file to the local filesystem.
+     * @param file the file to be saved
+     * @return file path to be saved in the metadata database
+     * @throws IOException
+     */
     public String save(MultipartFile file) throws IOException {
         Path dir = Paths.get("uploads");
         Files.createDirectories(dir);
@@ -92,6 +98,12 @@ public class DocumentService {
         return response;
     }
 
+    /**
+     * Detects metadata of a document from its file path.
+     * @param filePath the path to the document file
+     * @return metadata of the document if found
+     * @throws NoSuchFileException file not found
+     */
     public DocumentMetadata getByPath(String filePath) throws NoSuchFileException {
         // Create "path" object & initialize the response DTO and the metadata entity
         Path path = Paths.get(filePath);

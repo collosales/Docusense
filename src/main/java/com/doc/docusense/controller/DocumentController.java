@@ -392,6 +392,12 @@ public class DocumentController {
         }
     }
 
+    /**
+     * Retrieves the metadata of a document by its unique id.
+     * Used for the html pages.
+     * @param id id of the document metadata in the database
+     * @return
+     */
     @GetMapping("/metadata/{id}")
     public ResponseEntity<DocumentMetadataDTO> getDocumentMetadata(@PathVariable long id) {
         Optional<DocumentMetadata> document = documentFacade.getById(id);
@@ -405,6 +411,12 @@ public class DocumentController {
         return ResponseEntity.ok(dto);
     }
 
+    /**
+     * Creates a custom workflow for a document.
+     * @param docuId id of the document to create the workflow for
+     * @param request REST request passed
+     * @return response to creating workflow
+     */
     @PutMapping("/{docuId}/customWdocuId")
     public ResponseEntity<String> createMixedCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
@@ -414,6 +426,12 @@ public class DocumentController {
         return creatingCustomWorkflow(title, emails, depts, docuId);
     }
 
+    /**
+     * Creates a custom workflow of recipients for a document using Email list.
+     * @param docuId id of the document to create the workflow for
+     * @param request REST request passed
+     * @return response to creating workflow
+     */
     @PutMapping("/{docuId}/customWdocuIdEmail")
     public ResponseEntity<String> createEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
@@ -422,6 +440,12 @@ public class DocumentController {
         return creatingCustomWorkflow(title, emails, null, docuId);
     }
 
+    /**
+     * Creates a custom workflow of recipients for a document using Department list.
+     * @param docuId id of the document to create the workflow for
+     * @param request REST request passed
+     * @return response to creating workflow
+     */
     @PutMapping("/{docuId}/customWdocuIdDept")
     public ResponseEntity<String> createDeptsCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
@@ -430,6 +454,14 @@ public class DocumentController {
         return creatingCustomWorkflow(title, null, depts, docuId);
     }
 
+    /**
+     * Adds custom workflow to the custom_status database.
+     * @param title title of the document.
+     * @param emails list of emails to send to.
+     * @param depts list of departments to send to.
+     * @param docuId id of the document to add the workflow to.
+     * @return response to creating workflow. 400, 404, 405, 500 if something goes wrong.
+     */
     private ResponseEntity<String> creatingCustomWorkflow(String title, String emails, String depts, long docuId){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         // File not found
@@ -463,6 +495,12 @@ public class DocumentController {
         }
     }
 
+    /**
+     * Reevaluates a document along the workflow, if rejected.
+     * @param docuId id of the document to reevaluate.
+     * @param request REST request passed.
+     * @return response to reevaluation. 203 if the document is reevaluated, 404 if the document is not found.
+     */
     @PostMapping("/{docuId}/reset")
     public ResponseEntity<String> reset(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
