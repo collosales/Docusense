@@ -1,7 +1,11 @@
 package com.doc.docusense.service;
 
+import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.Notification;
+import com.doc.docusense.commons.User;
+import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.repos.NotificationRepository;
+import com.doc.docusense.repos.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -12,10 +16,18 @@ import java.util.Optional;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
+    private final DocumentRepository documentRepository;
 
     @Autowired
-    public NotificationService(NotificationRepository notificationRepository) {
+    private EmailService emailService;
+
+    @Autowired
+    public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
+                               DocumentRepository documentRepository) {
         this.notificationRepository = notificationRepository;
+        this.userRepository = userRepository;
+        this.documentRepository = documentRepository;
     }
 
     /**
@@ -54,14 +66,36 @@ public class NotificationService {
     }
 
     /**
-     * Create a new notification.
+     * Create a new notification and send it by email as well.
      * @param notification the notification to create
      * @return saved notification
      */
     public Notification createNotification(Notification notification) {
+
+        // retrieve the whole user
+        User recipient = userRepository.findById(notification.getRecipient().getId())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        notification.setRecipient(recipient);
+
+        // retrieve the whole document
+        DocumentMetadata document = documentRepository.findById(notification.getDocument().getId())
+                .orElseThrow(() -> new RuntimeException("Document not found"));
+        notification.setDocument(document);
+
+        // set and save the other parameters
         notification.setRead(false);
         notification.setNotified_at(java.time.LocalDateTime.now());
-        return notificationRepository.save(notification);
+        Notification newNotif = notificationRepository.save(notification);
+
+        // send email
+        String email = recipient.getEmail();
+        String subject = "📩 New Notification from DocuSense";
+        String body = "Hi " + recipient.getFirstName() + ",\n\n"
+                + "You have a new notification:\n\n\"" + notification.getMessage() + "\"\n\n"
+                + "Log into DocuSense to view it.";
+        emailService.sendNotificationEmail(email, subject, body);
+
+        return newNotif;
     }
 
     /**
