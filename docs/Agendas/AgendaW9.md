@@ -37,9 +37,10 @@
 
 ### 7. 🧠 Main Points (Inform / Brainstorm / Decision-making / Discussion) (15 min)
 - **What is everybody working on?**
-- **Deadline: 22nd of June – Final Report**
+- **Deadline: 20th of June – Final Report**
     - Discuss some feedback received from our TA and coach
     - Discuss some points of improvement
+- **Final Buddy Check**
 - **Endterm presentation**
     - Room was published
 - **Last Sprint?**

@@ -131,6 +131,22 @@ paths:
                 email: "ana.ban@example.com"
                 userId: 33
 
+  /users/logout:
+    post:
+      tags:
+        - User
+      summary: Logs out user.
+      description: >
+        Invalidates the JWT token through the cookie of the active user.
+        Updates the Server Response Cookie to be null; deleted then through Spring Boot security.
+      responses:
+        '200':
+          description: Cookie nulled.
+          content:
+            text/plain:
+              example: "Logged out"
+
+
 
   /users/{email}:
     get:
@@ -932,17 +948,17 @@ paths:
             text/html:
               example: "<html><body>Redirecting to /logini</body></html>"
 
-  /upload:
+  /dashboard:
     get:
       tags:
         - HTML
-      summary: Upload page (if user is authenticated).
+      summary: Dashboard (if user is authenticated)
       responses:
         '200':
-          description: Upload page returned
+          description: Returns user dashboard for document management
           content:
             text/html:
-              example: "<html><body>Upload Page</body></html>"
+              example: "<html><body>DocuSense</body></html>"
         '302':
           description: Redirect to login if unauthenticated
           content:

@@ -1,5 +1,8 @@
 package com.doc.docusense;
 
+import com.doc.docusense.OAuth2.CustomOAuth2UserService;
+import com.doc.docusense.OAuth2.OAuth2AuthenticationFailureHandler;
+import com.doc.docusense.OAuth2.OAuth2AuthenticationSuccessHandler;
 import com.doc.docusense.security.JwtAuthenticationFilter;
 import com.doc.docusense.security.RestAccessDeniedHandler;
 import com.doc.docusense.security.RestAuthenticationEntryPoint;
@@ -29,6 +32,9 @@ import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 public class SecurityConfig {
 
     private final UserService userService;
+    private final CustomOAuth2UserService customOAuth2UserService;
+    private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
+    private final OAuth2AuthenticationFailureHandler oAuth2AuthenticationFailureHandler;
 
     @Autowired
     private JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -61,7 +67,7 @@ public class SecurityConfig {
         http
             // Configure CSRF - disable for APIs, allow for web forms
             .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/api/**", "/h2-console/**")
+                .ignoringRequestMatchers("/api/**", "/h2-console/**", "/oauth2/**")
             )
 
             // Allow frame access for H2 console
@@ -70,33 +76,33 @@ public class SecurityConfig {
             )
 
             // Configure endpoint access rules
-
             .authorizeHttpRequests(auth -> auth
-                    // Public web pages and static resources
-                    .requestMatchers(
-                            "/", "/login", "/logini", "/registeri",
-                            "/css/**", "/signup.js", "/images/**",
-                            "/webjars/**", "/h2-console/**", "/documents", "/sign", "/actuator/prometheus", "/api/users/check-email",
-                            "/upload", "/k6/**", "/api/notifications"
-                    ).permitAll()
+                // Public web pages and static resources
+                .requestMatchers(
+                    "/", "/login", "/logini", "/registeri", "/dashboard",
+                    "/css/**", "/signup.js", "/images/**",
+                    "/webjars/**", "/h2-console/**", "/documents", "/sign",
+                    "/actuator/prometheus", "/api/users/check-email",
+                    "/upload", "/k6/**", "/api/notifications/", "/api/users/logout",
+                    "/login.html", "/oauth2/**", "/login/oauth2/**"
+                ).permitAll()
 
-                    // Public API endpoints (no authentication required)
-                    .requestMatchers(
-                            "/api/users/register", "/api/users/verify",
-                            "/api/users/login", "/api/users/auth-status",
-                            "/api/sign/**", "/api/documents/**", "/api/users/**"
-                    ).permitAll()
+                // Public API endpoints (no authentication required)
+                .requestMatchers(
+                    "/api/users/register", "/api/users/verify",
+                    "/api/users/login", "/api/users/auth-status",
+                    "/api/sign/**", "/api/documents/**", "/api/users/**",
+                    "/api/auth/oauth2/**"
+                ).permitAll()
 
-                    // Protected API endpoints (require JWT authentication
+                // Web pages that require authentication
+                .requestMatchers("/dashboard").authenticated()
 
-                    // Web pages that require authentication
-                    .requestMatchers("/upload").authenticated()
-
-                    // All other requests require authentication
-                    .anyRequest().authenticated()
+                // All other requests require authentication
+                .anyRequest().authenticated()
             )
 
-                // Add JWT filter for API endpoints
+            // Add JWT filter for API endpoints
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
             // Configure exception handling for REST APIs
@@ -105,12 +111,24 @@ public class SecurityConfig {
                 .accessDeniedHandler(new RestAccessDeniedHandler())
             )
 
-            // Form login configuration for web pages only
+            // OAuth2 login configuration
+            .oauth2Login(oauth2 -> oauth2
+                .loginPage("/logini")
+                .defaultSuccessUrl("/dashboard", true)
+                .failureUrl("/logini?error=oauth2").successHandler(oAuth2AuthenticationSuccessHandler)
+                .failureHandler(oAuth2AuthenticationFailureHandler)
+                .userInfoEndpoint(userInfo -> userInfo
+                    .userService(customOAuth2UserService) // You'll need to create this
+                )
+            )
+
+
+            // Form login configuration for web pages
             .formLogin(form -> form
                 .loginPage("/logini")
                 .loginProcessingUrl("/perform_login")
-                .defaultSuccessUrl("/upload", true)
-                .failureUrl("/logini?error=true")
+                .defaultSuccessUrl("/dashboard", true)
+                //.failureUrl("/logini?error=true")
                 .permitAll()
             )
 
@@ -124,7 +142,7 @@ public class SecurityConfig {
                 .logoutRequestMatcher(new AntPathRequestMatcher("/api/users/logout"))
                 .logoutSuccessUrl("/logini")
                 .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
+                .deleteCookies("JSESSIONID", "jwt_token")
             );
 
         return http.build();

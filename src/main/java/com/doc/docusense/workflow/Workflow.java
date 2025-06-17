@@ -108,8 +108,6 @@ public class Workflow {
      * throws a NoSuchElementException if signature is not found
      */
     public boolean hasSignedDocuId(String email, Long docuId){
-        //User user = userRepo.findByEmail(email).get();
-        //Signature sign = signRepo.getSignatureByDocument_IdAndPersons_Id(docu.getId(), user.getId()).get();
         Signature sign = signRepo.getSignatureByDocument_IdAndPersonsEmail(docuId, email).get();
         sign.setSigned(true);
         signRepo.save(sign);
@@ -249,7 +247,7 @@ public class Workflow {
      */
     public List<DocumentMetadata> getAllMine(String email) throws NoSuchElementException{
         Optional<User> opt = userRepo.findByEmail(email);
-        List<Signature> alls = signRepo.findAllByPersonsId(opt.get().getId());
+        List<Signature> alls = new ArrayList<>(signRepo.findAllByPersonsId(opt.get().getId()));
         alls.addAll(signRepo.findAllByDept(opt.get().getDept()));
         List<DocumentMetadata> docs = new ArrayList<>();
         for(Signature s : alls){

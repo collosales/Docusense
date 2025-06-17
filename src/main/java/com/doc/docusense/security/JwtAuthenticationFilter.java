@@ -52,27 +52,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String authHeader = request.getHeader("Authorization");
-        String token = null;
+        // ✅ Unified token extraction
+        String token = jwtTokenUtil.extractToken(request);
         String email = null;
 
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            token = authHeader.substring(7);
+        if (token != null) {
             try {
-                email = jwtTokenUtil.extractEmail(token);
+                email = JwtTokenUtil.extractEmail(token);
                 logger.debug("Extracted email from JWT: {}", email);
             } catch (Exception e) {
                 logger.error("Error extracting email from JWT token: {}", e.getMessage());
             }
         } else {
-            logger.debug("No Bearer token found in Authorization header for API endpoint: {}", requestPath);
+            logger.debug("No token found in request");
         }
 
         if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 UserDetails userDetails = userService.loadUserByUsername(email);
 
-                if (jwtTokenUtil.validateToken(token)) {
+                if (JwtTokenUtil.validateToken(token)) {
                     UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities());
@@ -80,7 +79,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
 
                     logger.debug("Successfully authenticated user: {} with authorities: {}",
-                        email, userDetails.getAuthorities());
+                            email, userDetails.getAuthorities());
                 } else {
                     logger.warn("Invalid JWT token for user: {}", email);
                 }
@@ -91,6 +90,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         filterChain.doFilter(request, response);
     }
+
 
     private boolean isPublicEndpoint(String path) {
         return path.equals("/api/users/login") ||

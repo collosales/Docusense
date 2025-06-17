@@ -67,7 +67,7 @@ public class DocumentMetadata {
                             long size, String path) {
         this.filename = filename;
         this.mimeType = mimeType;
-        this.extension = detectExtension(filename);
+        this.extension = extension;
         this.size = size;
         this.path = path;
     }

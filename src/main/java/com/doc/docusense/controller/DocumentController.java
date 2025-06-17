@@ -10,7 +10,6 @@ import com.doc.docusense.facade.DocumentFacade;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
 import com.doc.docusense.workflow.Workflow;
-import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -21,8 +20,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/documents")
@@ -345,7 +346,7 @@ public class DocumentController {
             return ResponseEntity.ok().body(docs);
         } catch (NoSuchElementException e)
         {
-            return ResponseEntity.status(404).body("File not found");
+            return ResponseEntity.status(404).body("Files not found");
         }
     }
 
@@ -355,98 +356,43 @@ public class DocumentController {
         String title = request.getParameter("title");
         String emails = request.getParameter("emails");
         String depts = request.getParameter("depts");
-        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
-
-        // File not found
-        if(optional.isEmpty())
-            return ResponseEntity.status(404).body("File not found");
-        // Validate that the parameter exists
-        if (title == null || title.trim().isEmpty()) {
-            return ResponseEntity.status(400).body("Missing required parameter: title");
-        }
-        if(!workflow.eStatusByDocAndName(optional.get(), title))
-            return ResponseEntity.status(405).body("Status already exists.");
-
-        try {
-            // Convert the string using the static method
-            List<String> emailsL = new ArrayList<>();
-            if (emails != null && !emails.trim().isEmpty())
-                emailsL = RequestBodyParser.convert(emails);
-
-            List<Dept> deptsL = new ArrayList<>();
-            if (depts != null && !depts.trim().isEmpty())
-                deptsL = RequestBodyParser.convertDepts(depts);
-
-            DocumentMetadata docu = optional.get();
-            docu.setMax_index(docu.getMax_index() + 1);
-            System.out.println("made to before workflow");
-            workflow.addCustomStatus(docu, title, emailsL, deptsL);
-            return ResponseEntity.ok("Email workflow created successfully");
-
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body("Error creating email workflow: " + e.getMessage());
-        }
+        return creatingCustomWorkflow(title, emails, depts, docuId);
     }
-
 
     @PutMapping("/{docuId}/customWdocuIdEmail")
     public ResponseEntity<String> createEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
         String title = request.getParameter("title");
         String emails = request.getParameter("emails");
-        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
-
-        // File not found
-        if(optional.isEmpty())
-            return ResponseEntity.status(404).body("File not found");
-        // Validate that the parameter exists
-        if (title == null || title.trim().isEmpty()) {
-            return ResponseEntity.status(400).body("Missing required parameter: title");
-        }
-        if(!workflow.eStatusByDocAndName(optional.get(), title))
-            return ResponseEntity.status(405).body("Status already exists.");
-
-        try {
-            // Convert the string using the static method
-            List<String> emailsL = new ArrayList<>();
-            if (emails != null && !emails.trim().isEmpty())
-                emailsL = RequestBodyParser.convert(emails);
-
-            List<Dept> deptsL = new ArrayList<>();
-
-            DocumentMetadata docu = optional.get();
-            docu.setMax_index(docu.getMax_index() + 1);
-            System.out.println("made to before workflow");
-            workflow.addCustomStatus(docu, title, emailsL, deptsL);
-            return ResponseEntity.ok("Email workflow created successfully");
-
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body("Error creating email workflow: " + e.getMessage());
-        }
+        return creatingCustomWorkflow(title, emails, null, docuId);
     }
-
 
     @PutMapping("/{docuId}/customWdocuIdDept")
     public ResponseEntity<String> createDeptsCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
         String title = request.getParameter("title");
         String depts = request.getParameter("depts");
-        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
+        return creatingCustomWorkflow(title, null, depts, docuId);
+    }
 
+    private ResponseEntity<String> creatingCustomWorkflow(String title, String emails, String depts, long docuId){
+        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         // File not found
-        if(optional.isEmpty())
+        if (optional.isEmpty())
             return ResponseEntity.status(404).body("File not found");
         // Validate that the parameter exists
         if (title == null || title.trim().isEmpty()) {
             return ResponseEntity.status(400).body("Missing required parameter: title");
         }
-        if(!workflow.eStatusByDocAndName(optional.get(), title))
+        if (!workflow.eStatusByDocAndName(optional.get(), title)){
             return ResponseEntity.status(405).body("Status already exists.");
-
+        }
         try {
             // Convert the string using the static method
-
             List<String> emailsL = new ArrayList<>();
+            if (emails != null && !emails.trim().isEmpty())
+                emailsL = RequestBodyParser.convert(emails);
+
             List<Dept> deptsL = new ArrayList<>();
             if (depts != null && !depts.trim().isEmpty())
                 deptsL = RequestBodyParser.convertDepts(depts);
@@ -473,7 +419,7 @@ public class DocumentController {
             return ResponseEntity.status(404).body("File not found");
         // Validate that the parameter exists
         if (userEmail == null || userEmail.trim().isEmpty()) {
-            return ResponseEntity.status(400).body("Missing required parameter: title");
+            return ResponseEntity.status(404).body("User not found");
         }
 
         workflow.reapprove(optional.get());
