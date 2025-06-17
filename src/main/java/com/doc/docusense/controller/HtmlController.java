@@ -1,5 +1,8 @@
 package com.doc.docusense.controller;
 
+import org.springframework.ui.Model;
+import com.doc.docusense.commons.User;
+import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,11 +10,20 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import java.util.Optional;
+
 @Controller
 public class HtmlController {
 
     @Autowired
     private JwtTokenUtil jwtTokenUtil;
+
+    private final UserService userService;
+
+    @Autowired
+    public HtmlController(UserService userService) {
+        this.userService = userService;
+    }
 
     @GetMapping("/")
     public String redirectToLogin(HttpServletRequest request) {
@@ -44,6 +56,29 @@ public class HtmlController {
         }
         return "documents";
     }
+
+    @GetMapping("/notification")
+    public String showNotificationPage(HttpServletRequest request, Model model) {
+        if (!isUserLoggedIn(request)) {
+            return "redirect:/logini";
+        }
+
+        String token = JwtTokenUtil.extractToken(request);
+        String email = JwtTokenUtil.extractEmail(token);
+        Optional<User> opt_user = userService.findByEmail(email);
+
+        if (!opt_user.isPresent()) {
+            return "redirect:/login";
+        }
+
+        User user = opt_user.get();
+        Long userId = user.getId();
+
+        model.addAttribute("userId", userId);
+
+        return "notification";
+    }
+
 
     @GetMapping("/registeri")
     public String signupPage(HttpServletRequest request) {

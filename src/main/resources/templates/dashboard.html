@@ -41,6 +41,22 @@
             gap: 10px;
         }
 
+        .notif-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            font-weight: 600;
+        }
+
+        .notif-button:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+        }
+
         .logout-btn {
             background: none;
             border: 1px solid #ddd;
@@ -357,6 +373,7 @@
         <strong>DocuSense</strong>
     </div>
     <div class="topbar-right">
+        <a href="/notification" class="notif-button">My Notifications</a>
         <button class="logout-btn" onclick="logout(event)" >Logout</button>
     </div>
 </div>

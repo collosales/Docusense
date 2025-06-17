@@ -97,9 +97,9 @@
         }
     </style>
 </head>
-<body>
+<body th:attr="data-user-id=${userId}">
 <div class="container">
-    <h1>🔔 My Notifications</h1>
+    <h1>My Notifications</h1>
     <div id="notificationList">
         <div class="empty-message">Loading notifications...</div>
     </div>
@@ -130,7 +130,8 @@
 
         try {
             const userId = document.body.dataset.userId;
-            const res = await fetch('/api/notifications/user/${userId}');
+            console.log("Resolved userId:", userId);
+            const res = await fetch(`/api/notifications/user/${userId}`);
             if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
             const notifications = await res.json();
 
