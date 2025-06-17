@@ -49,7 +49,7 @@ public class DocumentIntegrate {
     }
 
     @Test
-    void uploadAndDetectAndDelete() throws Exception {
+    void uploadAndDetectAndGetAndDelete() throws Exception {
 
         byte[] dummyPdf = "%PDF‑1.4\n100 object maps are made\n<< /Catalog >>\nDocuSenseApplication!\n".getBytes();
         MockMultipartFile file = new MockMultipartFile(
