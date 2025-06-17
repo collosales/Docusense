@@ -103,9 +103,13 @@ public class GooGAIService {
             String fileName = filePath.getFileName().toString().toLowerCase();
 
             // For now, we'll handle text files directly. PDF/DOC processing would need additional libraries
-            if (fileName.endsWith(".pdf") || fileName.endsWith(".doc") || fileName.endsWith(".docx")) {
-                throw new RuntimeException("PDF and Word document processing not implemented yet. Please convert to text first.");
-            }
+            if (fileName.endsWith(".pdf"))
+               return "PDF type";
+
+            if(fileName.endsWith(".doc"))
+                return "DOC type";
+            if(fileName.endsWith(".docx"))
+                return "DOCX type";
             String fileContent = readFileContent(filePath);
 
             // Check file size and truncate if necessary
