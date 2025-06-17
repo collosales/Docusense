@@ -1,0 +1,18 @@
+- Workflow - defined by admin
+           - user chooses which workflow from the existing ones already defined	
+
+- Tech - Java + SpringBoot + Pyhton(separate microservice for AI integration)
+       - MySQL/ PostgreSQL
+       ? some sort of scalable data base (he mentioned DynamoDB I think)
+       - DB should only have metadata - files stored as OBJ
+       - microservice architecture - any other ideas?
+
+- Documentation - README, wiki (how rest APIs relate to themselves - like SEM), comments
+
+- Single Signin - be able to sign in with google email (for example)
+
+- Notifications - email (for now, ok) 
+		? he mentioned soemthing called Kafka
+
+- Requirements - last from section 1.2 was doubled
+	       - last from section 1.3 = parallel text differences (like merge conflict)

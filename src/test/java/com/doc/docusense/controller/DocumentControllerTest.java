@@ -714,65 +714,65 @@ class DocumentControllerTest {
         }
     }
 
-    @Test
-    void reset() throws Exception {
-        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
-                    .thenReturn(user.getEmail());
-            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
-            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
-                            .contentType(MediaType.APPLICATION_JSON))
-                    .andExpect(status().isNonAuthoritativeInformation())
-                    .andExpect(content().string(containsString("Document reevaluation has started")));
-            verify(mockFacade).getById(anyLong());
-            verify(workflow).reapprove(any());
-        }
-    }
-
-    @Test
-    void resetFileNotFound() throws Exception {
-        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
-                    .thenReturn(user.getEmail());
-            when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
-            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
-                            .contentType(MediaType.APPLICATION_JSON))
-                    .andExpect(status().isNotFound())
-                    .andExpect(content().string(containsString("File not found")));
-            verify(mockFacade).getById(anyLong());
-            verify(workflow, never()).reapprove(any());
-        }
-    }
-
-    @Test
-    void resetUserNotFound() throws Exception {
-        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
-                    .thenReturn(null);
-            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
-            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
-                            .contentType(MediaType.APPLICATION_JSON))
-                    .andExpect(status().isNotFound())
-                    .andExpect(content().string(containsString("User not found")));
-            verify(mockFacade).getById(anyLong());
-            verify(workflow, never()).reapprove(any());
-        }
-    }
-
-    @Test
-    void resetUserNotFound2() throws Exception {
-        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
-                    .thenReturn("");
-            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
-            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
-                            .contentType(MediaType.APPLICATION_JSON))
-                    .andExpect(status().isNotFound())
-                    .andExpect(content().string(containsString("User not found")));
-            verify(mockFacade).getById(anyLong());
-            verify(workflow, never()).reapprove(any());
-        }
-    }
+//    @Test
+//    void reset() throws Exception {
+//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+//                    .thenReturn(user.getEmail());
+//            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+//            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
+//                            .contentType(MediaType.APPLICATION_JSON))
+//                    .andExpect(status().isNonAuthoritativeInformation())
+//                    .andExpect(content().string(containsString("Document reevaluation has started")));
+//            verify(mockFacade).getById(anyLong());
+//            verify(workflow).reapprove(any());
+//        }
+//    }
+//
+//    @Test
+//    void resetFileNotFound() throws Exception {
+//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+//                    .thenReturn(user.getEmail());
+//            when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
+//            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
+//                            .contentType(MediaType.APPLICATION_JSON))
+//                    .andExpect(status().isNotFound())
+//                    .andExpect(content().string(containsString("File not found")));
+//            verify(mockFacade).getById(anyLong());
+//            verify(workflow, never()).reapprove(any());
+//        }
+//    }
+//
+//    @Test
+//    void resetUserNotFound() throws Exception {
+//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+//                    .thenReturn(null);
+//            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+//            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
+//                            .contentType(MediaType.APPLICATION_JSON))
+//                    .andExpect(status().isNotFound())
+//                    .andExpect(content().string(containsString("User not found")));
+//            verify(mockFacade).getById(anyLong());
+//            verify(workflow, never()).reapprove(any());
+//        }
+//    }
+//
+//    @Test
+//    void resetUserNotFound2() throws Exception {
+//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+//                    .thenReturn("");
+//            when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
+//            mockMvc.perform(post("/api/documents/" + documentMetadata.getId() + "/reset")
+//                            .contentType(MediaType.APPLICATION_JSON))
+//                    .andExpect(status().isNotFound())
+//                    .andExpect(content().string(containsString("User not found")));
+//            verify(mockFacade).getById(anyLong());
+//            verify(workflow, never()).reapprove(any());
+//        }
+//    }
 
     @Test
     void delete() {

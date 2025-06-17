@@ -79,12 +79,13 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Public web pages and static resources
                 .requestMatchers(
-                    "/", "/login", "/logini", "/registeri", "/dashboard",
+                    "/", "/login", "/logini", "/versions", "/registeri", "/dashboard",
                     "/css/**", "/signup.js", "/images/**",
                     "/webjars/**", "/h2-console/**", "/documents", "/sign",
                     "/actuator/prometheus", "/api/users/check-email",
                     "/upload", "/k6/**", "/api/notifications/", "/api/users/logout",
-                    "/login.html", "/oauth2/**", "/login/oauth2/**"
+                    "/login.html", "/oauth2/**", "/login/oauth2/**", "/api/documents/**",
+                    "/api/documents/{docuId}/versions/compare", "/api/documents/***"
                 ).permitAll()
 
                 // Public API endpoints (no authentication required)

@@ -21,6 +21,14 @@ public class HtmlController {
         return "redirect:/logini";
     }
 
+    @GetMapping("/versions")
+    public String versions(HttpServletRequest request) {
+        if (!isUserLoggedIn(request)) {
+            return "redirect:/logini";
+        }
+        return "versions";
+    }
+
     @GetMapping("/dashboard")
     public String home(HttpServletRequest request) {
         if (!isUserLoggedIn(request)) {

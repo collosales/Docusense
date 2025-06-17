@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Version Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .section h2 {
+            color: #444;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="text"], input[type="number"], input[type="file"], textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: linear-gradient(135deg, #6c757d, #495057);
+        }
+
+        button.danger {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            background: rgba(248, 249, 250, 0.8);
+            border: 1px solid #e9ecef;
+        }
+
+        .success {
+            background: rgba(40, 167, 69, 0.1);
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .error {
+            background: rgba(220, 53, 69, 0.1);
+            border-color: #dc3545;
+            color: #721c24;
+        }
+
+        .warning {
+            background: rgba(255, 193, 7, 0.1);
+            border-color: #ffc107;
+            color: #856404;
+        }
+
+        .version-item {
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .version-item:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .version-item.current {
+            border-color: #28a745;
+            background: rgba(40, 167, 69, 0.05);
+        }
+
+        .version-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .version-number {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .version-current {
+            background: #28a745;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .version-details {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .version-comment {
+            font-style: italic;
+            color: #888;
+            margin-bottom: 10px;
+        }
+
+        .version-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .version-actions button {
+            padding: 8px 15px;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .inline-form {
+            display: flex;
+            gap: 15px;
+            align-items: end;
+            flex-wrap: wrap;
+        }
+
+        .inline-form .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            margin: -10px 0 0 -10px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .compare-result {
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+
+        .diff-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 10px;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .auth-section {
+            background: rgba(255, 193, 7, 0.1);
+            border: 2px solid #ffc107;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            .inline-form {
+                flex-direction: column;
+            }
+
+            .inline-form .form-group {
+                min-width: 100%;
+            }
+
+            .version-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .version-actions {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📁 Document Version Manager</h1>
+
+    <!-- Authentication Setup -->
+    <div class="section auth-section">
+        <h2>🔐 Authentication Setup</h2>
+        <div class="form-group">
+            <label for="jwtToken">JWT Token (for authenticated operations):</label>
+            <input type="text" id="jwtToken" placeholder="Paste your JWT token here...">
+        </div>
+        <p style="color: #856404; font-size: 0.9rem;">
+            💡 This token is required for creating new versions and reverting versions.
+            Leave empty for read-only operations.
+        </p>
+    </div>
+
+    <!-- Document ID Input -->
+    <div class="section">
+        <h2>🔍 Document Selection</h2>
+        <div class="form-group">
+            <label for="docuId">Document ID:</label>
+            <input type="number" id="docuId" placeholder="Enter document ID" value="1">
+        </div>
+        <button onclick="loadVersionHistory()">Load Document Versions</button>
+    </div>
+
+    <!-- Create New Version -->
+    <div class="section">
+        <h2>📤 Upload New Version</h2>
+        <div class="form-group">
+            <label for="versionFile">Select File:</label>
+            <input type="file" id="versionFile">
+        </div>
+        <div class="form-group">
+            <label for="versionComment">Comment (optional):</label>
+            <textarea id="versionComment" placeholder="Describe the changes in this version..."></textarea>
+        </div>
+        <button onclick="createNewVersion()">Create New Version</button>
+        <div id="uploadResult" class="result" style="display: none;"></div>
+    </div>
+
+    <!-- Version History -->
+    <div class="section">
+        <h2>📋 Version History</h2>
+        <button onclick="loadVersionHistory()" class="secondary">Refresh Versions</button>
+        <div id="versionHistory"></div>
+    </div>
+
+    <!-- Compare Versions -->
+    <div class="section">
+        <h2>🔍 Compare Versions</h2>
+        <div class="inline-form">
+            <div class="form-group">
+                <label for="fromVersion">From Version:</label>
+                <input type="number" id="fromVersion" placeholder="1" min="1">
+            </div>
+            <div class="form-group">
+                <label for="toVersion">To Version:</label>
+                <input type="number" id="toVersion" placeholder="2" min="1">
+            </div>
+            <div class="form-group">
+                <button onclick="compareVersions()">Compare Versions</button>
+            </div>
+        </div>
+        <div id="compareResult"></div>
+    </div>
+
+    <!-- Document History Summary -->
+    <div class="section">
+        <h2>📊 Document History Summary</h2>
+        <button onclick="getDocumentHistory()" class="secondary">Get History Summary</button>
+        <div id="historyResult"></div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = '/api/documents';
+
+    function getAuthHeaders() {
+        const token = document.getElementById('jwtToken').value.trim();
+        const headers = {
+            'Accept': 'application/json'
+        };
+
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        return headers;
+    }
+
+    async function handleApiResponse(response) {
+        const contentType = response.headers.get('content-type');
+        let data;
+
+        try {
+            // First get the response text
+            const text = await response.text();
+            
+            // Try to parse as JSON if content-type suggests it or if it looks like JSON
+            if ((contentType && contentType.includes('application/json')) || 
+                (text.trim().startsWith('{') || text.trim().startsWith('['))) {
+                try {
+                    data = JSON.parse(text);
+                } catch (jsonError) {
+                    console.warn('Failed to parse as JSON:', jsonError);
+                    data = text;
+                }
+            } else {
+                // It's plain text
+                data = text;
+            }
+        } catch (fetchError) {
+            console.error('Error reading response:', fetchError);
+            throw new Error(`Failed to read response: ${fetchError.message}`);
+        }
+
+        if (!response.ok) {
+            // If it's an error, create a readable error message
+            let errorMessage;
+            if (typeof data === 'object' && data.message) {
+                errorMessage = data.message;
+            } else if (typeof data === 'object' && data.error) {
+                errorMessage = data.error;
+            } else if (typeof data === 'string') {
+                errorMessage = data;
+            } else {
+                errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+            }
+            throw new Error(errorMessage);
+        }
+
+        return data;
+    }
+
+    function getDocuId() {
+        const docuId = document.getElementById('docuId').value;
+        if (!docuId) {
+            alert('Please enter a document ID');
+            return null;
+        }
+        return docuId;
+    }
+
+    async function createNewVersion() {
+        const docuId = getDocuId();
+        if (!docuId) return;
+
+        const fileInput = document.getElementById('versionFile');
+        const commentText = document.getElementById('versionComment').value.trim();
+
+        if (!fileInput.files[0]) {
+            alert('Please select a file');
+            return;
+        }
+
+        const token = document.getElementById('jwtToken').value.trim();
+        if (!token) {
+            alert('JWT token is required for creating new versions');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('document', fileInput.files[0]);
+        
+        if (commentText) {
+            formData.append('comment', commentText);
+        }
+
+        const resultDiv = document.getElementById('uploadResult');
+        resultDiv.style.display = 'block';
+        resultDiv.className = 'result loading';
+        resultDiv.textContent = 'Uploading new version...';
+
+        try {
+            const response = await fetch(`${API_BASE}/${docuId}/versions`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                body: formData
+            });
+
+            const result = await handleApiResponse(response);
+
+            resultDiv.className = 'result success';
+            if (typeof result === 'object') {
+                resultDiv.textContent = `✅ Success!\nVersion ${result.versionNumber} created successfully!\n${JSON.stringify(result, null, 2)}`;
+            } else {
+                resultDiv.textContent = `✅ Success!\n${result}`;
+            }
+
+            // Clear form
+            fileInput.value = '';
+            document.getElementById('versionComment').value = '';
+
+            // Refresh version history
+            setTimeout(() => loadVersionHistory(), 1000);
+
+        } catch (error) {
+            console.error('Upload Error:', error);
+            resultDiv.className = 'result error';
+            resultDiv.textContent = `❌ Upload Error: ${error.message}`;
+        }
+    }
+
+    async function loadVersionHistory() {
+        const docuId = getDocuId();
+        if (!docuId) return;
+
+        const historyDiv = document.getElementById('versionHistory');
+        historyDiv.innerHTML = '<div class="loading">Loading versions...</div>';
+
+        try {
+            const response = await fetch(`${API_BASE}/${docuId}/versions`, {
+                headers: getAuthHeaders()
+            });
+
+            const versions = await handleApiResponse(response);
+
+            if (Array.isArray(versions)) {
+                displayVersions(versions);
+            } else if (typeof versions === 'string') {
+                // Server returned text message
+                historyDiv.innerHTML = `<div class="result error">❌ ${versions}</div>`;
+            } else {
+                throw new Error('Invalid response format: expected array of versions');
+            }
+
+        } catch (error) {
+            console.error('Load Versions Error:', error);
+            historyDiv.innerHTML = `
+                <div class="result error">❌ Error loading versions: ${error.message}</div>
+                <div class="result warning">💡 This might be because:<br>
+                • The API server is not running<br>
+                • The document ID doesn't exist<br>
+                • The API endpoint URL is incorrect<br>
+                • CORS is not configured properly</div>
+            `;
+        }
+    }
+
+    function displayVersions(versions) {
+        const historyDiv = document.getElementById('versionHistory');
+
+        if (versions.length === 0) {
+            historyDiv.innerHTML = '<div class="result">No versions found for this document.</div>';
+            return;
+        }
+
+        const versionsHtml = versions.map(version => `
+            <div class="version-item ${version.isCurrent ? 'current' : ''}">
+                <div class="version-header">
+                    <div class="version-number">Version ${version.versionNumber}</div>
+                    ${version.isCurrent ? '<div class="version-current">CURRENT</div>' : ''}
+                </div>
+                <div class="version-details">
+                    📅 Created: ${new Date(version.createdAt).toLocaleString()}<br>
+                    👤 By: ${version.createdBy}<br>
+                    📦 Size: ${formatFileSize(version.fileSize)}<br>
+                    📄 File: ${version.originalFilename || 'N/A'}
+                </div>
+                ${version.comment ? `<div class="version-comment">"${version.comment}"</div>` : ''}
+                <div class="version-actions">
+                    ${!version.isCurrent ? `<button onclick="revertToVersion(${version.versionNumber})" class="danger">Revert to This</button>` : ''}
+                </div>
+            </div>
+        `).join('');
+
+        historyDiv.innerHTML = versionsHtml;
+    }
+
+    async function revertToVersion(versionNumber) {
+        const docuId = getDocuId();
+        if (!docuId) return;
+
+        const token = document.getElementById('jwtToken').value.trim();
+        if (!token) {
+            alert('JWT token is required for reverting versions');
+            return;
+        }
+
+        const commentText = prompt(`Enter a comment for reverting to version ${versionNumber}:`);
+        if (commentText === null) return; // User cancelled
+
+        try {
+            const formData = new FormData();
+            
+            if (commentText && commentText.trim()) {
+                formData.append('comment', commentText.trim());
+            }
+
+            const response = await fetch(`${API_BASE}/${docuId}/versions/${versionNumber}/revert`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                body: formData
+            });
+
+            const result = await handleApiResponse(response);
+
+            if (typeof result === 'object' && result.newVersionNumber) {
+                alert(`✅ Successfully reverted to version ${versionNumber}!\n\nNew version: ${result.newVersionNumber}`);
+            } else {
+                alert(`✅ Successfully reverted to version ${versionNumber}!\n\n${result}`);
+            }
+            loadVersionHistory(); // Refresh the list
+
+        } catch (error) {
+            console.error('Revert Error:', error);
+            alert(`❌ Error reverting: ${error.message}`);
+        }
+    }
+
+    async function compareVersions() {
+        const docuId = getDocuId();
+        if (!docuId) return;
+
+        const fromVersion = document.getElementById('fromVersion').value;
+        const toVersion = document.getElementById('toVersion').value;
+
+        if (!fromVersion || !toVersion) {
+            alert('Please enter both version numbers to compare');
+            return;
+        }
+
+        const resultDiv = document.getElementById('compareResult');
+        resultDiv.innerHTML = '<div class="loading">Comparing versions...</div>';
+
+        try {
+            const response = await fetch(`${API_BASE}/${docuId}/versions/compare?from=${fromVersion}&to=${toVersion}`, {
+                headers: getAuthHeaders()
+            });
+
+            const result = await handleApiResponse(response);
+            
+            if (typeof result === 'object') {
+                displayComparisonResult(result);
+            } else {
+                // Server returned text message
+                resultDiv.innerHTML = `<div class="result error">❌ ${result}</div>`;
+            }
+
+        } catch (error) {
+            console.error('Compare Error:', error);
+            resultDiv.innerHTML = `<div class="result error">❌ Error comparing versions: ${error.message}</div>`;
+        }
+    }
+
+    function displayComparisonResult(diff) {
+        const resultDiv = document.getElementById('compareResult');
+
+        const html = `
+            <div class="compare-result">
+                <h3>📊 Version Comparison: ${diff.fromVersion} → ${diff.toVersion}</h3>
+                <div class="diff-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">${diff.linesAdded || 0}</div>
+                        <div class="stat-label">Lines Added</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${diff.linesRemoved || 0}</div>
+                        <div class="stat-label">Lines Removed</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${diff.linesModified || 0}</div>
+                        <div class="stat-label">Lines Modified</div>
+                    </div>
+                </div>
+                <div class="version-details">
+                    <strong>Diff Type:</strong> ${diff.diffType}<br>
+                    <strong>Compared on:</strong> ${new Date(diff.createdAt).toLocaleString()}
+                </div>
+                <div class="version-comment">
+                    <strong>Changes Summary:</strong><br>
+                    ${diff.changesSummary || 'No summary available'}
+                </div>
+            </div>
+        `;
+
+        resultDiv.innerHTML = html;
+    }
+
+    async function getDocumentHistory() {
+        const docuId = getDocuId();
+        if (!docuId) return;
+
+        const resultDiv = document.getElementById('historyResult');
+        resultDiv.innerHTML = '<div class="loading">Loading document history...</div>';
+
+        try {
+            const response = await fetch(`${API_BASE}/${docuId}/history`, {
+                headers: getAuthHeaders()
+            });
+
+            const result = await handleApiResponse(response);
+            
+            if (typeof result === 'object') {
+                displayHistorySummary(result);
+            } else {
+                // Server returned text message
+                resultDiv.innerHTML = `<div class="result error">❌ ${result}</div>`;
+            }
+
+        } catch (error) {
+            console.error('History Error:', error);
+            resultDiv.innerHTML = `<div class="result error">❌ Error loading history: ${error.message}</div>`;
+        }
+    }
+
+    function displayHistorySummary(history) {
+        const resultDiv = document.getElementById('historyResult');
+
+        const html = `
+            <div class="compare-result">
+                <h3>📈 Document History Summary</h3>
+                <div class="diff-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">${history.totalVersions}</div>
+                        <div class="stat-label">Total Versions</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${history.currentVersion}</div>
+                        <div class="stat-label">Current Version</div>
+                    </div>
+                </div>
+                <div class="version-details">
+                    <strong>Document ID:</strong> ${history.documentId}<br>
+                    <strong>First Created:</strong> ${new Date(history.firstCreated).toLocaleString()}<br>
+                    <strong>Last Modified:</strong> ${new Date(history.lastModified).toLocaleString()}<br>
+                    <strong>Original Creator:</strong> ${history.originalCreatedBy}<br>
+                    <strong>Last Modified By:</strong> ${history.lastModifiedBy}
+                </div>
+            </div>
+        `;
+
+        resultDiv.innerHTML = html;
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Add this function to auto-load the global token
+    async function loadGlobalToken() {
+        try {
+            const response = await fetch('/api/users/global-token');
+            const data = await response.json();
+            
+            if (data.status === 'available' && data.token) {
+                document.getElementById('jwtToken').value = data.token;
+                console.log('Global token loaded successfully');
+                
+                // Show success indicator
+                const tokenInput = document.getElementById('jwtToken');
+                tokenInput.style.borderColor = '#28a745';
+                setTimeout(() => {
+                    tokenInput.style.borderColor = '#e1e5e9';
+                }, 2000);
+            } else {
+                console.log('No global token available:', data.message);
+            }
+        } catch (error) {
+            console.warn('Could not load global token:', error.message);
+            // Don't show error to user as this is optional
+        }
+    }
+
+    // Add button to manually refresh token
+    function addTokenRefreshButton() {
+        const authSection = document.querySelector('.auth-section');
+        const refreshButton = document.createElement('button');
+        refreshButton.textContent = 'Load Global Token';
+        refreshButton.className = 'secondary';
+        refreshButton.style.marginTop = '10px';
+        refreshButton.onclick = loadGlobalToken;
+        
+        authSection.appendChild(refreshButton);
+    }
+
+    // Load initial data when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        // Auto-load global token on page load
+        loadGlobalToken();
+        
+        // Add refresh button
+        addTokenRefreshButton();
+        
+        // Load version history if document ID is present
+        const docuId = document.getElementById('docuId').value;
+        if (docuId) {
+            loadVersionHistory();
+        }
+    });
+</script>
+</body>
+</html>
