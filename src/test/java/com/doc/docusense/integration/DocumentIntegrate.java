@@ -76,7 +76,7 @@ public class DocumentIntegrate {
         assertThat(meta.getFilename()).isEqualTo("test.pdf");
 
         // get metadata by path
-        mockMvc.perform(get("/api/documents/{path}", "uploads/test.pdf"))
+        mockMvc.perform(get("/api/documents/{path}", "uploads/test.pdf")) //change to uploads\\ for window
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.filename").value("test.pdf"));
 
