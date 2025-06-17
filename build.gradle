@@ -24,6 +24,9 @@ repositories {
     mavenCentral()
 }
 
+
+
+
 dependencies {
     // Spring Boot starters (removing duplicates)
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -223,4 +226,10 @@ jacocoTestCoverageVerification {
 // Ensure clean build
 clean {
     delete 'chromedriver.exe', 'geckodriver.exe'  // Clean up any downloaded drivers
+}
+
+task runAI(type: Exec) {
+    group = 'application'
+    description = 'Run the ai module'
+    commandLine './gradlew', ':AI_microservice:bootRun'
 }
