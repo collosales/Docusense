@@ -14,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
 
@@ -60,10 +61,15 @@ public class DocumentIntegrate {
         );
 
         // upload file
-        mockMvc.perform(multipart("/api/documents/upload")
+        MvcResult uploadResult = mockMvc.perform(multipart("/api/documents/upload")
                         .file(file))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("success")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("success")))
+                .andReturn();
+
+        String responseContent = uploadResult.getResponse().getContentAsString();
+
+        String savedPath = responseContent.replace("Uploaded successfully: ", "").trim();
 
         // detect metadata for uploaded file
         mockMvc.perform(get("/api/documents/detect")
@@ -76,7 +82,10 @@ public class DocumentIntegrate {
         assertThat(meta.getFilename()).isEqualTo("test.pdf");
 
         // get metadata by path
-        mockMvc.perform(get("/api/documents/{path}", "uploads/test.pdf")) //change to uploads\\ for window
+//        mockMvc.perform(get("/api/documents/{path}", "uploads/test.pdf")) //change to uploads\\ for window
+//                .andExpect(status().isOk())
+//                .andExpect(jsonPath("$.filename").value("test.pdf"));
+        mockMvc.perform(get("/api/documents/{path}", savedPath))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.filename").value("test.pdf"));
 
