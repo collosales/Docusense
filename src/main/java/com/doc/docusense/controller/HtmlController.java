@@ -58,6 +58,14 @@ public class HtmlController {
         return "sign";  // Return the documents view template
     }
 
+    @GetMapping("/notification")
+    public String notificationsPage(HttpServletRequest request) {
+        if (!isUserLoggedIn(request)) {
+            return "redirect:/login";  // Redirect to login if not authenticated
+        }
+        return "notification"; // returns notification.html
+    }
+
     /**
      * API endpoint to check authentication status (useful for AJAX calls).
      * @param request HttpServletRequest containing the potential JWT token

@@ -35,10 +35,26 @@
             color: #333;
         }
 
+        .topbar-center {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
         .topbar-right {
             display: flex;
             align-items: center;
             gap: 10px;
+        }
+
+        .notif-btn {
+            background: none;
+            border: 1px solid #ddd;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
         }
 
         .logout-btn {
@@ -49,6 +65,10 @@
             font-size: 0.9rem;
             cursor: pointer;
             transition: all 0.2s ease;
+        }
+
+        .notif-btn:hover {
+            background: #f5f5f5;
         }
 
         .logout-btn:hover {
@@ -357,9 +377,11 @@
         <strong>DocuSense</strong>
     </div>
     <div class="topbar-right">
-        <button class="logout-btn" onclick="logout(event)" >Logout</button>
+        <button class="notif-btn" onclick="window.location.href='/notification'">🔔 Notifications</button>
+        <button class="logout-btn" onclick="logout(event)">Logout</button>
     </div>
 </div>
+
 
 <!-- Main container -->
 <div class="container">
