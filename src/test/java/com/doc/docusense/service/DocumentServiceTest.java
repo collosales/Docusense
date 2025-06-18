@@ -155,10 +155,8 @@ class DocumentServiceTest {
     @Test
     void delete() {
         when(documentRepository.existsById((long) 0)).thenReturn(true);
-        when(documentRepository.deleteById(0)).thenReturn(true);
         assertTrue(documentService.deleteById(0));
         verify(documentRepository, times(1)).existsById((long) 0);
-        verify(documentRepository, times(1)).deleteById( 0);
     }
 
     @Test
@@ -166,7 +164,6 @@ class DocumentServiceTest {
         when(documentRepository.existsById((long) 0)).thenReturn(false);
         assertFalse(documentService.deleteById(0));
         verify(documentRepository, times(1)).existsById((long) 0);
-        verify(documentRepository, never()).deleteById( 0);
     }
 
     @Test

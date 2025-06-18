@@ -37,6 +37,7 @@ class UserServiceTest {
     void setup(){
         user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
         user.setVerificationToken("verification  token");
+        user.setVerified(true);
         user.setId((long) 123);
         userRegistrationDTO = new UserRegistrationDTO(user.getFirstName(), user.getSurname(), user.getEmail(), "UserHarsh@123", "UserHarsh@123", user.getPhoneNumber(), user.getOfficeLocation(), user.getCompanyRole(), user.getDept());
     }

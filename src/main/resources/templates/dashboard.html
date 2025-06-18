@@ -35,19 +35,13 @@
             color: #333;
         }
 
-        .topbar-center {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
         .topbar-right {
             display: flex;
             align-items: center;
             gap: 10px;
         }
 
-        .notif-btn {
+        .logout-btn, .versions-btn { /* Added .versions-btn */
             background: none;
             border: 1px solid #ddd;
             padding: 8px 16px;
@@ -57,21 +51,7 @@
             transition: all 0.2s ease;
         }
 
-        .logout-btn {
-            background: none;
-            border: 1px solid #ddd;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 0.9rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .notif-btn:hover {
-            background: #f5f5f5;
-        }
-
-        .logout-btn:hover {
+        .logout-btn:hover, .versions-btn:hover { /* Added .versions-btn */
             background: #f5f5f5;
         }
 
@@ -377,11 +357,10 @@
         <strong>DocuSense</strong>
     </div>
     <div class="topbar-right">
-        <button class="notif-btn" onclick="window.location.href='/notification'">🔔 Notifications</button>
-        <button class="logout-btn" onclick="logout(event)">Logout</button>
+        <button class="versions-btn" onclick="goToVersions()">View Versions</button>
+        <button class="logout-btn" onclick="logout(event)" >Logout</button>
     </div>
 </div>
-
 
 <!-- Main container -->
 <div class="container">
@@ -447,7 +426,6 @@
     </div>
 </div>
 
-<!-- Scripts -->
 <script>
     function getAuthToken() {
         let token = localStorage.getItem('token') || sessionStorage.getItem('token');
@@ -546,7 +524,10 @@
         window.location.href = '/login.html';
     }
 
-
+    // Function to navigate to versions.html
+    function goToVersions() {
+        window.location.href = '/versions';
+    }
 
     // Modal functions
     function openUploadModal() {

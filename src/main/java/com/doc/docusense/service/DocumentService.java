@@ -6,6 +6,10 @@ import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.util.DocumentDetector;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -13,9 +17,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class DocumentService {
@@ -131,7 +132,8 @@ public class DocumentService {
         if (!docuRepo.existsById(id)) {
             return false;
         }
-        return docuRepo.deleteById(id);
+        docuRepo.deleteById(id);
+        return true;
     }
 
     public void updateMetadata(DocumentMetadata docu) {

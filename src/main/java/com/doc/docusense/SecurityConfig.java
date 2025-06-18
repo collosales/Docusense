@@ -79,20 +79,20 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Public web pages and static resources
                 .requestMatchers(
-                    "/", "/login", "/logini", "/registeri", "/dashboard",
+                    "/", "/login", "/logini", "/versions", "/registeri", "/dashboard",
                     "/css/**", "/signup.js", "/images/**",
-                    "/webjars/**", "/h2-console/**",  "/sign",
-                    "/actuator/prometheus", "/k6/**",
-                    "/documents", "/upload", //deprecated pages
-                    "/login.html", "/oauth2/**", "/login/oauth2/**"
+                    "/webjars/**", "/h2-console/**", "/documents", "/sign",
+                    "/actuator/prometheus", "/api/users/check-email",
+                    "/upload", "/k6/**", "/api/notifications/", "/api/users/logout",
+                    "/login.html", "/oauth2/**", "/login/oauth2/**", "/api/documents/**",
+                    "/api/documents/{docuId}/versions/compare", "/api/documents/***"
                 ).permitAll()
 
                 // Public API endpoints (no authentication required)
                 .requestMatchers(
                     "/api/users/register", "/api/users/verify",
-                    "/api/users/login", "/api/users/auth-status", "/api/users/check-email",
+                    "/api/users/login", "/api/users/auth-status",
                     "/api/sign/**", "/api/documents/**", "/api/users/**",
-                    "/api/notifications/", "/api/users/logout",
                     "/api/auth/oauth2/**"
                 ).permitAll()
 
