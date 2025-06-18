@@ -174,35 +174,6 @@ public class SignatureController {
         throw new IllegalArgumentException("Invalid boolean value: " + value); //Boolean.parseBoolean unfortunately does not work in this way
     }
 
-    /**
-     * deprecated
-     *
-    @PostMapping("/{docuId}/signcustomWdocuId")
-    public ResponseEntity<String> signEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
-        String params = request.getParameter("sign");
-        String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
-
-        Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
-        if(optional.isEmpty())
-            return ResponseEntity.status(404).body("File not found");
-        // Validate that the parameter exists
-        if (params == null || params.trim().isEmpty()) {
-            return ResponseEntity.status(400).body("Missing required parameter: params");
-        }
-        if(userEmail == null || userEmail.equals(""))
-            return ResponseEntity.status(401).body("Not logged in");
-        try {
-            String sign = workflow.signCustomByEmail(optional.get(), );
-        } catch (NoSuchElementException e){
-            ResponseEntity.status(406).body("Signature not required yet.");
-        }
-        if(params.equals("false")) {
-            optional.get().setStatus(REJECTED);
-            documentFacade.updateMetadata(optional.get());
-        }
-        return ResponseEntity.status(209).body("Document successfully rejected");
-    }*/
-
 
     @PutMapping("/workflow/{docuId}/test/{userId}")
     public ResponseEntity<?> createWorkflowTest(@PathVariable long docuId, @PathVariable long userId){
