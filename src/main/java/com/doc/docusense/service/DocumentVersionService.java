@@ -7,14 +7,18 @@ import com.doc.docusense.commons.DocumentVersionDiff;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.repos.DocumentVersionDiffRepository;
 import com.doc.docusense.repos.DocumentVersionRepository;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,12 +38,6 @@ public class DocumentVersionService {
 
     /**
      * Creates a new version of an existing document
-     *
-     * @param documentId     ID of the original document
-     * @param file           The new file to be uploaded as a new version
-     * @param user           User creating the new version
-     * @param versionComment Comment describing the changes
-     * @return DocumentVersion object of the newly created version
      */
     @Transactional
     public DocumentVersion createNewVersion(Long documentId, MultipartFile file, User user, String versionComment)
@@ -98,9 +96,9 @@ public class DocumentVersionService {
         document.setFilename(file.getOriginalFilename());
         documentService.updateMetadata(document);
 
-        // Create diff if there's a previous version
+        // Create diff with the previous version if it exists
         if (currentVersion.isPresent()) {
-            createVersionDiff(currentVersion.get(), savedVersion);
+            createAndSaveVersionDiff(currentVersion.get(), savedVersion);
         }
 
         return savedVersion;
@@ -108,9 +106,6 @@ public class DocumentVersionService {
 
     /**
      * Get all versions of a document
-     *
-     * @param documentId ID of the document
-     * @return List of DocumentVersion ordered by version number (newest first)
      */
     public List<DocumentVersion> getDocumentVersions(Long documentId) {
         Optional<DocumentMetadata> documentOpt = documentService.getById(documentId);
@@ -123,10 +118,6 @@ public class DocumentVersionService {
 
     /**
      * Get a specific version of a document
-     *
-     * @param documentId    ID of the document
-     * @param versionNumber Version number to retrieve
-     * @return DocumentVersion if found
      */
     public Optional<DocumentVersion> getSpecificVersion(Long documentId, Integer versionNumber) {
         Optional<DocumentMetadata> documentOpt = documentService.getById(documentId);
@@ -139,9 +130,6 @@ public class DocumentVersionService {
 
     /**
      * Get the current version of a document
-     *
-     * @param documentId ID of the document
-     * @return Current DocumentVersion
      */
     public Optional<DocumentVersion> getCurrentVersion(Long documentId) {
         Optional<DocumentMetadata> documentOpt = documentService.getById(documentId);
@@ -154,11 +142,7 @@ public class DocumentVersionService {
 
     /**
      * Compare two versions of a document and return the differences
-     *
-     * @param documentId  ID of the document
-     * @param fromVersion Version number to compare from
-     * @param toVersion   Version number to compare to
-     * @return DocumentVersionDiff object containing the differences
+     * This method now supports comparison between ANY two versions, not just consecutive ones
      */
     public Optional<DocumentVersionDiff> compareVersions(Long documentId, Integer fromVersion, Integer toVersion) {
         Optional<DocumentMetadata> documentOpt = documentService.getById(documentId);
@@ -174,17 +158,27 @@ public class DocumentVersionService {
             return Optional.empty();
         }
 
-        return diffRepository.findByFromVersionAndToVersion(fromVersionOpt.get(), toVersionOpt.get());
+        DocumentVersion fromVer = fromVersionOpt.get();
+        DocumentVersion toVer = toVersionOpt.get();
+
+        // Check if we already have this comparison saved
+        Optional<DocumentVersionDiff> existingDiff = diffRepository.findByFromVersionAndToVersion(fromVer, toVer);
+        if (existingDiff.isPresent()) {
+            return existingDiff;
+        }
+
+        // Create the comparison on-demand
+        try {
+            DocumentVersionDiff diff = createVersionDiff(fromVer, toVer);
+            return Optional.of(diffRepository.save(diff));
+        } catch (IOException e) {
+            System.err.println("Error creating diff between versions " + fromVersion + " and " + toVersion + ": " + e.getMessage());
+            return Optional.empty();
+        }
     }
 
     /**
      * Revert document to a specific version
-     *
-     * @param documentId    ID of the document
-     * @param versionNumber Version to revert to
-     * @param user          User performing the revert
-     * @param revertComment Comment for the revert action
-     * @return New DocumentVersion created from the revert
      */
     @Transactional
     public DocumentVersion revertToVersion(Long documentId, Integer versionNumber, User user, String revertComment)
@@ -245,6 +239,11 @@ public class DocumentVersionService {
         document.setFilename(targetVersion.getOriginalFilename());
         documentService.updateMetadata(document);
 
+        // Create diff between the previous current version and this revert
+        if (currentVersion.isPresent()) {
+            createAndSaveVersionDiff(currentVersion.get(), savedVersion);
+        }
+
         return savedVersion;
     }
 
@@ -297,27 +296,190 @@ public class DocumentVersionService {
         }
     }
 
-    private void createVersionDiff(DocumentVersion fromVersion, DocumentVersion toVersion) {
-        // Basic diff creation - you can enhance this with actual file content comparison
+    /**
+     * Creates and saves a version diff - used for consecutive versions
+     */
+    private void createAndSaveVersionDiff(DocumentVersion fromVersion, DocumentVersion toVersion) {
+        try {
+            DocumentVersionDiff diff = createVersionDiff(fromVersion, toVersion);
+            diffRepository.save(diff);
+        } catch (IOException e) {
+            System.err.println("Error creating diff between versions " +
+                fromVersion.getVersionNumber() + " and " + toVersion.getVersionNumber() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Creates a detailed version diff with actual line change tracking
+     * This method now properly calculates line additions, deletions, and modifications
+     */
+    private DocumentVersionDiff createVersionDiff(DocumentVersion fromVersion, DocumentVersion toVersion) throws IOException {
         DocumentVersionDiff diff = new DocumentVersionDiff();
         diff.setFromVersion(fromVersion);
         diff.setToVersion(toVersion);
 
-        // Determine diff type based on file sizes and types
-        if (!fromVersion.getMimeType().equals(toVersion.getMimeType())) {
+        // Check if files exist
+        Path fromPath = Paths.get(fromVersion.getFilePath());
+        Path toPath = Paths.get(toVersion.getFilePath());
+
+        if (!Files.exists(fromPath) || !Files.exists(toPath)) {
+            // Fallback to basic diff if files don't exist
             diff.setDiffType(DiffType.MAJOR_REVISION);
-        } else if (Math.abs(fromVersion.getFileSize() - toVersion.getFileSize()) > fromVersion.getFileSize() * 0.1) {
-            diff.setDiffType(DiffType.CONTENT_CHANGE);
-        } else {
-            diff.setDiffType(DiffType.MINOR_REVISION);
+            diff.setChangesSummary("File comparison unavailable - files not found");
+            diff.setLinesAdded(0);
+            diff.setLinesRemoved(0);
+            diff.setLinesModified(0);
+            return diff;
         }
 
-        // Create a basic summary
-        long sizeDiff = toVersion.getFileSize() - fromVersion.getFileSize();
-        String summary = String.format("Version %d to %d: Size change %+d bytes",
-            fromVersion.getVersionNumber(), toVersion.getVersionNumber(), sizeDiff);
-        diff.setChangesSummary(summary);
+        try {
+            // Read file contents
+            String fromContent = Files.readString(fromPath);
+            String toContent = Files.readString(toPath);
 
-        diffRepository.save(diff);
+            // Calculate line differences
+            LineComparisonResult comparison = compareLines(fromContent, toContent);
+
+            // Set line change counts
+            diff.setLinesAdded(comparison.linesAdded);
+            diff.setLinesRemoved(comparison.linesRemoved);
+            diff.setLinesModified(comparison.linesModified);
+
+            // Determine diff type based on changes
+            int totalChanges = comparison.linesAdded + comparison.linesRemoved + comparison.linesModified;
+            int totalOriginalLines = comparison.originalLineCount;
+
+            if (totalOriginalLines == 0) {
+                diff.setDiffType(DiffType.MAJOR_REVISION);
+            } else {
+                double changePercentage = (double) totalChanges / totalOriginalLines;
+                if (changePercentage > 0.5) {
+                    diff.setDiffType(DiffType.MAJOR_REVISION);
+                } else if (changePercentage > 0.1) {
+                    diff.setDiffType(DiffType.CONTENT_CHANGE);
+                } else {
+                    diff.setDiffType(DiffType.MINOR_REVISION);
+                }
+            }
+
+            // Create summary
+            String summary = String.format("Version %d → %d: +%d lines, -%d lines, ~%d modified lines",
+                fromVersion.getVersionNumber(), toVersion.getVersionNumber(),
+                comparison.linesAdded, comparison.linesRemoved, comparison.linesModified);
+            diff.setChangesSummary(summary);
+
+        } catch (Exception e) {
+            // Fallback to basic comparison if content analysis fails
+            diff.setDiffType(DiffType.CONTENT_CHANGE);
+            long sizeDiff = toVersion.getFileSize() - fromVersion.getFileSize();
+            String summary = String.format("Version %d → %d: Size change %+d bytes (Content analysis failed)",
+                fromVersion.getVersionNumber(), toVersion.getVersionNumber(), sizeDiff);
+            diff.setChangesSummary(summary);
+            diff.setLinesAdded(0);
+            diff.setLinesRemoved(0);
+            diff.setLinesModified(0);
+        }
+
+        return diff;
+    }
+
+    /**
+     * Compares two text contents line by line and returns detailed statistics
+     */
+    private LineComparisonResult compareLines(String fromContent, String toContent) throws IOException {
+        List<String> fromLines = readLines(fromContent);
+        List<String> toLines = readLines(toContent);
+
+        int linesAdded = 0;
+        int linesRemoved = 0;
+        int linesModified = 0;
+
+        // Use a simple diff algorithm (Myers algorithm would be more sophisticated)
+        int i = 0, j = 0;
+        while (i < fromLines.size() || j < toLines.size()) {
+            if (i >= fromLines.size()) {
+                // Remaining lines in 'to' are added
+                linesAdded += (toLines.size() - j);
+                break;
+            } else if (j >= toLines.size()) {
+                // Remaining lines in 'from' are removed
+                linesRemoved += (fromLines.size() - i);
+                break;
+            } else if (fromLines.get(i).equals(toLines.get(j))) {
+                // Lines are identical, move both pointers
+                i++;
+                j++;
+            } else {
+                // Lines differ - try to determine if it's a modification, addition, or removal
+
+                // Look ahead to see if this line appears later
+                boolean foundInTo = false;
+                boolean foundInFrom = false;
+
+                // Check if the 'from' line appears later in 'to'
+                for (int k = j + 1; k < Math.min(j + 5, toLines.size()); k++) {
+                    if (fromLines.get(i).equals(toLines.get(k))) {
+                        foundInTo = true;
+                        break;
+                    }
+                }
+
+                // Check if the 'to' line appears later in 'from'
+                for (int k = i + 1; k < Math.min(i + 5, fromLines.size()); k++) {
+                    if (toLines.get(j).equals(fromLines.get(k))) {
+                        foundInFrom = true;
+                        break;
+                    }
+                }
+
+                if (foundInTo && !foundInFrom) {
+                    // Line was added
+                    linesAdded++;
+                    j++;
+                } else if (!foundInTo && foundInFrom) {
+                    // Line was removed
+                    linesRemoved++;
+                    i++;
+                } else {
+                    // Line was modified (or complex change)
+                    linesModified++;
+                    i++;
+                    j++;
+                }
+            }
+        }
+
+        return new LineComparisonResult(fromLines.size(), linesAdded, linesRemoved, linesModified);
+    }
+
+    /**
+     * Reads content into lines, handling different line endings
+     */
+    private List<String> readLines(String content) throws IOException {
+        List<String> lines = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(new StringReader(content))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lines.add(line);
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * Result class for line comparison
+     */
+    private static class LineComparisonResult {
+        final int originalLineCount;
+        final int linesAdded;
+        final int linesRemoved;
+        final int linesModified;
+
+        LineComparisonResult(int originalLineCount, int linesAdded, int linesRemoved, int linesModified) {
+            this.originalLineCount = originalLineCount;
+            this.linesAdded = linesAdded;
+            this.linesRemoved = linesRemoved;
+            this.linesModified = linesModified;
+        }
     }
 }

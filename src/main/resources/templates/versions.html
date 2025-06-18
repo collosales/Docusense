@@ -67,6 +67,12 @@
             color: #555;
         }
 
+        label.required::after {
+            content: ' *';
+            color: #dc3545;
+            font-weight: bold;
+        }
+
         input[type="text"], input[type="number"], input[type="file"], textarea {
             width: 100%;
             padding: 12px 15px;
@@ -75,6 +81,15 @@
             font-size: 16px;
             transition: all 0.3s ease;
             background: rgba(255, 255, 255, 0.9);
+        }
+
+        input.required, textarea.required {
+            border-color: #ffc107;
+        }
+
+        input.required:focus, textarea.required:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
         }
 
         input:focus, textarea:focus {
@@ -290,6 +305,13 @@
             border: 2px solid #ffc107;
         }
 
+        .required-note {
+            color: #dc3545;
+            font-size: 0.9rem;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
         @media (max-width: 768px) {
             .container {
                 padding: 20px;
@@ -351,8 +373,9 @@
             <input type="file" id="versionFile">
         </div>
         <div class="form-group">
-            <label for="versionComment">Comment (optional):</label>
-            <textarea id="versionComment" placeholder="Describe the changes in this version..."></textarea>
+            <label for="versionComment" class="required">Comment:</label>
+            <textarea id="versionComment" class="required" placeholder="Describe the changes in this version... (Required)"></textarea>
+            <div class="required-note">* A comment is required to describe what changes were made in this version</div>
         </div>
         <button onclick="createNewVersion()">Create New Version</button>
         <div id="uploadResult" class="result" style="display: none;"></div>
@@ -415,9 +438,9 @@
         try {
             // First get the response text
             const text = await response.text();
-            
+
             // Try to parse as JSON if content-type suggests it or if it looks like JSON
-            if ((contentType && contentType.includes('application/json')) || 
+            if ((contentType && contentType.includes('application/json')) ||
                 (text.trim().startsWith('{') || text.trim().startsWith('['))) {
                 try {
                     data = JSON.parse(text);
@@ -461,6 +484,20 @@
         return docuId;
     }
 
+    function validateComment(commentText, operation) {
+        if (!commentText || commentText.trim().length === 0) {
+            alert(`A comment is required for ${operation}. Please describe what changes were made or why you're performing this action.`);
+            return false;
+        }
+
+        if (commentText.trim().length < 3) {
+            alert(`Comment is too short. Please provide a meaningful description (at least 3 characters) for ${operation}.`);
+            return false;
+        }
+
+        return true;
+    }
+
     async function createNewVersion() {
         const docuId = getDocuId();
         if (!docuId) return;
@@ -473,6 +510,18 @@
             return;
         }
 
+        // Validate comment is provided and meaningful
+        if (!validateComment(commentText, 'creating a new version')) {
+            // Highlight the comment field
+            const commentField = document.getElementById('versionComment');
+            commentField.focus();
+            commentField.style.borderColor = '#dc3545';
+            setTimeout(() => {
+                commentField.style.borderColor = '#ffc107';
+            }, 3000);
+            return;
+        }
+
         const token = document.getElementById('jwtToken').value.trim();
         if (!token) {
             alert('JWT token is required for creating new versions');
@@ -481,10 +530,7 @@
 
         const formData = new FormData();
         formData.append('document', fileInput.files[0]);
-        
-        if (commentText) {
-            formData.append('comment', commentText);
-        }
+        formData.append('comment', commentText);
 
         const resultDiv = document.getElementById('uploadResult');
         resultDiv.style.display = 'block';
@@ -504,14 +550,18 @@
 
             resultDiv.className = 'result success';
             if (typeof result === 'object') {
-                resultDiv.textContent = `✅ Success!\nVersion ${result.versionNumber} created successfully!\n${JSON.stringify(result, null, 2)}`;
+                resultDiv.textContent = `✅ Success!\nVersion ${result.versionNumber} created successfully!\nComment: "${commentText}"\n${JSON.stringify(result, null, 2)}`;
             } else {
-                resultDiv.textContent = `✅ Success!\n${result}`;
+                resultDiv.textContent = `✅ Success!\nComment: "${commentText}"\n${result}`;
             }
 
             // Clear form
             fileInput.value = '';
             document.getElementById('versionComment').value = '';
+
+            // Reset comment field styling
+            const commentField = document.getElementById('versionComment');
+            commentField.style.borderColor = '#ffc107';
 
             // Refresh version history
             setTimeout(() => loadVersionHistory(), 1000);
@@ -579,7 +629,7 @@
                     📦 Size: ${formatFileSize(version.fileSize)}<br>
                     📄 File: ${version.originalFilename || 'N/A'}
                 </div>
-                ${version.comment ? `<div class="version-comment">"${version.comment}"</div>` : ''}
+                ${version.comment ? `<div class="version-comment">"${version.comment}"</div>` : '<div class="version-comment" style="color: #dc3545;">No comment provided</div>'}
                 <div class="version-actions">
                     ${!version.isCurrent ? `<button onclick="revertToVersion(${version.versionNumber})" class="danger">Revert to This</button>` : ''}
                 </div>
@@ -599,15 +649,26 @@
             return;
         }
 
-        const commentText = prompt(`Enter a comment for reverting to version ${versionNumber}:`);
+        // Create a more detailed prompt for revert comment
+        const commentText = prompt(
+            `REQUIRED: Enter a comment explaining why you're reverting to version ${versionNumber}:\n\n` +
+            `Examples:\n` +
+            `- "Reverting to fix critical bug introduced in latest version"\n` +
+            `- "Rolling back to stable version before release"\n` +
+            `- "Undoing accidental changes made in recent update"\n\n` +
+            `Your comment:`
+        );
+
         if (commentText === null) return; // User cancelled
+
+        // Validate the comment
+        if (!validateComment(commentText, `reverting to version ${versionNumber}`)) {
+            return;
+        }
 
         try {
             const formData = new FormData();
-            
-            if (commentText && commentText.trim()) {
-                formData.append('comment', commentText.trim());
-            }
+            formData.append('comment', commentText.trim());
 
             const response = await fetch(`${API_BASE}/${docuId}/versions/${versionNumber}/revert`, {
                 method: 'POST',
@@ -620,9 +681,9 @@
             const result = await handleApiResponse(response);
 
             if (typeof result === 'object' && result.newVersionNumber) {
-                alert(`✅ Successfully reverted to version ${versionNumber}!\n\nNew version: ${result.newVersionNumber}`);
+                alert(`✅ Successfully reverted to version ${versionNumber}!\n\nNew version: ${result.newVersionNumber}\nComment: "${commentText.trim()}"`);
             } else {
-                alert(`✅ Successfully reverted to version ${versionNumber}!\n\n${result}`);
+                alert(`✅ Successfully reverted to version ${versionNumber}!\nComment: "${commentText.trim()}"\n\n${result}`);
             }
             loadVersionHistory(); // Refresh the list
 
@@ -653,7 +714,7 @@
             });
 
             const result = await handleApiResponse(response);
-            
+
             if (typeof result === 'object') {
                 displayComparisonResult(result);
             } else {
@@ -714,7 +775,7 @@
             });
 
             const result = await handleApiResponse(response);
-            
+
             if (typeof result === 'object') {
                 displayHistorySummary(result);
             } else {
@@ -770,11 +831,11 @@
         try {
             const response = await fetch('/api/users/global-token');
             const data = await response.json();
-            
+
             if (data.status === 'available' && data.token) {
                 document.getElementById('jwtToken').value = data.token;
                 console.log('Global token loaded successfully');
-                
+
                 // Show success indicator
                 const tokenInput = document.getElementById('jwtToken');
                 tokenInput.style.borderColor = '#28a745';
@@ -798,7 +859,7 @@
         refreshButton.className = 'secondary';
         refreshButton.style.marginTop = '10px';
         refreshButton.onclick = loadGlobalToken;
-        
+
         authSection.appendChild(refreshButton);
     }
 
@@ -806,10 +867,10 @@
     document.addEventListener('DOMContentLoaded', function() {
         // Auto-load global token on page load
         loadGlobalToken();
-        
+
         // Add refresh button
         addTokenRefreshButton();
-        
+
         // Load version history if document ID is present
         const docuId = document.getElementById('docuId').value;
         if (docuId) {
