@@ -30,8 +30,7 @@ public class DocumentController {
     private final DocumentFacade documentFacade;
     private final Workflow workflow;
     private final UserService userService;
-
-    private DocumentVersionService documentVersionService; //removed autowired here and added to constructor
+    private DocumentVersionService documentVersionService;
 
     @Autowired
     public DocumentController(DocumentFacade documentFacade, Workflow workflow, UserService userService, DocumentVersionService documentVersionService) {
