@@ -47,6 +47,7 @@ public class DocumentFacadeTest {
                 "docx",
                 204800,
                 "/uploads/documents/DocuIntelligence.docx");
+        documentMetadata.setUploader(user);
         documentMetadataDTO = new DocumentMetadataDTO(documentMetadata, "OK");
     }
 
@@ -158,6 +159,13 @@ public class DocumentFacadeTest {
 
         documentMetadata.setExtension("pdf");
         assertTrue(documentFacade.isValidDocument(documentMetadata));
+    }
+
+    @Test
+    public void getDocumentsByUploader() {
+        when(documentService.getDocumentsByUploader(user)).thenReturn(List.of(documentMetadata));
+        assertTrue(documentFacade.getDocumentsByUploader(user).contains(documentMetadata));
+        assertFalse(documentFacade.getDocumentsByUploader(user).contains(documentMetadata2));
     }
 
     @AfterEach

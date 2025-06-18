@@ -30,14 +30,14 @@ public class DocumentController {
     private final DocumentFacade documentFacade;
     private final Workflow workflow;
     private final UserService userService;
-    private final DocumentService documentService;
+//    private final DocumentService documentService;
 
     @Autowired
     public DocumentController(DocumentFacade documentFacade, Workflow workflow, UserService userService, DocumentService documentService) {
         this.documentFacade = documentFacade;
         this.workflow = workflow;
         this.userService = userService;
-        this.documentService = documentService;
+//        this.documentService = documentService;
     }
 
     /**
@@ -378,7 +378,7 @@ public class DocumentController {
         }
         try {
             List<DocumentMetadata> workflowDocs = workflow.getAllMine(userEmail);
-            List<DocumentMetadata> uploadedDocs = documentService.getDocumentsByUploader(user.get());
+            List<DocumentMetadata> uploadedDocs = documentFacade.getDocumentsByUploader(user.get());
             Set<DocumentMetadata> combinedDocs = new HashSet<>();
             combinedDocs.addAll(workflowDocs);
             combinedDocs.addAll(uploadedDocs);

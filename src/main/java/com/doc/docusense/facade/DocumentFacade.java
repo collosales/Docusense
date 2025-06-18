@@ -75,4 +75,8 @@ public class DocumentFacade {
     public void updateMetadata(DocumentMetadata docu) {
         documentService.updateMetadata(docu);
     }
+
+    public List<DocumentMetadata> getDocumentsByUploader(User uploader) {
+        return documentService.getDocumentsByUploader(uploader);
+    }
 }
