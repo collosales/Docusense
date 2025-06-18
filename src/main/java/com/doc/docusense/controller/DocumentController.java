@@ -547,7 +547,7 @@ public class DocumentController {
             request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
             // Extract user from JWT token
             String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
-            Optional<User> userOpt = userService.findByEmail(userEmail);
+            Optional<com.doc.docusense.commons.User> userOpt = userService.findByEmail(userEmail);
 
             if (userOpt.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found");
@@ -723,7 +723,7 @@ public class DocumentController {
             request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
             // Extract user from JWT token
             String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
-            Optional<User> userOpt = userService.findByEmail(userEmail);
+            Optional<com.doc.docusense.commons.User> userOpt = userService.findByEmail(userEmail);
 
             if (userOpt.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found");
