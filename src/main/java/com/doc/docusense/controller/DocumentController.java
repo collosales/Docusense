@@ -1,13 +1,6 @@
 package com.doc.docusense.controller;
 
-import static com.doc.docusense.controller.UserController.globalToken;
-
-import com.doc.docusense.commons.Dept;
-import com.doc.docusense.commons.DocumentMetadata;
-import com.doc.docusense.commons.DocumentVersion;
-import com.doc.docusense.commons.DocumentVersionDiff;
-import com.doc.docusense.commons.Status;
-import com.doc.docusense.commons.User;
+import com.doc.docusense.commons.*;
 import com.doc.docusense.converters.RequestBodyParser;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.facade.DocumentFacade;
@@ -16,26 +9,18 @@ import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
 import com.doc.docusense.workflow.Workflow;
 import jakarta.servlet.http.HttpServletRequest;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.*;
+
+import static com.doc.docusense.controller.UserController.globalToken;
 
 
 @RestController
@@ -45,14 +30,15 @@ public class DocumentController {
     private final DocumentFacade documentFacade;
     private final Workflow workflow;
     private final UserService userService;
-    @Autowired
-    private DocumentVersionService documentVersionService;
+
+    private DocumentVersionService documentVersionService; //removed autowired here and added to constructor
 
     @Autowired
-    public DocumentController(DocumentFacade documentFacade, Workflow workflow, UserService userService) {
+    public DocumentController(DocumentFacade documentFacade, Workflow workflow, UserService userService, DocumentVersionService documentVersionService) {
         this.documentFacade = documentFacade;
         this.workflow = workflow;
         this.userService = userService;
+        this.documentVersionService = documentVersionService;
     }
 
     /**
@@ -515,9 +501,10 @@ public class DocumentController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body("Error: " + e.getMessage());
         } catch (IOException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)  //cannot test this without breaking other tests
                 .body("Error saving file: " + e.getMessage());
         } catch (Exception e) {
+            System.out.println(e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body("Unexpected error: " + e.getMessage());
         }
@@ -594,6 +581,7 @@ public class DocumentController {
             return ResponseEntity.ok(diffDTO);
 
         } catch (Exception e) {
+            System.out.println(e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body("Error comparing versions: " + e.getMessage());
         }
@@ -635,6 +623,7 @@ public class DocumentController {
             return ResponseEntity.ok(versionDTO);
 
         } catch (Exception e) {
+            System.out.println(e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body("Error retrieving version: " + e.getMessage());
         }
