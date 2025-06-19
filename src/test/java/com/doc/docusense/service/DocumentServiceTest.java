@@ -2,9 +2,11 @@ package com.doc.docusense.service;
 
 import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.DocumentMetadata;
+import com.doc.docusense.commons.DocumentVersion;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.repos.DocumentRepository;
+import com.doc.docusense.repos.DocumentVersionRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +37,8 @@ class DocumentServiceTest {
     private DocumentService documentService;
     @Mock
     private DocumentRepository documentRepository;
+    @Mock
+    private DocumentVersionRepository versionRepository;
 
     private DocumentMetadata documentMetadata;
     private DocumentMetadata documentMetadata2;
@@ -57,89 +62,201 @@ class DocumentServiceTest {
     }
 
     @Test
-    void save() throws IOException {
+    void detectFileTransferFails() throws IOException {
         MultipartFile file = mock(MultipartFile.class);
         when(file.getOriginalFilename()).thenReturn("DocuIntelligence.pdf");
-        String resultPath = documentService.save(file);
-        Path expectedPath = Path.of(resultPath);
-        assertTrue(expectedPath.toString().contains("DocuIntelligence.pdf"));
-        Files.deleteIfExists(expectedPath);
-    }
+        when(file.getSize()).thenReturn(102400L);
+        when(file.getContentType()).thenReturn("application/pdf");
 
-    @Test
-    void detectFileNot() {
-        String path = "uploads/no.pdf";
+        // Mock the repository to return a saved entity with ID
+        DocumentMetadata mockSavedMetadata = new DocumentMetadata();
+        mockSavedMetadata.setId(123L);
+        mockSavedMetadata.setFilename("DocuIntelligence.pdf");
+        mockSavedMetadata.setSize(102400L);
+        mockSavedMetadata.setExtension("pdf");
+        mockSavedMetadata.setMimeType("application/pdf");
+        mockSavedMetadata.setUploader(user);
 
-        try (MockedStatic<Files> filesMock = mockStatic(Files.class)) {
-            filesMock.when(() -> Files.exists(Path.of(path))).thenReturn(false);
-            DocumentMetadataDTO result = documentService.detect(path);
-            assertEquals("error: file not found", result.getStatus());
-            assertNull(result.getDocumentMetadata());
-            verify(documentRepository, never()).save(any());
+        when(documentRepository.save(any(DocumentMetadata.class))).thenReturn(mockSavedMetadata);
+
+        try (MockedStatic<Files> filesMock = mockStatic(Files.class);
+             MockedStatic<Paths> pathsMock = mockStatic(Paths.class)) {
+
+            Path mockDir = mock(Path.class);
+            Path mockPath = mock(Path.class);
+
+            pathsMock.when(() -> Paths.get("uploads", "123")).thenReturn(mockDir);
+            when(mockDir.resolve("DocuIntelligence.pdf")).thenReturn(mockPath);
+
+            filesMock.when(() -> Files.createDirectories(mockDir)).thenReturn(mockDir);
+            filesMock.when(() -> Files.exists(mockPath)).thenReturn(false); // File doesn't exist after transfer
+
+            DocumentMetadataDTO result = documentService.detect(file, user);
+
+            assertEquals("error: file could not be saved", result.getStatus());
+            verify(documentRepository, times(1)).save(any(DocumentMetadata.class)); // Only initial save
+            verify(versionRepository, never()).save(any(DocumentVersion.class));
         }
     }
 
     @Test
-    void detect() {
-        String strPath = "uploads/DocuIntelligence.pdf";
-        Path path = Path.of(strPath);
+    void detect() throws IOException {
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getOriginalFilename()).thenReturn("DocuIntelligence.pdf");
+        when(file.getSize()).thenReturn(102400L);
+        when(file.getContentType()).thenReturn("application/pdf");
 
-        try (MockedStatic<Files> filesMock = mockStatic(Files.class)) {
-            filesMock.when(() -> Files.exists(path)).thenReturn(true);
-            filesMock.when(() -> Files.size(path)).thenReturn((long) 1024);
-            filesMock.when(() -> Files.probeContentType(path)).thenReturn("application/pdf");
-            when(documentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        // Mock the repository to return a saved entity with ID
+        DocumentMetadata mockSavedMetadata = new DocumentMetadata();
+        mockSavedMetadata.setId(123L);
+        mockSavedMetadata.setFilename("DocuIntelligence.pdf");
+        mockSavedMetadata.setSize(102400L);
+        mockSavedMetadata.setExtension("pdf");
+        mockSavedMetadata.setMimeType("application/pdf");
+        mockSavedMetadata.setUploader(user);
+        mockSavedMetadata.setPath("uploads/123/DocuIntelligence.pdf");
 
-            DocumentMetadataDTO result = documentService.detect(strPath);
+        when(documentRepository.save(any(DocumentMetadata.class))).thenReturn(mockSavedMetadata);
+        when(versionRepository.save(any(DocumentVersion.class))).thenReturn(new DocumentVersion());
+
+        try (MockedStatic<Files> filesMock = mockStatic(Files.class);
+             MockedStatic<Paths> pathsMock = mockStatic(Paths.class)) {
+
+            Path mockDir = mock(Path.class);
+            Path mockPath = mock(Path.class);
+
+            pathsMock.when(() -> Paths.get("uploads", "123")).thenReturn(mockDir);
+            pathsMock.when(() -> Paths.get("uploads", "123", "DocuIntelligence.pdf")).thenReturn(mockPath);
+            when(mockDir.resolve("DocuIntelligence.pdf")).thenReturn(mockPath);
+            when(mockPath.toString()).thenReturn("uploads/123/DocuIntelligence.pdf");
+
+            filesMock.when(() -> Files.createDirectories(mockDir)).thenReturn(mockDir);
+            filesMock.when(() -> Files.exists(mockPath)).thenReturn(true);
+            filesMock.when(() -> Files.size(mockPath)).thenReturn(102400L);
+            filesMock.when(() -> Files.readAllBytes(mockPath)).thenReturn(new byte[]{1, 2, 3});
+
+            DocumentMetadataDTO result = documentService.detect(file, user);
 
             assertEquals("success", result.getStatus());
             assertNotNull(result.getDocumentMetadata());
             assertEquals("DocuIntelligence.pdf", result.getDocumentMetadata().getFilename());
-            assertEquals(1024, result.getDocumentMetadata().getSize());
-            assertEquals(strPath, result.getDocumentMetadata().getPath());
+            assertEquals(102400L, result.getDocumentMetadata().getSize());
+            assertTrue(result.getDocumentMetadata().getPath().contains("uploads/123/DocuIntelligence.pdf"));
             assertEquals("application/pdf", result.getDocumentMetadata().getMimeType());
-            verify(documentRepository, times(1)).save(any(DocumentMetadata.class));
+            assertEquals("pdf", result.getDocumentMetadata().getExtension());
+            assertEquals(user, result.getDocumentMetadata().getUploader());
+
+            verify(documentRepository, times(2)).save(any(DocumentMetadata.class)); // Initial save + path update
+            verify(versionRepository, times(1)).save(any(DocumentVersion.class));
         }
     }
 
     @Test
-    void detectNullMime() {
-        String strPath = "uploads/DocuIntelligence.pdf";
-        Path path = Path.of(strPath);
+    void detectNullMime() throws IOException {
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getOriginalFilename()).thenReturn("DocuIntelligence.pdf");
+        when(file.getSize()).thenReturn(102400L);
+        when(file.getContentType()).thenReturn(null); // Null MIME type
 
-        try (MockedStatic<Files> filesMock = mockStatic(Files.class)) {
-            filesMock.when(() -> Files.exists(path)).thenReturn(true);
-            filesMock.when(() -> Files.size(path)).thenReturn((long) 1024);
-            filesMock.when(() -> Files.probeContentType(path)).thenReturn(null);
-            when(documentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        // Mock the repository to return a saved entity with ID
+        DocumentMetadata mockSavedMetadata = new DocumentMetadata();
+        mockSavedMetadata.setId(123L);
+        mockSavedMetadata.setFilename("DocuIntelligence.pdf");
+        mockSavedMetadata.setSize(102400L);
+        mockSavedMetadata.setExtension("pdf");
+        mockSavedMetadata.setMimeType("unknown");
+        mockSavedMetadata.setUploader(user);
+        mockSavedMetadata.setPath("uploads/123/DocuIntelligence.pdf");
 
-            DocumentMetadataDTO result = documentService.detect(strPath);
+        when(documentRepository.save(any(DocumentMetadata.class))).thenReturn(mockSavedMetadata);
+        when(versionRepository.save(any(DocumentVersion.class))).thenReturn(new DocumentVersion());
+
+        try (MockedStatic<Files> filesMock = mockStatic(Files.class);
+             MockedStatic<Paths> pathsMock = mockStatic(Paths.class)) {
+
+            Path mockDir = mock(Path.class);
+            Path mockPath = mock(Path.class);
+
+            pathsMock.when(() -> Paths.get("uploads", "123")).thenReturn(mockDir);
+            pathsMock.when(() -> Paths.get("uploads", "123", "DocuIntelligence.pdf")).thenReturn(mockPath);
+            when(mockDir.resolve("DocuIntelligence.pdf")).thenReturn(mockPath);
+            when(mockPath.toString()).thenReturn("uploads/123/DocuIntelligence.pdf");
+
+            filesMock.when(() -> Files.createDirectories(mockDir)).thenReturn(mockDir);
+            filesMock.when(() -> Files.exists(mockPath)).thenReturn(true);
+            filesMock.when(() -> Files.size(mockPath)).thenReturn(102400L);
+            filesMock.when(() -> Files.readAllBytes(mockPath)).thenReturn(new byte[]{1, 2, 3});
+
+            DocumentMetadataDTO result = documentService.detect(file, user);
 
             assertEquals("success", result.getStatus());
             assertNotNull(result.getDocumentMetadata());
             assertEquals("DocuIntelligence.pdf", result.getDocumentMetadata().getFilename());
-            assertEquals(1024, result.getDocumentMetadata().getSize());
-            assertEquals(strPath, result.getDocumentMetadata().getPath());
+            assertEquals(102400L, result.getDocumentMetadata().getSize());
+            assertTrue(result.getDocumentMetadata().getPath().contains("uploads/123/DocuIntelligence.pdf"));
             assertEquals("unknown", result.getDocumentMetadata().getMimeType());
-            verify(documentRepository, times(1)).save(any(DocumentMetadata.class));
+            assertEquals("pdf", result.getDocumentMetadata().getExtension());
+            assertEquals(user, result.getDocumentMetadata().getUploader());
+
+            verify(documentRepository, times(2)).save(any(DocumentMetadata.class));
+            verify(versionRepository, times(1)).save(any(DocumentVersion.class));
         }
     }
 
     @Test
-    void detectException() {
-        String strPath = "uploads/DocuIntelligence.pdf";
-        Path path = Path.of(strPath);
+    void detectException() throws IOException {
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getOriginalFilename()).thenReturn("DocuIntelligence.pdf");
+        when(file.getSize()).thenReturn(102400L);
+        when(file.getContentType()).thenReturn("application/pdf");
 
-        try (MockedStatic<Files> filesMock = mockStatic(Files.class)) {
-            filesMock.when(() -> Files.exists(path)).thenReturn(true);
-            filesMock.when(() -> Files.size(path)).thenThrow(new IOException("IO failure"));
+        // Mock the repository to return a saved entity with ID
+        DocumentMetadata mockSavedMetadata = new DocumentMetadata();
+        mockSavedMetadata.setId(123L);
+        when(documentRepository.save(any(DocumentMetadata.class))).thenReturn(mockSavedMetadata);
 
-            DocumentMetadataDTO result = documentService.detect(strPath);
+        try (MockedStatic<Files> filesMock = mockStatic(Files.class);
+             MockedStatic<Paths> pathsMock = mockStatic(Paths.class)) {
+
+            Path mockDir = mock(Path.class);
+            Path mockPath = mock(Path.class);
+            Path mockRelativePath = mock(Path.class);
+
+            // Mock all Paths.get calls
+            pathsMock.when(() -> Paths.get("uploads", "123")).thenReturn(mockDir);
+            pathsMock.when(() -> Paths.get("uploads", "123", "DocuIntelligence.pdf")).thenReturn(mockRelativePath);
+            when(mockDir.resolve("DocuIntelligence.pdf")).thenReturn(mockPath);
+            when(mockRelativePath.toString()).thenReturn("uploads/123/DocuIntelligence.pdf");
+
+            filesMock.when(() -> Files.createDirectories(mockDir)).thenReturn(mockDir);
+            filesMock.when(() -> Files.exists(mockPath)).thenReturn(true);
+            filesMock.when(() -> Files.size(mockPath)).thenThrow(new IOException("IO failure"));
+
+            DocumentMetadataDTO result = documentService.detect(file, user);
 
             assertTrue(result.getStatus().startsWith("error:"));
             assertTrue(result.getStatus().contains("IO failure"));
-            verify(documentRepository, never()).save(any());
+            verify(documentRepository, times(1)).save(any(DocumentMetadata.class)); // Only initial save before exception
+            verify(versionRepository, never()).save(any(DocumentVersion.class));
         }
+    }
+
+    @Test
+    void detectDatabaseException() throws IOException {
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getOriginalFilename()).thenReturn("DocuIntelligence.pdf");
+        when(file.getSize()).thenReturn(102400L);
+        when(file.getContentType()).thenReturn("application/pdf");
+
+        // Mock repository to throw database exception
+        when(documentRepository.save(any(DocumentMetadata.class))).thenThrow(new RuntimeException("Database connection failed"));
+
+        DocumentMetadataDTO result = documentService.detect(file, user);
+
+        assertTrue(result.getStatus().startsWith("error: database operation failed"));
+        assertTrue(result.getStatus().contains("Database connection failed"));
+        verify(documentRepository, times(1)).save(any(DocumentMetadata.class));
+        verify(versionRepository, never()).save(any(DocumentVersion.class));
     }
 
     @Test
