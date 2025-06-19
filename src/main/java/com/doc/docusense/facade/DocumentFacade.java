@@ -25,14 +25,15 @@ public class DocumentFacade {
     }
 
     public DocumentMetadataDTO saveFile(MultipartFile file, User uploader) throws IOException, Exception {
-
-        return documentService.detect(documentService.save(file), uploader);
+//        DocumentMetadataDTO response = documentService.detect(file, uploader);
+//        String filePath = documentService.save(file, response);
+        return documentService.detect(file, uploader);
     }
 
 
-    public DocumentMetadataDTO detectFile(String filePath, User uploader) {
-        return documentService.detect(filePath, uploader);
-    }
+//    public DocumentMetadataDTO detectFile(String filePath, User uploader) {
+//        return documentService.detect(filePath, uploader);
+//    }
 
     public Optional<DocumentMetadata> getById(long docuID){
         return documentService.getById(docuID);

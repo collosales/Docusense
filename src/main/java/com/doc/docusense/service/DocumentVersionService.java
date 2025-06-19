@@ -64,7 +64,7 @@ public class DocumentVersionService {
         Integer nextVersionNumber = getNextVersionNumber(document);
 
         // Save file to versioned path
-        String versionedFilePath = saveVersionedFile(file, document, nextVersionNumber);
+        String versionedFilePath = saveVersionedFile(file, document, nextVersionNumber - 1);
 
         // Mark previous current version as not current
         Optional<DocumentVersion> currentVersion = versionRepository.findByDocumentAndIsCurrentVersionTrue(document);
@@ -97,9 +97,7 @@ public class DocumentVersionService {
         documentService.updateMetadata(document);
 
         // Create diff with the previous version if it exists
-        if (currentVersion.isPresent()) {
-            createAndSaveVersionDiff(currentVersion.get(), savedVersion);
-        }
+        currentVersion.ifPresent(documentVersion -> createAndSaveVersionDiff(documentVersion, savedVersion));
 
         return savedVersion;
     }
@@ -240,9 +238,7 @@ public class DocumentVersionService {
         documentService.updateMetadata(document);
 
         // Create diff between the previous current version and this revert
-        if (currentVersion.isPresent()) {
-            createAndSaveVersionDiff(currentVersion.get(), savedVersion);
-        }
+        currentVersion.ifPresent(documentVersion -> createAndSaveVersionDiff(documentVersion, savedVersion));
 
         return savedVersion;
     }
@@ -256,11 +252,18 @@ public class DocumentVersionService {
 
     private String saveVersionedFile(MultipartFile file, DocumentMetadata document, Integer versionNumber)
         throws IOException {
-        Path versionsDir = Paths.get("uploads", "versions", String.valueOf(document.getId()));
+        Path versionsDir = Paths.get("uploads",  String.valueOf(document.getId()));
         Files.createDirectories(versionsDir);
+        String versionedFilename;
+        if (versionNumber == 0) {
+            versionedFilename = file.getOriginalFilename().replaceAll("\\..*$", "") +
+                    (!document.getExtension().equals("none") ? "." + document.getExtension() : "");
+        } else {
+            versionedFilename = file.getOriginalFilename().replaceAll("\\..*$", "") + " (" + versionNumber + ")" +
+                    (!document.getExtension().equals("none") ? "." + document.getExtension() : "");
+        }
 
-        String filename = "v" + versionNumber + "_" + file.getOriginalFilename();
-        Path filePath = versionsDir.resolve(filename);
+        Path filePath = versionsDir.resolve(versionedFilename);
 
         file.transferTo(filePath);
         return filePath.toString();
@@ -268,17 +271,24 @@ public class DocumentVersionService {
 
     private String saveVersionContent(byte[] content, DocumentMetadata document, Integer versionNumber,
                                       String originalFilename) throws IOException {
-        Path versionsDir = Paths.get("uploads", "versions", String.valueOf(document.getId()));
+        Path versionsDir = Paths.get("uploads", String.valueOf(document.getId()));
         Files.createDirectories(versionsDir);
 
-        String filename = "v" + versionNumber + "_" + originalFilename;
-        Path filePath = versionsDir.resolve(filename);
+        String versionedFilename;
+        if (versionNumber == 0) {
+            versionedFilename = originalFilename.replaceAll("\\..*$", "") +
+                    (!document.getExtension().equals("none") ? "." + document.getExtension() : "");
+        } else {
+            versionedFilename = originalFilename.replaceAll("\\..*$", "") + " (" + versionNumber + ")" +
+                    (!document.getExtension().equals("none") ? "." + document.getExtension() : "");
+        }
+        Path filePath = versionsDir.resolve(versionedFilename);
 
         Files.write(filePath, content);
         return filePath.toString();
     }
 
-    private String calculateChecksum(byte[] content) {
+    public static String calculateChecksum(byte[] content) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(content);

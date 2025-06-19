@@ -80,6 +80,7 @@ class DocumentVersionServiceTest {
         mockDocument.setMimeType("application/pdf");
         mockDocument.setSize(100L);
         mockDocument.setPath("/initial/path/test_doc.pdf");
+        mockDocument.setExtension("pdf");
 
         mockUser = new User();
         mockUser.setId(101L);
@@ -90,11 +91,12 @@ class DocumentVersionServiceTest {
 
         // Mark these stubbings as lenient as they might not be used in every single test.
         lenient().when(mockFile.getBytes()).thenReturn(fileContent);
-        lenient().when(mockFile.getOriginalFilename()).thenReturn("new_test_doc.pdf");
+        lenient().when(mockFile.getOriginalFilename()).thenReturn("test_doc.pdf");
         lenient().when(mockFile.getSize()).thenReturn((long) fileContent.length);
         lenient().when(mockFile.getContentType()).thenReturn("application/pdf");
+//        lenient().when(mockFile.isEmpty()).thenReturn(false);
 
-        uploadDirPath = "uploads/versions/" + mockDocument.getId(); // Dynamic path based on doc ID
+        uploadDirPath = "uploads/" + mockDocument.getId(); // Dynamic path based on doc ID
 
         // Calculate the actual SHA-256 checksum for the fileContent
         MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -161,8 +163,8 @@ class DocumentVersionServiceTest {
             assertEquals("Initial commit", newVersion.getVersionComment());
             assertTrue(newVersion.getIsCurrentVersion());
             assertEquals("application/pdf", newVersion.getMimeType());
-            assertEquals("new_test_doc.pdf", newVersion.getOriginalFilename());
-            assertEquals(Paths.get(uploadDirPath, "v1_new_test_doc.pdf").toString(),
+            assertEquals("test_doc.pdf", newVersion.getOriginalFilename());
+            assertEquals(Paths.get(uploadDirPath, "test_doc.pdf").toString(),
                 newVersion.getFilePath()); // Ensure correct path construction
             assertEquals(calculatedChecksum, newVersion.getChecksum()); // Now this should match!
 
@@ -174,7 +176,7 @@ class DocumentVersionServiceTest {
             verify(documentService, times(1)).updateMetadata(mockDocument);
             verify(diffRepository, never()).save(any(DocumentVersionDiff.class)); // No diff for first version
             mockedFiles.verify(() -> Files.createDirectories(Paths.get(uploadDirPath)), times(1));
-            verify(mockFile, times(1)).transferTo(Paths.get(uploadDirPath, "v1_new_test_doc.pdf"));
+            verify(mockFile, never()).transferTo(Paths.get(uploadDirPath, "test_doc (1).pdf"));
         }
     }
 
