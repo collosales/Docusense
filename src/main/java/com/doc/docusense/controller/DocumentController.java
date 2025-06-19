@@ -426,7 +426,7 @@ public class DocumentController {
     public ResponseEntity<?> createMixedCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
         String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
-        Optional<User> optionalUser = userService.findByEmail(userEmail);
+        Optional<com.doc.docusense.commons.User> optionalUser = userService.findByEmail(userEmail);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(404).body("User not found");
         if (!userService.validate(optionalUser.get().getId())) {
@@ -448,7 +448,7 @@ public class DocumentController {
     public ResponseEntity<String> createEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
         String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
-        Optional<User> optionalUser = userService.findByEmail(userEmail);
+        Optional<com.doc.docusense.commons.User> optionalUser = userService.findByEmail(userEmail);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(404).body("User not found");
         if (!userService.validate(optionalUser.get().getId())) {
@@ -469,7 +469,7 @@ public class DocumentController {
     public ResponseEntity<String> createDeptsCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
         String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
-        Optional<User> optionalUser = userService.findByEmail(userEmail);
+        Optional<com.doc.docusense.commons.User> optionalUser = userService.findByEmail(userEmail);
         if(optionalUser.isEmpty())
             return ResponseEntity.status(404).body("User not found");
         if (!userService.validate(optionalUser.get().getId())) {
@@ -558,8 +558,7 @@ public class DocumentController {
      * @return ResponseEntity with success/error message
      */
     @PostMapping("/{docuId}/versions")
-    public ResponseEntity<?> createNewVersion(
-        @PathVariable long docuId,
+    public ResponseEntity<?> createNewVersion(@PathVariable long docuId,
         @RequestParam("document") MultipartFile file,
         @RequestParam(value = "comment", required = false) String comment,
         HttpServletRequest request) {
