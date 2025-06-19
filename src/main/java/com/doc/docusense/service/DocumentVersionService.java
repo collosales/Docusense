@@ -313,7 +313,7 @@ public class DocumentVersionService {
      * Creates a detailed version diff with actual line change tracking
      * This method now properly calculates line additions, deletions, and modifications
      */
-    private DocumentVersionDiff createVersionDiff(DocumentVersion fromVersion, DocumentVersion toVersion) throws IOException {
+    public DocumentVersionDiff createVersionDiff(DocumentVersion fromVersion, DocumentVersion toVersion) throws IOException {
         DocumentVersionDiff diff = new DocumentVersionDiff();
         diff.setFromVersion(fromVersion);
         diff.setToVersion(toVersion);
@@ -386,7 +386,7 @@ public class DocumentVersionService {
     /**
      * Compares two text contents line by line and returns detailed statistics
      */
-    private LineComparisonResult compareLines(String fromContent, String toContent) throws IOException {
+    LineComparisonResult compareLines(String fromContent, String toContent) throws IOException {
         List<String> fromLines = readLines(fromContent);
         List<String> toLines = readLines(toContent);
 
@@ -455,7 +455,7 @@ public class DocumentVersionService {
     /**
      * Reads content into lines, handling different line endings
      */
-    private List<String> readLines(String content) throws IOException {
+    List<String> readLines(String content) throws IOException {
         List<String> lines = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(new StringReader(content))) {
             String line;
@@ -469,7 +469,7 @@ public class DocumentVersionService {
     /**
      * Result class for line comparison
      */
-    private static class LineComparisonResult {
+    public static class LineComparisonResult {
         final int originalLineCount;
         final int linesAdded;
         final int linesRemoved;
