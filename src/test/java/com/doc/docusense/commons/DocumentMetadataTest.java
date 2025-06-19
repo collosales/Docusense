@@ -3,8 +3,16 @@ package com.doc.docusense.commons;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 public class DocumentMetadataTest {
+
+    @Test
+    void constructor(){
+        DocumentMetadata documentMetadata = new DocumentMetadata();
+        assertNull(documentMetadata.getCreatedAt());
+        assertNull(documentMetadata.getFilename());
+    }
 
     @Test
     void detectExtension() {
@@ -12,6 +20,7 @@ public class DocumentMetadataTest {
         assertEquals("", DocumentMetadata.detectExtension(" "));
         assertEquals("", DocumentMetadata.detectExtension("."));
         assertEquals("", DocumentMetadata.detectExtension("DocuIntelligencepdf"));
+        assertEquals("pdf", DocumentMetadata.detectExtension("DocuIntelligence.pdf"));
     }
 
     @Test

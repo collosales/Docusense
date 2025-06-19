@@ -4,7 +4,6 @@ import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.Status;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.repos.DocumentRepository;
-import com.doc.docusense.util.DocumentDetector;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,13 +19,11 @@ import java.util.Optional;
 @Service
 public class DocumentService {
 
-    private final DocumentDetector detector;
     @Autowired
     private final DocumentRepository docuRepo;
 
     @Autowired
-    public DocumentService(DocumentDetector detector, DocumentRepository docuRepo) {
-        this.detector = detector;
+    public DocumentService(DocumentRepository docuRepo) {
         this.docuRepo = docuRepo;
     }
 
