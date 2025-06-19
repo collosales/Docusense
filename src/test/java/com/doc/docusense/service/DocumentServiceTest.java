@@ -5,7 +5,6 @@ import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.repos.DocumentRepository;
-import com.doc.docusense.util.DocumentDetector;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,8 +34,6 @@ class DocumentServiceTest {
     private DocumentService documentService;
     @Mock
     private DocumentRepository documentRepository;
-    @Mock
-    private DocumentDetector documentDetector;
 
     private DocumentMetadata documentMetadata;
     private DocumentMetadata documentMetadata2;

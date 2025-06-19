@@ -38,10 +38,6 @@ class UserControllerTest {
     private SignatureRepository signatureRepository;
     @Mock
     private UserService userService;
-    @Mock
-    private JwtTokenUtil jwtUtil;
-    @Mock
-    private PasswordEncoder passwordEncoder;
     @InjectMocks
     private UserController control;
 
@@ -103,37 +99,37 @@ class UserControllerTest {
         }
     }
 
-//    @Test
-//    void createUserByAdminNullToken() throws Exception {
-//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-//            String userDTOJson = """
-//            {
-//              "firstName": "Harry",
-//              "surname": "Mister",
-//              "email": "harshmishra@gmail.com",
-//              "password": "Wordertokenharsh1@",
-//              "confirmPassword": "Wordertokenharsh1@",
-//              "phoneNumber": "+123456789",
-//              "officeLocation": "Delft",
-//              "companyRole": "CFO",
-//              "dept": "LEGAL"
-//            }
-//            """;
-//
-//            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
-//                    .thenReturn(control.globalToken);
-//
-//            mockMvc.perform(post("/api/users/create")
-//                            .contentType(MediaType.APPLICATION_JSON)
-//                            .content(userDTOJson))
-//                    .andExpect(status().isUnauthorized())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
-//
-//            verify(userService, never()).findByEmail(anyString());
-//            verify(userService, never()).saveUser(any());
-//        }
-//    }
+    @Test
+    void createUserByAdminNullToken() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            String userDTOJson = """
+            {
+              "firstName": "Harry",
+              "surname": "Mister",
+              "email": "harshmishra@gmail.com",
+              "password": "Wordertokenharsh1@",
+              "confirmPassword": "Wordertokenharsh1@",
+              "phoneNumber": "+123456789",
+              "officeLocation": "Delft",
+              "companyRole": "CFO",
+              "dept": "LEGAL"
+            }
+            """;
+            control.globalToken = null;
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(control.globalToken);
+
+            mockMvc.perform(post("/api/users/create")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(userDTOJson))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
+
+            verify(userService, never()).findByEmail(anyString());
+            verify(userService, never()).saveUser(any());
+        }
+    }
 
     @Test
     void createUserByAdminNotValidated() throws Exception {
@@ -818,27 +814,28 @@ class UserControllerTest {
         }
     }
 
-//    @Test
-//    void deleteNullToken() throws Exception {
-//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-//            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-//            deleteUser.setId((long) 123);
-//
-//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
-//                    .thenReturn(user.getEmail());
-//
-//            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + "null"))
-//                    .andExpect(status().isUnauthorized())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
-//
-//            verify(userService, never()).deleteByEmail(anyString());
-//            verify(userService, never()).findByEmail(anyString());
-//            verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
-//        }
-//    }
+    @Test
+    void deleteNullToken() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            control.globalToken = null;
+            User deleteUser = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            deleteUser.setId((long) 123);
+
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+
+            mockMvc.perform(MockMvcRequestBuilders.delete("/api/users/delete")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + "null"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
+
+            verify(userService, never()).deleteByEmail(anyString());
+            verify(userService, never()).findByEmail(anyString());
+            verify(signatureRepository, never()).findAllByPersonsEmail(anyString());
+        }
+    }
 
     @Test
     void deleteInvalidToken() throws Exception {
@@ -1091,47 +1088,47 @@ class UserControllerTest {
         }
     }
 
-//    @Test
-//    void userDeactivatePromoteDemoteNullToken() throws Exception {
-//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-//
-//            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
-//            userDeactivatePromoteDemote.setId((long) 123);
-//            userDeactivatePromoteDemote.setActive(true);
-//
-//            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
-//                    .thenReturn(control.globalToken);
-//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
-//                    .thenReturn(user.getEmail());
-//
-//            //deactivate
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + "null"))
-//                    .andExpect(status().isUnauthorized())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
-//
-//            //promote
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + "null"))
-//                    .andExpect(status().isUnauthorized())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
-//
-//            //demote
-//            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
-//                            .param("userId", "harshmishra@gmail.com")
-//                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + "null"))
-//                    .andExpect(status().isUnauthorized())
-//                    .andExpect(jsonPath("$.success").value(false))
-//                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
-//
-//            verify(userService, never()).saveUser(any());
-//            verify(userService, never()).findByEmail(anyString());
-//        }
-//    }
+    @Test
+    void userDeactivatePromoteDemoteNullToken() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            control.globalToken = null;
+            User userDeactivatePromoteDemote = new User("harshmishra@gmail.com", "Harry", "Mister", "+123456789", "Delft",  Dept.LEGAL, "CFO", "hashedpassword123");
+            userDeactivatePromoteDemote.setId((long) 123);
+            userDeactivatePromoteDemote.setActive(true);
+
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn(control.globalToken);
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(Mockito.anyString()))
+                    .thenReturn(user.getEmail());
+
+            //deactivate
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/deactivate")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + "null"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
+
+            //promote
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/promote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + "null"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
+
+            //demote
+            mockMvc.perform(MockMvcRequestBuilders.put("/api/users/demote")
+                            .param("userId", "harshmishra@gmail.com")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + "null"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.success").value(false))
+                    .andExpect(jsonPath("$.message").value("Authentication required - no token found"));
+
+            verify(userService, never()).saveUser(any());
+            verify(userService, never()).findByEmail(anyString());
+        }
+    }
 
     @Test
     void userDeactivatePromoteDemoteInvalidToken() throws Exception {
@@ -2216,5 +2213,32 @@ class UserControllerTest {
                         .content("{\"email\":\"" + email + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isUnique").value(false));
+    }
+
+    @Test
+    void getGlobalToken() throws Exception {
+        UserController.globalToken = "Bearer token123@";
+        mockMvc.perform(get("/api/users/global-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("available"))
+                .andExpect(jsonPath("$.token").value("Bearer token123@"));
+    }
+
+    @Test
+    void getGlobalTokenNull() throws Exception {
+        UserController.globalToken = null;
+        mockMvc.perform(get("/api/users/global-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("not_available"))
+                .andExpect(jsonPath("$.message").value("No global token available"));
+    }
+
+    @Test
+    void getGlobalTokenEmpty() throws Exception {
+        UserController.globalToken = "";
+        mockMvc.perform(get("/api/users/global-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("not_available"))
+                .andExpect(jsonPath("$.message").value("No global token available"));
     }
 }
