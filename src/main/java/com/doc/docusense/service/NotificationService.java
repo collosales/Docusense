@@ -30,6 +30,10 @@ public class NotificationService {
         this.documentRepository = documentRepository;
     }
 
+    public void setEmailService(EmailService emailService) {
+        this.emailService = emailService;
+    }
+
     /**
      * Get all notifications for a specific user ID.
      * @param userId the ID of the user
@@ -78,9 +82,11 @@ public class NotificationService {
         notification.setRecipient(recipient);
 
         // retrieve the whole document
-        DocumentMetadata document = documentRepository.findById(notification.getDocument().getId())
-                .orElseThrow(() -> new RuntimeException("Document not found"));
-        notification.setDocument(document);
+        if (notification.getDocument() != null) {
+            DocumentMetadata document = documentRepository.findById(notification.getDocument().getId())
+                    .orElseThrow(() -> new RuntimeException("Document not found"));
+            notification.setDocument(document);
+        }
 
         // set and save the other parameters
         notification.setRead(false);

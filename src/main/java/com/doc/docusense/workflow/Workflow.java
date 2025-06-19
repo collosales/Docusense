@@ -5,9 +5,11 @@ import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.repos.StatusRepository;
 import com.doc.docusense.repos.UserRepository;
+import com.doc.docusense.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -16,17 +18,20 @@ public class Workflow {
     private transient final DocumentRepository docuRepo;
     private transient final SignatureRepository signRepo;
     private transient final StatusRepository statusRepository;
+    private final NotificationService notificationService;
     @Autowired
-    public Workflow(UserRepository userRepo, DocumentRepository docuRepo, SignatureRepository signRepo, StatusRepository statusRepository) {
+    public Workflow(UserRepository userRepo, DocumentRepository docuRepo, SignatureRepository signRepo,
+                    StatusRepository statusRepository, NotificationService notificationService) {
         this.userRepo = userRepo;
         this.docuRepo = docuRepo;
         this.signRepo = signRepo;
         this.statusRepository = statusRepository;
+        this.notificationService = notificationService;
 
     }
 
     /**
-     * Method creates a workflow based on a email list provided
+     * Method creates a workflow based on an email list provided
      * then saves the document and signatures in the db
      * @param emailList list of emails of users who need to approve the document
      * @param docu document to create workflow on
@@ -38,6 +43,16 @@ public class Workflow {
             User user = userRepo.findByEmail(name).get();
             Signature sign = new Signature(docu, user);
             signRepo.save(sign);
+
+            // generate notification
+            Notification notif = new Notification();
+            notif.setRecipient(user);
+            notif.setDocument(docu);
+            notif.setMessage("📄 You have been assigned to sign the document \"" + docu.getFilename() + "\".");
+            notif.setRead(false);
+            notif.setNotified_at(LocalDateTime.now());
+
+            notificationService.createNotification(notif);
         }
         docu.setStatus(Status.IN_REVIEW);
         docuRepo.save(docu);
@@ -57,6 +72,16 @@ public class Workflow {
             User user = userRepo.getUserById(l).get();
             Signature sign = new Signature(docu, user);
             signRepo.save(sign);
+
+            // generate notification
+            Notification notif = new Notification();
+            notif.setRecipient(user);
+            notif.setDocument(docu);
+            notif.setMessage("📄 You have been assigned to sign the document \"" + docu.getFilename() + "\".");
+            notif.setRead(false);
+            notif.setNotified_at(LocalDateTime.now());
+
+            notificationService.createNotification(notif);
         }
         docu.setStatus(Status.IN_REVIEW);
         docuRepo.save(docu);
@@ -77,7 +102,7 @@ public class Workflow {
             Signature sign = new Signature(docu, dept);
             signRepo.save(sign);
         }
-        docu.setStatus(Status.IN_REVIEW);
+        docu.setStatus(Status.IN_REVIEW);       // for in for
         docuRepo.save(docu);
         return true;
     }
