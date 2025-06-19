@@ -351,43 +351,52 @@
     </style>
 </head>
 <body>
+<!-- Top Navbar -->
 <div class="topbar">
     <div class="topbar-left">
         <strong>DocuSense</strong>
     </div>
     <div class="topbar-right">
-        <button class="versions-btn" onclick="goToVersions()">View Versions</button> <button class="logout-btn" onclick="logout(event)" >Logout</button>
+        <button class="versions-btn" onclick="goToVersions()">View Versions</button>
+        <button class="logout-btn" onclick="logout(event)" >Logout</button>
     </div>
 </div>
 
+<!-- Main container -->
 <div class="container">
     <div class="header">
         <h1>My Documents</h1>
         <p>Click on any document to sign it</p>
     </div>
     <div class="content">
+        <!-- Loading -->
         <div id="loading" class="loading">
             <div class="spinner"></div>
             Loading your documents...
         </div>
+        <!-- Error -->
         <div id="error" class="error" style="display: none;">
             <div class="error-icon">⚠️</div>
             <div id="error-message"></div>
             <button class="refresh-btn" onclick="loadDocuments()">Try Again</button>
         </div>
+        <!-- Empty state -->
         <div id="empty" class="empty-state" style="display: none;">
             <div class="empty-icon">📄</div>
             <h3>No documents found</h3>
             <p>You don't have any documents to sign at the moment.</p>
             <button class="refresh-btn" onclick="loadDocuments()">Refresh</button>
         </div>
+        <!-- List -->
         <ul id="document-list" class="document-list" style="display: none;"></ul>
+        <!-- Upload -->
         <div id='upload' class="upload">
             <button class='upload-btn' onclick="openUploadModal()">📄 Upload a document</button>
         </div>
     </div>
 </div>
 
+<!-- Upload Modal -->
 <div id="uploadModal" class="modal-overlay">
     <div class="modal-content">
         <button class="close-btn" onclick="closeUploadModal()">&times;</button>
@@ -638,8 +647,12 @@
         console.log("📄 File being uploaded:", file.name);
 
         try {
+            const token = getAuthToken();
+            const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
             const response = await fetch("/api/documents/upload", {
                 method: "POST",
+                headers: headers,
                 body: formData
             });
 
