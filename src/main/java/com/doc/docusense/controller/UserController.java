@@ -700,7 +700,7 @@ public class UserController {
      */
     @PutMapping("/wfMaker")
     public ResponseEntity<?> changeUserFlowability(@RequestParam("userId") String email, HttpServletRequest request) {
-        String token = globalToken;
+        String token = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
 
         System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
         if (token == null) {
@@ -741,6 +741,7 @@ public class UserController {
                     .body(Map.of("success", false, "message", "Only admins can promote accounts"));
         }
         Optional<User> subject = userService.findByEmail(email);
+        System.out.println("found " + email);
         if (subject.isPresent()) {
             if (subject.get().isAdmin()) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
