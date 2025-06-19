@@ -1,29 +1,18 @@
 package com.doc.docusense.util;
 
 import com.doc.docusense.service.UserService;
-import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.ObjectCodec;
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.JwtParser;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
-import java.io.IOException;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -123,62 +112,6 @@ public class JwtTokenUtil {
 
         System.out.println("DEBUG: No token found in request");
         return null;
-    }
-
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
-        throws ServletException, IOException {
-
-        String username = null;
-        String jwt = JwtTokenUtil.extractToken(request); // Use static method from JwtTokenUtil
-
-        if (jwt != null) {
-            try {
-                username = JwtTokenUtil.extractEmail(jwt); // Use static method from JwtTokenUtil
-            } catch (ExpiredJwtException e) {
-                System.out.println("JWT Token has expired in filter: " + e.getMessage());
-                // Let the chain continue, AuthenticationEntryPoint will handle the 401
-            } catch (SignatureException e) {
-                System.out.println("Invalid JWT Signature in filter: " + e.getMessage());
-                // Let the chain continue, AuthenticationEntryPoint will handle the 401
-            } catch (Exception e) {
-                System.out.println("Error parsing JWT in filter: " + e.getMessage());
-                // Let the chain continue, AuthenticationEntryPoint will handle the 401
-            }
-        }
-
-        // If username is found and no authentication is set in SecurityContext
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = null;
-            try {
-                userDetails = this.userDetailsService.loadUserByUsername(username);
-            } catch (Exception e) {
-                System.out.println("Error loading user details for " + username + " during filter: " + e.getMessage());
-            }
-
-            // Validate the token using the injected JwtTokenUtil instance
-            if (userDetails != null && this.validateToken(jwt)) {
-                UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
-                    new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                usernamePasswordAuthenticationToken
-                    .setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
-            }
-        }
-        chain.doFilter(request, response);
-    }
-
-    public void commence(HttpServletRequest request, HttpServletResponse response,
-                         AuthenticationException authException) throws IOException, ServletException {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // 401 Unauthorized
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-
-        Map<String, Object> errorDetails = new HashMap<>();
-        errorDetails.put("success", false);
-        errorDetails.put("message", "Unauthorized: " + authException.getMessage());
-        errorDetails.put("path", request.getRequestURI());
-        errorDetails.put("timestamp", System.currentTimeMillis());
-
-        mapper.writeValue((JsonGenerator) response, errorDetails);
     }
 
     @Scheduled(fixedRate = 3600000 * 24) // Run every day

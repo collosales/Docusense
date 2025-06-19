@@ -22,8 +22,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class HtmlControllerTest {
 
     private MockMvc mockMvc;
-    @Mock
-    private JwtTokenUtil jwtTokenUtil;
     @InjectMocks
     private HtmlController htmlController;
 
@@ -83,6 +81,45 @@ class HtmlControllerTest {
                     .andExpect(redirectedUrl("/logini"));
         }
     }
+
+    @Test
+    void versions() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("token");
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenReturn(true);
+            mockMvc.perform(get("/versions").header("Authorization", "Bearer valid_token"))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("versions"));
+
+        }
+    }
+
+    @Test
+    void versionsNotLoggedIn() throws Exception {
+        mockMvc = MockMvcBuilders.standaloneSetup(htmlController)
+                .build();
+        mockMvc.perform(get("/versions"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/logini"));
+
+
+    }
+
+    @Test
+    void versionsException() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
+                    .thenThrow(new NoSuchElementException());
+            mockMvc = MockMvcBuilders.standaloneSetup(htmlController)
+                    .build();
+            mockMvc.perform(get("/versions").header("Authorization", "Bearer valid_token"))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/logini"));
+        }
+    }
+
     @Test
     void loginPageNotLoggedIn() throws Exception {
         try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {

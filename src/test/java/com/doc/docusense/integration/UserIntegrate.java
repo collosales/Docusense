@@ -81,7 +81,6 @@ public class UserIntegrate {
                 .andExpect(jsonPath("$.email").value(testEmail));
 
 
-
         MvcResult result = mockMvc.perform(post("/api/users/login")
                         .param("email", testEmail)
                         .param("password", "PasswordDocu@1234"))

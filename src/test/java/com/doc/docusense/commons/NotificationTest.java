@@ -63,6 +63,8 @@ class NotificationTest {
         Notification differentIdNotification = new Notification(user, "Don't sign?", document, signature);
         differentIdNotification.setId(5L);
 
+        assertNotEquals(notification, 3);
+        assertEquals(notification, notification);
         assertEquals(notification, sameIdNotification);
         assertNotEquals(notification, differentIdNotification);
         assertEquals(notification.hashCode(), sameIdNotification.hashCode());
@@ -78,5 +80,29 @@ class NotificationTest {
     @Test
     void testToStringIsNotNull() {
         assertNotNull(notification.toString());
+    }
+
+    @Test
+    public void testToStringNull() {
+        Notification n = new Notification();
+        n.setId(1L);
+        n.setMessage("Hello");
+        n.setRead(true);
+        n.setNotified_at(LocalDateTime.of(2024, 1, 1, 10, 0));
+        n.setRecipient(null);
+        n.setDocument(null);
+        n.setSignature(null);
+
+        String expected = "Notification{" +
+                "id=1" +
+                ", recipient=null" +
+                ", message='Hello'" +
+                ", isRead=true" +
+                ", notified_at=2024-01-01T10:00" +
+                ", documentId='none" +
+                ", signatureId='none" +
+                '}';
+
+        assertEquals(expected, n.toString());
     }
 }
