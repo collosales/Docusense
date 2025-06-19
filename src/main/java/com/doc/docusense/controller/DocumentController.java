@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static com.doc.docusense.controller.UserController.globalToken;
 
@@ -40,40 +41,39 @@ public class DocumentController {
         this.userService = userService;
         this.documentVersionService = documentVersionService;
     }
-
-    /**
-     * Retrieves document based on given file path.
-     *
-     * This endpoint accepts a document path as a path variable and tries to detect the document
-     * using the document facade. If the operation fails or returns an error status, a 400
-     * Bad Request response is returned.
-     *
-     * @param path the path to the document
-     * @return ResponseEntity containing the document metadata, or a Bad Request error message if retrieval fails
-     */
-    @GetMapping("/{path}")
-    public ResponseEntity<?> getByPath(@PathVariable String path){
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || auth.getPrincipal() == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body("User must be authenticated to access documents");
-        }
-        User currentUser = (User) auth.getPrincipal();
-        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(currentUser.getUsername());
-        if (user.isPresent()) {
-            DocumentMetadataDTO documentMetadataResponse = documentFacade.detectFile(path, user.get());
-            if (documentMetadataResponse.getStatus().startsWith("error")) {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body("Unexpected error: " + documentMetadataResponse.getStatus());
-            }
-            return ResponseEntity.ok(documentMetadataResponse.getDocumentMetadata());
-        } else {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body("User must be authenticated to access documents");
-        }
-
-
-    }
+//    /** deprecated
+//     * Retrieves document based on given file path.
+//     *
+//     * This endpoint accepts a document path as a path variable and tries to detect the document
+//     * using the document facade. If the operation fails or returns an error status, a 400
+//     * Bad Request response is returned.
+//     *
+//     * @param path the path to the document
+//     * @return ResponseEntity containing the document metadata, or a Bad Request error message if retrieval fails
+//     */
+//    @GetMapping("/{path}")
+//    public ResponseEntity<?> getByPath(@PathVariable String path){
+//        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+//        if (auth == null || auth.getPrincipal() == null) {
+//            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+//                    .body("User must be authenticated to access documents");
+//        }
+//        User currentUser = (User) auth.getPrincipal();
+//        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(currentUser.getUsername());
+//        if (user.isPresent()) {
+//            DocumentMetadataDTO documentMetadataResponse = documentFacade.detectFile(path, user.get());
+//            if (documentMetadataResponse.getStatus().startsWith("error")) {
+//                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+//                        .body("Unexpected error: " + documentMetadataResponse.getStatus());
+//            }
+//            return ResponseEntity.ok(documentMetadataResponse.getDocumentMetadata());
+//        } else {
+//            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+//                    .body("User must be authenticated to access documents");
+//        }
+//
+//
+//    }
 
     /**
      * Deletes a document by its unique id.
@@ -165,21 +165,16 @@ public class DocumentController {
      * @return ResponseEntity containing a success message with metadata, or an error message (500)
      */
     @PostMapping("/upload")
-    public ResponseEntity<String> uploadDocument(@RequestParam("document") MultipartFile file) {
+    public ResponseEntity<String> uploadDocument(@RequestParam("document") MultipartFile file, HttpServletRequest request) {
         // Output the file info
         System.out.println("🔄 Upload endpoint hit - File: " + file.getOriginalFilename());
         System.out.println("📏 File size: " + file.getSize());
         System.out.println("🏷️ File content type: " + file.getContentType());
 
-        // Check authentication
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        System.out.println("👤 Current user: " + (auth != null ? auth.getName() : "anonymous"));
-
-        User currentUser = (User) auth.getPrincipal();
-        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(currentUser.getUsername());
+        String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
+        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(userEmail);
         if (user.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body("User must be authenticated to upload documents");
+            return ResponseEntity.status(404).body("User not found");
         }
         try {
             // Successful upload
@@ -203,31 +198,31 @@ public class DocumentController {
         }
     }
 
-    /**
-     * Detects and retrieves the metadata of a specified document based on its filename.
-     *
-     * This endpoint processes a GET request with the filename as a query parameter,
-     * locates the document, and returns its metadata (e.g., size, type, status).
-     *
-     * @param filename the name of the document file to detect
-     * @return  ResponseEntity containing DocumentMetadataDTO with file details and HTTP status
-     */
-    @GetMapping("/detect")
-    public ResponseEntity<DocumentMetadataDTO> detectDocumentType(@RequestParam("filename") String filename) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || auth.getPrincipal() == null) {
-            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
-        }
-        User currentUser = (User) auth.getPrincipal();
-        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(currentUser.getUsername());
-        if (user.isEmpty()) {
-            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
-        }
-
-        DocumentMetadataDTO metadata = documentFacade.detectFile(filename, user.get());
-        HttpStatus status = metadata.getStatus().startsWith("error") ? HttpStatus.BAD_REQUEST : HttpStatus.OK;
-        return new ResponseEntity<>(metadata, status);
-    }
+//    /** deprecated
+//     * Detects and retrieves the metadata of a specified document based on its filename.
+//     *
+//     * This endpoint processes a GET request with the filename as a query parameter,
+//     * locates the document, and returns its metadata (e.g., size, type, status).
+//     *
+//     * @param filename the name of the document file to detect
+//     * @return  ResponseEntity containing DocumentMetadataDTO with file details and HTTP status
+//     */
+//    @GetMapping("/detect")
+//    public ResponseEntity<DocumentMetadataDTO> detectDocumentType(@RequestParam("filename") String filename) {
+//        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+//        if (auth == null || auth.getPrincipal() == null) {
+//            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+//        }
+//        User currentUser = (User) auth.getPrincipal();
+//        Optional<com.doc.docusense.commons.User> user = userService.findByEmail(currentUser.getUsername());
+//        if (user.isEmpty()) {
+//            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+//        }
+//
+//        DocumentMetadataDTO metadata = documentFacade.detectFile(filename, user.get());
+//        HttpStatus status = metadata.getStatus().startsWith("error") ? HttpStatus.BAD_REQUEST : HttpStatus.OK;
+//        return new ResponseEntity<>(metadata, status);
+//    }
 
     /**
      * Updates then returns the current status of a document in workflow
@@ -388,9 +383,13 @@ public class DocumentController {
             Set<DocumentMetadata> combinedDocs = new HashSet<>();
             combinedDocs.addAll(workflowDocs);
             combinedDocs.addAll(uploadedDocs);
+            // Convert to sorted list
+            List<DocumentMetadata> sortedDocs = combinedDocs.stream()
+                    .sorted(Comparator.comparing(DocumentMetadata::getCreatedAt).reversed())
+                    .collect(Collectors.toList());
 
             // Convert back to List if needed, or return the Set directly
-            return ResponseEntity.ok().body(new ArrayList<>(combinedDocs));
+            return ResponseEntity.ok().body(sortedDocs);
 
         } catch (NoSuchElementException e)
         {

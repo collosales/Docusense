@@ -647,8 +647,12 @@
         console.log("📄 File being uploaded:", file.name);
 
         try {
+            const token = getAuthToken();
+            const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
             const response = await fetch("/api/documents/upload", {
                 method: "POST",
+                headers: headers,
                 body: formData
             });
 

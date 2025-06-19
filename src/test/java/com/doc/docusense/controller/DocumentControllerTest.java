@@ -28,6 +28,7 @@ import static org.mockito.BDDMockito.given;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -72,8 +73,15 @@ class DocumentControllerTest {
                 "docx",
                 204800,
                 "/uploads/documents/DocuIntelligence.docx");
+        LocalDateTime dateTime1 = LocalDateTime.of(2025, Month.JANUARY, 15, 10, 30, 45);
+        LocalDateTime dateTime2 = LocalDateTime.of(2025, Month.JANUARY, 15, 10, 30, 46);
+
         documentMetadata.setUploader(user);
         documentMetadata2.setUploader(user);
+
+        documentMetadata.setCreatedAt(dateTime1);
+        documentMetadata2.setCreatedAt(dateTime2);
+
         documentMetadataDTO = new DocumentMetadataDTO(documentMetadata, "OK");
         mockMvc = MockMvcBuilders.standaloneSetup(control).build();
     }
@@ -81,7 +89,7 @@ class DocumentControllerTest {
 //    @Test
 //    void getByPath() throws Exception {
 //        String path = "/uploads/documents/DocuIntelligence.pdf";
-//        when(mockFacade.detectFile(anyString(), user)).thenReturn(documentMetadataDTO);
+//        when(mockFacade.detectFile(anyString(), any(User.class))).thenReturn(documentMetadataDTO);
 //        mockMvc.perform(get("/api/documents/{path}", path)
 //                        .contentType(MediaType.APPLICATION_JSON))
 //                        .andExpect(status().isOk())
@@ -106,69 +114,81 @@ class DocumentControllerTest {
 //                .andReturn();
 //    }
 //
-//    @Test
-//    void uploadDocument() throws Exception {
-//        MockMultipartFile mockDocument = new MockMultipartFile(
-//                "document",
-//                "DocuIntelligence.pdf",
-//                "application/pdf",
-//                new byte[102400]
-//        );
-//
-//        when(mockFacade.saveFile(any(MultipartFile.class), user)).thenReturn(documentMetadataDTO);
-//
-//        mockMvc.perform(multipart("/api/documents/upload")
-//                        .file(mockDocument)
-//                        .contentType(MediaType.MULTIPART_FORM_DATA))
-//                .andExpect(status().isOk())
-//                .andExpect(content().string(containsString("Uploaded successfully")))
-//                .andExpect(content().string(containsString("DocuIntelligence.pdf")))
-//                .andReturn();
-//
-//        verify(mockFacade, times(1)).saveFile(any(MultipartFile.class), user);
-//    }
-//
-//    @Test
-//    void uploadDocumentIOErr() throws Exception {
-//        MockMultipartFile mockDocument = new MockMultipartFile(
-//                "document",
-//                "DocuIntelligence.pdf",
-//                "application/pdf",
-//                new byte[102400]
-//        );
-//
-//        doThrow(new IOException("IO error unknown cause")).when(mockFacade).saveFile(any(MultipartFile.class), any(User.class));
-//        when(userMockService.findByEmail(any(String.class))).thenReturn(Optional.of(user));
-//        mockMvc.perform(multipart("/api/documents/upload")
-//                        .file(mockDocument)
-//                        .contentType(MediaType.MULTIPART_FORM_DATA))
-//                .andExpect(status().is5xxServerError())
-//                .andExpect(content().string(containsString("Error saving file: ")))
-//                .andExpect(content().string(containsString("IO error unknown cause")));
-//
-//        verify(mockFacade, times(1)).saveFile(any(MultipartFile.class), user);
-//    }
-//
-//    @Test
-//    void uploadDocumentErr() throws Exception {
-//        MockMultipartFile mockDocument = new MockMultipartFile(
-//                "document",
-//                "DocuIntelligence.pdf",
-//                "application/pdf",
-//                new byte[102400]
-//        );
-//
-//        doThrow(new Exception("normal error unknown cause")).when(mockFacade).saveFile(any(MultipartFile.class), user);
-//
-//        mockMvc.perform(multipart("/api/documents/upload")
-//                        .file(mockDocument)
-//                        .contentType(MediaType.MULTIPART_FORM_DATA))
-//                .andExpect(status().is5xxServerError())
-//                .andExpect(content().string(containsString("Unexpected error: ")))
-//                .andExpect(content().string(containsString("normal error unknown cause")));
-//
-//        verify(mockFacade, times(1)).saveFile(any(MultipartFile.class), user);
-//    }
+    @Test
+    void uploadDocument() throws Exception {
+        MockMultipartFile mockDocument = new MockMultipartFile(
+                "document",
+                "DocuIntelligence.pdf",
+                "application/pdf",
+                new byte[102400]
+        );
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.saveFile(any(MultipartFile.class), any(User.class))).thenReturn(documentMetadataDTO);
+            when(userMockService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            mockMvc.perform(multipart("/api/documents/upload")
+                            .file(mockDocument)
+                            .contentType(MediaType.MULTIPART_FORM_DATA))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Uploaded successfully")))
+                    .andExpect(content().string(containsString("DocuIntelligence.pdf")))
+                    .andReturn();
+
+            verify(mockFacade, times(1)).saveFile(any(MultipartFile.class), any(User.class));
+        }
+    }
+
+    @Test
+    void uploadDocumentIOErr() throws Exception {
+        MockMultipartFile mockDocument = new MockMultipartFile(
+                "document",
+                "DocuIntelligence.pdf",
+                "application/pdf",
+                new byte[102400]
+        );
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.saveFile(any(MultipartFile.class), any(User.class))).thenReturn(documentMetadataDTO);
+            when(userMockService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            doThrow(new IOException("IO error unknown cause")).when(mockFacade).saveFile(any(MultipartFile.class), any(User.class));
+            mockMvc.perform(multipart("/api/documents/upload")
+                            .file(mockDocument)
+                            .contentType(MediaType.MULTIPART_FORM_DATA))
+                    .andExpect(status().is5xxServerError())
+                    .andExpect(content().string(containsString("Error saving file: ")))
+                    .andExpect(content().string(containsString("IO error unknown cause")));
+
+            verify(mockFacade, times(1)).saveFile(any(MultipartFile.class), any(User.class));
+        }
+    }
+
+    @Test
+    void uploadDocumentErr() throws Exception {
+        MockMultipartFile mockDocument = new MockMultipartFile(
+                "document",
+                "DocuIntelligence.pdf",
+                "application/pdf",
+                new byte[102400]
+        );
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(mockFacade.saveFile(any(MultipartFile.class), any(User.class))).thenReturn(documentMetadataDTO);
+            when(userMockService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            doThrow(new Exception("normal error unknown cause")).when(mockFacade).saveFile(any(MultipartFile.class), any(User.class));
+
+            mockMvc.perform(multipart("/api/documents/upload")
+                            .file(mockDocument)
+                            .contentType(MediaType.MULTIPART_FORM_DATA))
+                    .andExpect(status().is5xxServerError())
+                    .andExpect(content().string(containsString("Unexpected error: ")))
+                    .andExpect(content().string(containsString("normal error unknown cause")));
+
+            verify(mockFacade, times(1)).saveFile(any(MultipartFile.class), any(User.class));
+        }
+    }
 
 
     @Test
@@ -586,37 +606,51 @@ class DocumentControllerTest {
         assertNull(response.getBody());
     }
 
-//    @Test
-//    void getMyFiles() throws Exception {
-//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
-//                    .thenReturn(user.getEmail());
-//            when(workflow.getAllMine(anyString())).thenReturn(List.of(documentMetadata, documentMetadata2));
-//            when(userMockService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-//            mockMvc.perform(get("/api/documents/mine", documentMetadata.getId())
-//                            .contentType(MediaType.APPLICATION_JSON))
-//                    .andExpect(status().isOk())
-//                    .andExpect(jsonPath("$").isArray())
-//                    .andExpect(jsonPath("$.length()").value(2))
-//                    .andExpect(jsonPath("$[0].filename").value("DocuIntelligence.pdf"))
-//                    .andExpect(jsonPath("$[1].filename").value("DocuIntelligence.docx"));
-//            verify(workflow).getAllMine(anyString());
-//        }
-//    }
-//
-//    @Test
-//    void getMyFilesException() throws Exception {
-//        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-//            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
-//                    .thenReturn(user.getEmail());
-//            when(workflow.getAllMine(anyString())).thenThrow(new NoSuchElementException());
-//            mockMvc.perform(get("/api/documents/mine", documentMetadata.getId())
-//                            .contentType(MediaType.APPLICATION_JSON))
-//                    .andExpect(status().isNotFound())
-//                    .andExpect(content().string(containsString("Files not found")));
-//            verify(workflow).getAllMine(anyString());
-//        }
-//    }
+    @Test
+    void getMyFiles() throws Exception {
+        DocumentMetadata documentMetadata3 = new DocumentMetadata("DocuIntelligence.txt",
+                "application/pdf",
+                "pdf",
+                102400,
+                "/uploads/documents/DocuIntelligence.pdf");
+        User user2 = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
+        documentMetadata3.setUploader(user2);
+
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(workflow.getAllMine(anyString())).thenReturn(List.of(documentMetadata));
+            when(userMockService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            when(mockFacade.getDocumentsByUploader(user)).thenReturn(List.of(documentMetadata2));
+            mockMvc.perform(get("/api/documents/mine", documentMetadata.getId(),
+                            documentMetadata2.getId(), documentMetadata3.getId())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$.length()").value(2))
+                    .andExpect(jsonPath("$[1].filename").value("DocuIntelligence.pdf"))
+                    .andExpect(jsonPath("$[0].filename").value("DocuIntelligence.docx"));
+            verify(workflow).getAllMine(anyString());
+            verify(mockFacade).getDocumentsByUploader(user);
+        }
+    }
+
+    @Test
+    void getMyFilesException() throws Exception {
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(workflow.getAllMine(anyString())).thenThrow(new NoSuchElementException());
+            when(userMockService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            when(mockFacade.getDocumentsByUploader(user)).thenReturn(List.of(documentMetadata2));
+            mockMvc.perform(get("/api/documents/mine", documentMetadata.getId())
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string(containsString("Files not found")));
+            verify(workflow).getAllMine(anyString());
+            verify(mockFacade, never()).getDocumentsByUploader(any());
+        }
+    }
 
     @Test
     void createMixedCustomWorkflow() throws Exception {

@@ -46,10 +46,6 @@ public class DocumentService {
         return path.toString();
     }
 
-//    public String detect(String filePath) {
-//        return detector.probeMimeType(filePath);
-//    }
-
     /**
      * Detects metadata of a document from its file path.
      * <p>
