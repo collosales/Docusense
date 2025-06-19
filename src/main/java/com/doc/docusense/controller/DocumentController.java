@@ -489,8 +489,6 @@ public class DocumentController {
      * @return response to creating workflow. 400, 404, 405, 500 if something goes wrong.
      */
     private ResponseEntity<String> creatingCustomWorkflow(String title, String emails, String depts, long docuId){
-    private ResponseEntity<String> creatingCustomWorkflow(String title, String emails, String depts, long docuId) {
-
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         // File not found
         if (optional.isEmpty())
