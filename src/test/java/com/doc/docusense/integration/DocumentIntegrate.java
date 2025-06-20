@@ -4,7 +4,7 @@ import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.repos.DocumentRepository;
-import com.doc.docusense.service.UserService;
+import com.doc.docusense.repos.UserRepository;
 import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,18 +17,16 @@ import org.springframework.boot.autoconfigure.security.servlet.SecurityFilterAut
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
-import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -55,11 +53,17 @@ public class DocumentIntegrate {
     @Autowired
     private DocumentRepository repository;
 
-    @MockBean(name = "userService")
-    private UserService userService;
+    @Autowired
+    private UserRepository userRepository;
+
+    private User user;
 
     @BeforeEach
     void setUp() {
+        userRepository.deleteAll();
+        user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
+        userRepository.save(user);
+        userRepository.flush();
         repository.deleteAll();
     }
 
@@ -71,12 +75,6 @@ public class DocumentIntegrate {
 
             jwtMock.when(() -> JwtTokenUtil.extractEmail("mock.valid.jwt"))
                     .thenReturn("harshm1624@gmail.com");
-
-
-            User user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
-
-            when(userService.findByEmail(any()))
-                    .thenReturn(Optional.of(user));
 
             byte[] dummyPdf = "%PDF‑1.4\n100 object maps are made\n<< /Catalog >>\nDocuSenseApplication!\n".getBytes();
             MockMultipartFile file = new MockMultipartFile(
@@ -94,9 +92,6 @@ public class DocumentIntegrate {
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("success")))
                     .andReturn();
 
-            String responseContent = uploadResult.getResponse().getContentAsString();
-
-            String savedPath = responseContent.replace("Uploaded successfully: ", "").trim();
 
             // detect metadata for uploaded file
             mockMvc.perform(get("/api/documents/extensions/" + "pdf"))
@@ -104,13 +99,8 @@ public class DocumentIntegrate {
                     .andExpect(jsonPath("$").isArray());
             repository.flush();
             List<DocumentMetadata> docs = repository.findAll();
-//            DocumentMetadata meta = docs.get(0);
-//            assertThat(meta.getFilename()).isEqualTo("test.pdf");
-//
-//            // delete by id
-//            mockMvc.perform(delete("/api/documents/{id}", meta.getId()))
-//                    .andExpect(status().isOk());
-//            assertThat(repository.existsById(meta.getId())).isFalse();
+            DocumentMetadata meta = docs.get(0);
+            assertThat(meta.getFilename()).isEqualTo("test.pdf");
         }
     }
 }
