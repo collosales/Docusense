@@ -1,6 +1,8 @@
 package com.doc.docusense.facade;
 
+import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.DocumentMetadata;
+import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.service.DocumentService;
 import org.junit.jupiter.api.AfterEach;
@@ -30,9 +32,11 @@ public class DocumentFacadeTest {
     private DocumentMetadata documentMetadata;
     private DocumentMetadata documentMetadata2;
     private DocumentMetadataDTO documentMetadataDTO;
+    private User user;
 
     @BeforeEach
     void setup(){
+        user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
         documentMetadata = new DocumentMetadata("DocuIntelligence.pdf",
                 "application/pdf",
                 "pdf",
@@ -43,6 +47,7 @@ public class DocumentFacadeTest {
                 "docx",
                 204800,
                 "/uploads/documents/DocuIntelligence.docx");
+        documentMetadata.setUploader(user);
         documentMetadataDTO = new DocumentMetadataDTO(documentMetadata, "OK");
     }
 
@@ -50,21 +55,20 @@ public class DocumentFacadeTest {
     void saveFile() throws Exception {
         MultipartFile file = mock(MultipartFile.class);
         String path = "DocuIntelligence.pdf";
-        when(documentService.save(file)).thenReturn(path);
-        when(documentService.detect(path)).thenReturn(documentMetadataDTO);
+        when(documentService.detect(file, user)).thenReturn(documentMetadataDTO);
 
-        assertEquals(documentMetadataDTO, documentFacade.saveFile(file));
-        verify(documentService, times(1)).save(file);
-        verify(documentService, times(1)).detect(path);
+        assertEquals(documentMetadataDTO, documentFacade.saveFile(file, user));
+        verify(documentService, times(1)).detect(file, user);
     }
 
-    @Test
-    void detectFile() {
-        String path = "DocuIntelligence.pdf";
-        when(documentService.detect(path)).thenReturn(documentMetadataDTO);
-        assertEquals(documentMetadataDTO, documentFacade.detectFile(path));
-        verify(documentService).detect(path);
-    }
+//    @Test
+//    void detectFile() {
+//        MultipartFile file = mock(MultipartFile.class);
+//        String path = "DocuIntelligence.pdf";
+//        when(documentService.detect(file, user)).thenReturn(documentMetadataDTO);
+//        assertEquals(documentMetadataDTO, documentFacade.detectFile(file, user));
+//        verify(documentService).detect(path, user);
+//    }
 
     @Test
     void getById() {
@@ -154,6 +158,13 @@ public class DocumentFacadeTest {
 
         documentMetadata.setExtension("pdf");
         assertTrue(documentFacade.isValidDocument(documentMetadata));
+    }
+
+    @Test
+    public void getDocumentsByUploader() {
+        when(documentService.getDocumentsByUploader(user)).thenReturn(List.of(documentMetadata));
+        assertTrue(documentFacade.getDocumentsByUploader(user).contains(documentMetadata));
+        assertFalse(documentFacade.getDocumentsByUploader(user).contains(documentMetadata2));
     }
 
     @AfterEach

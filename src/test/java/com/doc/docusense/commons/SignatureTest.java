@@ -21,4 +21,19 @@ class SignatureTest {
         Signature signature3 = new Signature(documentMetadata, person);
         assertFalse(signature3.isSigned());
     }
+
+
+    @Test
+    void updateSigned() {
+        DocumentMetadata documentMetadata = new DocumentMetadata("DocuIntelligence.pdf",
+                "application/pdf",
+                "pdf",
+                102400,
+                "/uploads/documents/DocuIntelligence.pdf");
+        User person = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
+        Signature signature = new Signature(documentMetadata, person, Dept.FINANCIAL);
+        assertFalse(signature.isSigned());
+        signature.updateSigned();
+        assertTrue(signature.isSigned());
+    }
 }

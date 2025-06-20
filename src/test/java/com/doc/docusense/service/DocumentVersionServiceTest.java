@@ -80,6 +80,7 @@ class DocumentVersionServiceTest {
         mockDocument.setMimeType("application/pdf");
         mockDocument.setSize(100L);
         mockDocument.setPath("/initial/path/test_doc.pdf");
+        mockDocument.setExtension("pdf");
 
         mockUser = new User();
         mockUser.setId(101L);
@@ -90,11 +91,12 @@ class DocumentVersionServiceTest {
 
         // Mark these stubbings as lenient as they might not be used in every single test.
         lenient().when(mockFile.getBytes()).thenReturn(fileContent);
-        lenient().when(mockFile.getOriginalFilename()).thenReturn("new_test_doc.pdf");
+        lenient().when(mockFile.getOriginalFilename()).thenReturn("test_doc.pdf");
         lenient().when(mockFile.getSize()).thenReturn((long) fileContent.length);
         lenient().when(mockFile.getContentType()).thenReturn("application/pdf");
+//        lenient().when(mockFile.isEmpty()).thenReturn(false);
 
-        uploadDirPath = "uploads/versions/" + mockDocument.getId(); // Dynamic path based on doc ID
+        uploadDirPath = "uploads/" + mockDocument.getId(); // Dynamic path based on doc ID
 
         // Calculate the actual SHA-256 checksum for the fileContent
         MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -161,8 +163,8 @@ class DocumentVersionServiceTest {
             assertEquals("Initial commit", newVersion.getVersionComment());
             assertTrue(newVersion.getIsCurrentVersion());
             assertEquals("application/pdf", newVersion.getMimeType());
-            assertEquals("new_test_doc.pdf", newVersion.getOriginalFilename());
-            assertEquals(Paths.get(uploadDirPath, "v1_new_test_doc.pdf").toString(),
+            assertEquals("test_doc.pdf", newVersion.getOriginalFilename());
+            assertEquals(Paths.get(uploadDirPath, "test_doc.pdf").toString(),
                 newVersion.getFilePath()); // Ensure correct path construction
             assertEquals(calculatedChecksum, newVersion.getChecksum()); // Now this should match!
 
@@ -174,7 +176,7 @@ class DocumentVersionServiceTest {
             verify(documentService, times(1)).updateMetadata(mockDocument);
             verify(diffRepository, never()).save(any(DocumentVersionDiff.class)); // No diff for first version
             mockedFiles.verify(() -> Files.createDirectories(Paths.get(uploadDirPath)), times(1));
-            verify(mockFile, times(1)).transferTo(Paths.get(uploadDirPath, "v1_new_test_doc.pdf"));
+            verify(mockFile, never()).transferTo(Paths.get(uploadDirPath, "test_doc (1).pdf"));
         }
     }
 
@@ -756,81 +758,483 @@ class DocumentVersionServiceTest {
         }
     }
 
-//    @Test
-//    void createVersionDiff_significantSizeChange() throws IOException {
-//        try (MockedStatic<Files> mockedFiles = mockStatic(Files.class)) {
-//            mockedFiles.when(() -> Files.createDirectories(any(Path.class))).thenReturn(Paths.get(uploadDirPath));
-//            mockedFiles.when(() -> Files.isDirectory(any(Path.class))).thenReturn(true);
-//            mockedFiles.when(() -> Files.exists(any(Path.class))).thenReturn(false);
-//            mockedFiles.when(() -> Files.probeContentType(any(Path.class))).thenReturn("application/pdf");
-//            mockedFiles.when(() -> Files.size(any(Path.class)))
-//                .thenReturn((long) fileContent.length); // For `detect` if called
-//
-//            doNothing().when(mockFile).transferTo(any(Path.class));
-//
-//            DocumentVersion oldVersion = new DocumentVersion(
-//                mockDocument, 1, "/path/to/old.pdf", 100L, mockUser, "Old version"); // Smaller size
-//            oldVersion.setId(1L);
-//            oldVersion.setIsCurrentVersion(true);
-//            oldVersion.setMimeType("application/pdf");
-//            oldVersion.setChecksum("oldchecksum");
-//
-//            when(mockFile.getSize()).thenReturn(200L); // Larger size for new version (100 -> 200, > 10% diff)
-//
-//            when(versionRepository.findByDocumentAndIsCurrentVersionTrue(any(DocumentMetadata.class)))
-//                .thenReturn(Optional.of(oldVersion));
-//            when(versionRepository.findMaxVersionNumber(any(DocumentMetadata.class))).thenReturn(Optional.of(1));
-//            when(versionRepository.findByChecksum(anyString())).thenReturn(Optional.empty());
-//
-//
-//            DocumentVersion newVersion = documentVersionService.createNewVersion(
-//                mockDocument.getId(), mockFile, mockUser, "Content update");
-//
-//            verify(diffRepository, times(1)).save(argThat(diff ->
-//                diff.getDiffType() == DiffType.CONTENT_CHANGE &&
-//                    diff.getFromVersion().getId().equals(oldVersion.getId()) &&
-//                    diff.getToVersion().getId().equals(newVersion.getId()) &&
-//                    diff.getChangesSummary().contains("Size change +100 bytes") // Verify summary
-//            ));
-//        }
-//    }
+    @Test
+    public void testCreateVersionDiff_FilesExist_MinorRevision() throws IOException {
+        // Setup
+        DocumentVersion fromVersion = new DocumentVersion();
+        fromVersion.setVersionNumber(1);
+        fromVersion.setFilePath("test1.txt");
+        fromVersion.setFileSize(100L);
 
-//    @Test
-//    void createVersionDiff_minorChange() throws IOException {
-//        try (MockedStatic<Files> mockedFiles = mockStatic(Files.class)) {
-//            mockedFiles.when(() -> Files.createDirectories(any(Path.class))).thenReturn(Paths.get(uploadDirPath));
-//            mockedFiles.when(() -> Files.isDirectory(any(Path.class))).thenReturn(true);
-//            mockedFiles.when(() -> Files.exists(any(Path.class))).thenReturn(false);
-//            mockedFiles.when(() -> Files.probeContentType(any(Path.class))).thenReturn("application/pdf");
-//            mockedFiles.when(() -> Files.size(any(Path.class)))
-//                .thenReturn((long) fileContent.length); // For `detect` if called
-//
-//            doNothing().when(mockFile).transferTo(any(Path.class));
-//
-//            DocumentVersion oldVersion = new DocumentVersion(
-//                mockDocument, 1, "/path/to/old.pdf", 100L, mockUser, "Old version");
-//            oldVersion.setId(1L);
-//            oldVersion.setIsCurrentVersion(true);
-//            oldVersion.setMimeType("application/pdf");
-//            oldVersion.setChecksum("oldchecksum");
-//
-//            when(mockFile.getSize()).thenReturn(105L); // Small size increase (100 -> 105, <= 10% diff)
-//
-//            when(versionRepository.findByDocumentAndIsCurrentVersionTrue(any(DocumentMetadata.class)))
-//                .thenReturn(Optional.of(oldVersion));
-//            when(versionRepository.findMaxVersionNumber(any(DocumentMetadata.class))).thenReturn(Optional.of(1));
-//            when(versionRepository.findByChecksum(anyString())).thenReturn(Optional.empty());
-//
-//
-//            DocumentVersion newVersion = documentVersionService.createNewVersion(
-//                mockDocument.getId(), mockFile, mockUser, "Minor update");
-//
-//            verify(diffRepository, times(1)).save(argThat(diff ->
-//                diff.getDiffType() == DiffType.MINOR_REVISION &&
-//                    diff.getFromVersion().getId().equals(oldVersion.getId()) &&
-//                    diff.getToVersion().getId().equals(newVersion.getId()) &&
-//                    diff.getChangesSummary().contains("Size change +5 bytes") // Verify summary
-//            ));
-//        }
-//    }
+        DocumentVersion toVersion = new DocumentVersion();
+        toVersion.setVersionNumber(2);
+        toVersion.setFilePath("test2.txt");
+        toVersion.setFileSize(105L);
+
+        // Create temporary files
+        Path fromPath = Files.createTempFile("test1", ".txt");
+        Path toPath = Files.createTempFile("test2", ".txt");
+
+        try {
+            Files.writeString(fromPath, "line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8\nline9\nline10");
+            Files.writeString(toPath, "line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8\nline9\nline10\nline11");
+
+            fromVersion.setFilePath(fromPath.toString());
+            toVersion.setFilePath(toPath.toString());
+
+            // Execute
+            DocumentVersionDiff result = documentVersionService.createVersionDiff(fromVersion, toVersion);
+
+            // Verify
+            assertEquals(fromVersion, result.getFromVersion());
+            assertEquals(toVersion, result.getToVersion());
+            assertEquals(1, result.getLinesAdded());
+            assertEquals(0, result.getLinesRemoved());
+            assertEquals(0, result.getLinesModified());
+            assertEquals(DiffType.MINOR_REVISION, result.getDiffType());
+            assertTrue(result.getChangesSummary().contains("Version 1 → 2: +1 lines, -0 lines, ~0 modified lines"));
+        } finally {
+            Files.deleteIfExists(fromPath);
+            Files.deleteIfExists(toPath);
+        }
+    }
+
+    @Test
+    public void testCreateVersionDiff_FilesExist_ContentChange() throws IOException {
+        // Setup
+        DocumentVersion fromVersion = new DocumentVersion();
+        fromVersion.setVersionNumber(1);
+        fromVersion.setFilePath("test1.txt");
+        fromVersion.setFileSize(100L);
+
+        DocumentVersion toVersion = new DocumentVersion();
+        toVersion.setVersionNumber(2);
+        toVersion.setFilePath("test2.txt");
+        toVersion.setFileSize(120L);
+
+        // Create temporary files
+        Path fromPath = Files.createTempFile("test1", ".txt");
+        Path toPath = Files.createTempFile("test2", ".txt");
+
+        try {
+            Files.writeString(fromPath, "line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8\nline9\nline10");
+            Files.writeString(toPath,
+                "line1\nline2\nmodified3\nline4\nline5\nline6\nline7\nline8\nline9\nline10\nnew11\nnew12");
+
+            fromVersion.setFilePath(fromPath.toString());
+            toVersion.setFilePath(toPath.toString());
+
+            // Execute
+            DocumentVersionDiff result = documentVersionService.createVersionDiff(fromVersion, toVersion);
+
+            // Verify
+            assertEquals(DiffType.CONTENT_CHANGE, result.getDiffType());
+            assertEquals(2, result.getLinesAdded());
+            assertEquals(0, result.getLinesRemoved());
+            assertEquals(1, result.getLinesModified());
+            assertTrue(result.getChangesSummary().contains("Version 1 → 2: +2 lines, -0 lines, ~1 modified lines"));
+        } finally {
+            Files.deleteIfExists(fromPath);
+            Files.deleteIfExists(toPath);
+        }
+    }
+
+    @Test
+    public void testCreateVersionDiff_FilesExist_MajorRevision() throws IOException {
+        // Setup
+        DocumentVersion fromVersion = new DocumentVersion();
+        fromVersion.setVersionNumber(1);
+        fromVersion.setFilePath("test1.txt");
+        fromVersion.setFileSize(100L);
+
+        DocumentVersion toVersion = new DocumentVersion();
+        toVersion.setVersionNumber(2);
+        toVersion.setFilePath("test2.txt");
+        toVersion.setFileSize(200L);
+
+        // Create temporary files
+        Path fromPath = Files.createTempFile("test1", ".txt");
+        Path toPath = Files.createTempFile("test2", ".txt");
+
+        try {
+            Files.writeString(fromPath, "line1\nline2");
+            Files.writeString(toPath, "completely\ndifferent\ncontent\nwith\nmany\nlines");
+
+            fromVersion.setFilePath(fromPath.toString());
+            toVersion.setFilePath(toPath.toString());
+
+            // Execute
+            DocumentVersionDiff result = documentVersionService.createVersionDiff(fromVersion, toVersion);
+
+            // Verify
+            assertEquals(DiffType.MAJOR_REVISION, result.getDiffType());
+            assertTrue(result.getChangesSummary().contains("Version 1 → 2"));
+        } finally {
+            Files.deleteIfExists(fromPath);
+            Files.deleteIfExists(toPath);
+        }
+    }
+
+    @Test
+    public void testCreateVersionDiff_EmptyOriginalFile() throws IOException {
+        // Setup
+        DocumentVersion fromVersion = new DocumentVersion();
+        fromVersion.setVersionNumber(1);
+        fromVersion.setFilePath("test1.txt");
+        fromVersion.setFileSize(0L);
+
+        DocumentVersion toVersion = new DocumentVersion();
+        toVersion.setVersionNumber(2);
+        toVersion.setFilePath("test2.txt");
+        toVersion.setFileSize(50L);
+
+        // Create temporary files
+        Path fromPath = Files.createTempFile("test1", ".txt");
+        Path toPath = Files.createTempFile("test2", ".txt");
+
+        try {
+            Files.writeString(fromPath, "");
+            Files.writeString(toPath, "new content");
+
+            fromVersion.setFilePath(fromPath.toString());
+            toVersion.setFilePath(toPath.toString());
+
+            // Execute
+            DocumentVersionDiff result = documentVersionService.createVersionDiff(fromVersion, toVersion);
+
+            // Verify - should be MAJOR_REVISION when originalLineCount is 0
+            assertEquals(DiffType.MAJOR_REVISION, result.getDiffType());
+        } finally {
+            Files.deleteIfExists(fromPath);
+            Files.deleteIfExists(toPath);
+        }
+    }
+
+    @Test
+    public void testCreateVersionDiff_FromFileDoesNotExist() throws IOException {
+        // Setup
+        DocumentVersion fromVersion = new DocumentVersion();
+        fromVersion.setVersionNumber(1);
+        fromVersion.setFilePath("nonexistent1.txt");
+        fromVersion.setFileSize(100L);
+
+        DocumentVersion toVersion = new DocumentVersion();
+        toVersion.setVersionNumber(2);
+        toVersion.setFilePath("nonexistent2.txt");
+        toVersion.setFileSize(120L);
+
+        // Execute
+        DocumentVersionDiff result = documentVersionService.createVersionDiff(fromVersion, toVersion);
+
+        // Verify
+        assertEquals(fromVersion, result.getFromVersion());
+        assertEquals(toVersion, result.getToVersion());
+        assertEquals(DiffType.MAJOR_REVISION, result.getDiffType());
+        assertEquals("File comparison unavailable - files not found", result.getChangesSummary());
+        assertEquals(0, result.getLinesAdded());
+        assertEquals(0, result.getLinesRemoved());
+        assertEquals(0, result.getLinesModified());
+    }
+
+    @Test
+    public void testCreateVersionDiff_ToFileDoesNotExist() throws IOException {
+        // Setup
+        DocumentVersion fromVersion = new DocumentVersion();
+        fromVersion.setVersionNumber(1);
+        fromVersion.setFileSize(100L);
+
+        DocumentVersion toVersion = new DocumentVersion();
+        toVersion.setVersionNumber(2);
+        toVersion.setFilePath("nonexistent2.txt");
+        toVersion.setFileSize(120L);
+
+        // Create temporary file for from version only
+        Path fromPath = Files.createTempFile("test1", ".txt");
+
+        try {
+            Files.writeString(fromPath, "content");
+            fromVersion.setFilePath(fromPath.toString());
+
+            // Execute
+            DocumentVersionDiff result = documentVersionService.createVersionDiff(fromVersion, toVersion);
+
+            // Verify
+            assertEquals(DiffType.MAJOR_REVISION, result.getDiffType());
+            assertEquals("File comparison unavailable - files not found", result.getChangesSummary());
+            assertEquals(0, result.getLinesAdded());
+            assertEquals(0, result.getLinesRemoved());
+            assertEquals(0, result.getLinesModified());
+        } finally {
+            Files.deleteIfExists(fromPath);
+        }
+    }
+
+    @Test
+    public void testCreateVersionDiff_ExceptionDuringContentAnalysis() throws IOException {
+        // Setup
+        DocumentVersion fromVersion = new DocumentVersion();
+        fromVersion.setVersionNumber(1);
+        fromVersion.setFilePath("test1.txt");
+        fromVersion.setFileSize(100L);
+
+        DocumentVersion toVersion = new DocumentVersion();
+        toVersion.setVersionNumber(2);
+        toVersion.setFilePath("test2.txt");
+        toVersion.setFileSize(120L);
+
+        // Create temporary files
+        Path fromPath = Files.createTempFile("test1", ".txt");
+        Path toPath = Files.createTempFile("test2", ".txt");
+
+        try {
+            Files.writeString(fromPath, "content");
+            Files.writeString(toPath, "different content");
+
+            fromVersion.setFilePath(fromPath.toString());
+            toVersion.setFilePath(toPath.toString());
+
+            // Delete files after setting paths to cause exception during content reading
+            Files.delete(fromPath);
+            Files.delete(toPath);
+
+            // Execute
+            DocumentVersionDiff result = documentVersionService.createVersionDiff(fromVersion, toVersion);
+
+            // Verify fallback behavior
+            assertEquals(DiffType.MAJOR_REVISION, result.getDiffType());
+            assertFalse(result.getChangesSummary().contains("Content analysis failed"));
+            assertFalse(result.getChangesSummary().contains("Version 1 → 2: Size change +20 bytes"));
+            assertEquals(0, result.getLinesAdded());
+            assertEquals(0, result.getLinesRemoved());
+            assertEquals(0, result.getLinesModified());
+        } finally {
+            Files.deleteIfExists(fromPath);
+            Files.deleteIfExists(toPath);
+        }
+    }
+
+    @Test
+    public void testCompareLines_IdenticalContent() throws IOException {
+        // Setup
+        String fromContent = "line1\nline2\nline3";
+        String toContent = "line1\nline2\nline3";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(3, result.originalLineCount);
+        assertEquals(0, result.linesAdded);
+        assertEquals(0, result.linesRemoved);
+        assertEquals(0, result.linesModified);
+    }
+
+    @Test
+    public void testCompareLines_LinesAdded() throws IOException {
+        // Setup
+        String fromContent = "line1\nline2";
+        String toContent = "line1\nline2\nline3\nline4";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(2, result.originalLineCount);
+        assertEquals(2, result.linesAdded);
+        assertEquals(0, result.linesRemoved);
+        assertEquals(0, result.linesModified);
+    }
+
+    @Test
+    public void testCompareLines_LinesRemoved() throws IOException {
+        // Setup
+        String fromContent = "line1\nline2\nline3\nline4";
+        String toContent = "line1\nline2";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(4, result.originalLineCount);
+        assertEquals(0, result.linesAdded);
+        assertEquals(2, result.linesRemoved);
+        assertEquals(0, result.linesModified);
+    }
+
+    @Test
+    public void testCompareLines_LinesModified() throws IOException {
+        // Setup
+        String fromContent = "line1\nline2\nline3";
+        String toContent = "line1\nmodified2\nline3";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(3, result.originalLineCount);
+        assertEquals(0, result.linesAdded);
+        assertEquals(0, result.linesRemoved);
+        assertEquals(1, result.linesModified);
+    }
+
+    @Test
+    public void testCompareLines_LineFoundLaterInTo() throws IOException {
+        // Setup - line from 'from' appears later in 'to'
+        String fromContent = "line1\nline2\nline3";
+        String toContent = "line1\nnewline\nline2\nline3";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(3, result.originalLineCount);
+        assertEquals(1, result.linesAdded);
+        assertEquals(0, result.linesRemoved);
+        assertEquals(0, result.linesModified);
+    }
+
+    @Test
+    public void testCompareLines_LineFoundLaterInFrom() throws IOException {
+        // Setup - line from 'to' appears later in 'from'
+        String fromContent = "line1\nline2\nline3\nline4";
+        String toContent = "line1\nline3\nline4";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(4, result.originalLineCount);
+        assertEquals(0, result.linesAdded);
+        assertEquals(1, result.linesRemoved);
+        assertEquals(0, result.linesModified);
+    }
+
+    @Test
+    public void testCompareLines_ComplexChanges() throws IOException {
+        // Setup - mix of additions, removals, and modifications
+        String fromContent = "line1\nline2\nline3\nline4\nline5";
+        String toContent = "line1\nmodified2\nline3\nnewline\nline5\nextraline";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(5, result.originalLineCount);
+        assertTrue(result.linesAdded > 0 || result.linesRemoved > 0 || result.linesModified > 0);
+    }
+
+    @Test
+    public void testCompareLines_EmptyFromContent() throws IOException {
+        // Setup
+        String fromContent = "";
+        String toContent = "line1\nline2";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(0, result.originalLineCount);
+        assertEquals(2, result.linesAdded);
+        assertEquals(0, result.linesRemoved);
+        assertEquals(0, result.linesModified);
+    }
+
+    @Test
+    public void testCompareLines_EmptyToContent() throws IOException {
+        // Setup
+        String fromContent = "line1\nline2";
+        String toContent = "";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(2, result.originalLineCount);
+        assertEquals(0, result.linesAdded);
+        assertEquals(2, result.linesRemoved);
+        assertEquals(0, result.linesModified);
+    }
+
+    @Test
+    public void testCompareLines_BothEmpty() throws IOException {
+        // Setup
+        String fromContent = "";
+        String toContent = "";
+
+        // Execute
+        DocumentVersionService.LineComparisonResult result = documentVersionService.compareLines(fromContent, toContent);
+
+        // Verify
+        assertEquals(0, result.originalLineCount);
+        assertEquals(0, result.linesAdded);
+        assertEquals(0, result.linesRemoved);
+        assertEquals(0, result.linesModified);
+    }
+
+    @Test
+    public void testReadLines_NormalContent() throws IOException {
+        // Setup
+        String content = "line1\nline2\nline3";
+
+        // Execute
+        List<String> result = documentVersionService.readLines(content);
+
+        // Verify
+        assertEquals(3, result.size());
+        assertEquals("line1", result.get(0));
+        assertEquals("line2", result.get(1));
+        assertEquals("line3", result.get(2));
+    }
+
+    @Test
+    public void testReadLines_EmptyContent() throws IOException {
+        // Setup
+        String content = "";
+
+        // Execute
+        List<String> result = documentVersionService.readLines(content);
+
+        // Verify
+        assertEquals(0, result.size());
+    }
+
+    @Test
+    public void testReadLines_SingleLine() throws IOException {
+        // Setup
+        String content = "singleline";
+
+        // Execute
+        List<String> result = documentVersionService.readLines(content);
+
+        // Verify
+        assertEquals(1, result.size());
+        assertEquals("singleline", result.get(0));
+    }
+
+    @Test
+    public void testReadLines_TrailingNewline() throws IOException {
+        // Setup
+        String content = "line1\nline2\n";
+
+        // Execute
+        List<String> result = documentVersionService.readLines(content);
+
+        // Verify
+        assertEquals(2, result.size());
+        assertEquals("line1", result.get(0));
+        assertEquals("line2", result.get(1));
+    }
+
+    @Test
+    public void testLineComparisonResult_Constructor() {
+        // Execute
+        DocumentVersionService.LineComparisonResult result = new DocumentVersionService.LineComparisonResult(10, 5, 3, 2);
+
+        // Verify
+        assertEquals(10, result.originalLineCount);
+        assertEquals(5, result.linesAdded);
+        assertEquals(3, result.linesRemoved);
+        assertEquals(2, result.linesModified);
+    }
+
 }

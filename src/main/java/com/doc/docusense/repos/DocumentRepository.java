@@ -1,6 +1,7 @@
 package com.doc.docusense.repos;
 
 import com.doc.docusense.commons.DocumentMetadata;
+import com.doc.docusense.commons.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +18,7 @@ public interface DocumentRepository  extends JpaRepository<DocumentMetadata, Lon
     List<DocumentMetadata> findDocumentsByUserEmail(@Param("email") String email);
     List<DocumentMetadata> findByFilenameContains(String keyword);
     Optional<DocumentMetadata> getDocumentMetadataByPath(String path);
+    List<DocumentMetadata> findDocumentMetadataByUploaderId(long id);
 
 
 }
