@@ -64,6 +64,7 @@ public class DocumentIntegrate {
         userRepository.save(user);
         userRepository.flush();
         repository.deleteAll();
+        userRepository.deleteAll();
     }
 
     @Test
