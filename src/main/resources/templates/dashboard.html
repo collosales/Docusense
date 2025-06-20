@@ -57,7 +57,7 @@
             transform: translateY(-1px);
         }
 
-        .logout-btn {
+        .logout-btn, .versions-btn { /* Added .versions-btn */
             background: none;
             border: 1px solid #ddd;
             padding: 8px 16px;
@@ -67,7 +67,7 @@
             transition: all 0.2s ease;
         }
 
-        .logout-btn:hover {
+        .logout-btn:hover, .versions-btn:hover { /* Added .versions-btn */
             background: #f5f5f5;
         }
 
@@ -388,7 +388,6 @@
     </style>
 </head>
 <body>
-<!-- Top Navbar -->
 <div class="topbar">
     <div class="topbar-left">
         <strong>DocuSense</strong>
@@ -397,45 +396,39 @@
         <a href="/notification" class="notif-button notification-link">
             My Notifications
             <span class="badge" th:if="${unreadCount > 0}" th:text="${unreadCount}">0</span></a>
+        <button class="versions-btn" onclick="goToVersions()">View Versions</button>
         <button class="logout-btn" onclick="logout(event)" >Logout</button>
     </div>
 </div>
 
-<!-- Main container -->
 <div class="container">
     <div class="header">
         <h1>My Documents</h1>
         <p>Click on any document to sign it</p>
     </div>
     <div class="content">
-        <!-- Loading -->
         <div id="loading" class="loading">
             <div class="spinner"></div>
             Loading your documents...
         </div>
-        <!-- Error -->
         <div id="error" class="error" style="display: none;">
             <div class="error-icon">⚠️</div>
             <div id="error-message"></div>
             <button class="refresh-btn" onclick="loadDocuments()">Try Again</button>
         </div>
-        <!-- Empty state -->
         <div id="empty" class="empty-state" style="display: none;">
             <div class="empty-icon">📄</div>
             <h3>No documents found</h3>
             <p>You don't have any documents to sign at the moment.</p>
             <button class="refresh-btn" onclick="loadDocuments()">Refresh</button>
         </div>
-        <!-- List -->
         <ul id="document-list" class="document-list" style="display: none;"></ul>
-        <!-- Upload -->
         <div id='upload' class="upload">
             <button class='upload-btn' onclick="openUploadModal()">📄 Upload a document</button>
         </div>
     </div>
 </div>
 
-<!-- Upload Modal -->
 <div id="uploadModal" class="modal-overlay">
     <div class="modal-content">
         <button class="close-btn" onclick="closeUploadModal()">&times;</button>
@@ -465,7 +458,6 @@
     </div>
 </div>
 
-<!-- Scripts -->
 <script>
     function getAuthToken() {
         let token = localStorage.getItem('token') || sessionStorage.getItem('token');
@@ -564,7 +556,10 @@
         window.location.href = '/login.html';
     }
 
-
+    // Function to navigate to versions.html
+    function goToVersions() {
+        window.location.href = '/versions';
+    }
 
     // Modal functions
     function openUploadModal() {

@@ -13,7 +13,6 @@ import java.util.Optional;
 public interface DocumentRepository  extends JpaRepository<DocumentMetadata, Long> {
     Optional<DocumentMetadata> getDocumentMetadataById(long documentID);
     List<DocumentMetadata> findDocumentMetadataByExtensionContaining(String extension);
-    boolean deleteById(long documentID);
     @Query("SELECT s.document FROM Signature s WHERE s.persons.email = :email")
     List<DocumentMetadata> findDocumentsByUserEmail(@Param("email") String email);
     List<DocumentMetadata> findByFilenameContains(String keyword);

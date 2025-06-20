@@ -1,12 +1,10 @@
 package com.doc.docusense.controller;
 
-import com.doc.docusense.commons.Dept;
-import com.doc.docusense.commons.DocumentMetadata;
-import com.doc.docusense.commons.Status;
-import com.doc.docusense.commons.User;
+import com.doc.docusense.commons.*;
 import com.doc.docusense.converters.RequestBodyParser;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.facade.DocumentFacade;
+import com.doc.docusense.service.DocumentVersionService;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
 import com.doc.docusense.workflow.Workflow;
@@ -20,10 +18,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Optional;
+import java.util.*;
+
+import static com.doc.docusense.controller.UserController.globalToken;
+
 
 @RestController
 @RequestMapping("/api/documents")
@@ -32,16 +30,19 @@ public class DocumentController {
     private final DocumentFacade documentFacade;
     private final Workflow workflow;
     private final UserService userService;
+    private DocumentVersionService documentVersionService;
+
     @Autowired
-    public DocumentController(DocumentFacade documentFacade, Workflow workflow, UserService userService) {
+    public DocumentController(DocumentFacade documentFacade, Workflow workflow, UserService userService, DocumentVersionService documentVersionService) {
         this.documentFacade = documentFacade;
         this.workflow = workflow;
         this.userService = userService;
+        this.documentVersionService = documentVersionService;
     }
 
     /**
      * Retrieves document based on given file path.
-     *
+     * <p>
      * This endpoint accepts a document path as a path variable and tries to detect the document
      * using the document facade. If the operation fails or returns an error status, a 400
      * Bad Request response is returned.
@@ -50,9 +51,9 @@ public class DocumentController {
      * @return ResponseEntity containing the document metadata, or a Bad Request error message if retrieval fails
      */
     @GetMapping("/{path}")
-    public ResponseEntity<?> getByPath(@PathVariable String path){
+    public ResponseEntity<?> getByPath(@PathVariable String path) {
         DocumentMetadataDTO documentMetadataResponse = documentFacade.detectFile(path);
-        if (documentMetadataResponse.getStatus().startsWith("error")){
+        if (documentMetadataResponse.getStatus().startsWith("error")) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body("Unexpected error: " + documentMetadataResponse.getStatus());
         }
@@ -61,7 +62,7 @@ public class DocumentController {
 
     /**
      * Deletes a document by its unique id.
-     *
+     * <p>
      * This endpoint looks up a document by id and attempts to delete it using the document facade.
      * In the case the document is not found, a 404 response is returned. If the deletion fails, a 400 response is returned.
      *
@@ -71,11 +72,11 @@ public class DocumentController {
     @DeleteMapping(path = {"/{id}"})
     public ResponseEntity<DocumentMetadata> delete(@PathVariable long id) {
         Optional<DocumentMetadata> delete = documentFacade.getById(id);
-        if (delete.isEmpty()){
+        if (delete.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
         boolean isDeleted = documentFacade.delete(id);
-        if (!isDeleted){
+        if (!isDeleted) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(delete.get());
@@ -83,7 +84,7 @@ public class DocumentController {
 
     /**
      * Retrieves all documents stored in the system.
-     *
+     * <p>
      * This endpoint returns a list of all document metadata available through the document facade.
      *
      * @return ResponseEntity containing a list of DocumentMetadata
@@ -96,7 +97,7 @@ public class DocumentController {
 
     /**
      * Searches documents by a keyword in their filenames.
-     *
+     * <p>
      * This endpoint searches the stored documents for any that contain the given keyword
      * in their file name and returns a list of the matching documents.
      *
@@ -111,7 +112,7 @@ public class DocumentController {
 
     /**
      * Retrieves all documents associated with a user's email.
-     *
+     * <p>
      * This endpoint returns a list of documents signed by the user identified by the given email.
      *
      * @param email the email address of the user
@@ -125,14 +126,14 @@ public class DocumentController {
 
     /**
      * Retrieves documents filtered by the document extension.
-     *
+     * <p>
      * This endpoint returns a list of documents that have the specified document extension (for instance pdf, docx, txt).
      *
      * @param extension the document extension to filter by
      * @return ResponseEntity containing a list of matching DocumentMetadata
      */
     @GetMapping("/extensions/{extension}")
-    public ResponseEntity<List<DocumentMetadata>> getDocumentsByExtension(@PathVariable String extension){
+    public ResponseEntity<List<DocumentMetadata>> getDocumentsByExtension(@PathVariable String extension) {
         List<DocumentMetadata> documents = documentFacade.getDocumentsByExtension(extension);
         return ResponseEntity.ok(documents);
     }
@@ -140,7 +141,7 @@ public class DocumentController {
 
     /**
      * Handles the uploading of a document to the server.
-     *
+     * <p>
      * This endpoint accepts a multipart form file (e.g., from a form or API call)
      * and attempts to save it using the DocumentFacade.
      * It returns a success message with metadata if the upload succeeds, or a 500 error if an error occurs.
@@ -183,12 +184,12 @@ public class DocumentController {
 
     /**
      * Detects and retrieves the metadata of a specified document based on its filename.
-     *
+     * <p>
      * This endpoint processes a GET request with the filename as a query parameter,
      * locates the document, and returns its metadata (e.g., size, type, status).
      *
      * @param filename the name of the document file to detect
-     * @return  ResponseEntity containing DocumentMetadataDTO with file details and HTTP status
+     * @return ResponseEntity containing DocumentMetadataDTO with file details and HTTP status
      */
     @GetMapping("/detect")
     public ResponseEntity<DocumentMetadataDTO> detectDocumentType(@RequestParam("filename") String filename) {
@@ -199,16 +200,17 @@ public class DocumentController {
 
     /**
      * Updates then returns the current status of a document in workflow
+     *
      * @param docuId id of document
      * @return status of document workflow
      */
     @GetMapping("/workflow/{docuId}")
-    public ResponseEntity<?> getStatus(@PathVariable long docuId){
+    public ResponseEntity<?> getStatus(@PathVariable long docuId) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
-        if(optional.isEmpty())
+        if (optional.isEmpty()) {
             return ResponseEntity.status(404).body("File not found");
-        if(optional.get().isCustom_workflow())
-        {
+        }
+        if (optional.get().isCustom_workflow()) {
             String status = workflow.checkAndUpdateCustomStatus(optional.get());
             return ResponseEntity.ok().body(status);
         }
@@ -220,6 +222,7 @@ public class DocumentController {
     /**
      * deprecated
      * Creates a workflow using the id of the request user and a department list
+     *
      * @param docuId id of document to create workflow for
      * @param userId id of user creating request
      * @param idList String of ids of users that will need to sign the document
@@ -227,30 +230,35 @@ public class DocumentController {
      * Separate the ids with ";" when creating the request body
      */
     @PutMapping("/workflow/{docuId}/createByIds")
-    public ResponseEntity<?> createWorkflow(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("idList") String idList){
+    public ResponseEntity<?> createWorkflow(@PathVariable long docuId, @RequestParam("userId") long userId,
+                                            @RequestParam("idList") String idList) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
 
         // File not found
-        if(optional.isEmpty())
+        if (optional.isEmpty()) {
             return ResponseEntity.status(404).body("File not found");
+        }
 
         // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
-        if(optionalUser.isEmpty())
+        if (optionalUser.isEmpty()) {
             return ResponseEntity.status(406).body("User not found");
+        }
 
         // Signing users list is empty
-        if(idList == null || idList.equals(""))
+        if (idList == null || idList.equals("")) {
             return ResponseEntity.status(406).body("Targets list is empty");
+        }
 
         // User is NOT an admin
-        if(!userService.validate(userId))
+        if (!userService.validate(userId)) {
             return ResponseEntity.status(401).body("Not an admin");
+        }
 
         List<Long> ids = RequestBodyParser.convertIds(idList);
-        try{
+        try {
             workflow.createIdWorkflow(ids, optional.get());
-        } catch (NoSuchElementException e){
+        } catch (NoSuchElementException e) {
             return ResponseEntity.status(406).body("User not found");
         }
         return ResponseEntity.ok().build();
@@ -258,37 +266,43 @@ public class DocumentController {
 
     /**
      * Creates a workflow using the id of the request user and a department list
-     * @param docuId id of document to create workflow for
-     * @param userId id of user creating request
+     *
+     * @param docuId    id of document to create workflow for
+     * @param userId    id of user creating request
      * @param emailList String of emails of users that will need to sign the document
      * @return error code if request is not successful or 200 if request was successful
      * Separate the emails with ";" when creating the request body
      */
     @PutMapping("/workflow/{docuId}/createByEmail")
-    public ResponseEntity<?> createWorkflowByEmails(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("emailList") String emailList){
+    public ResponseEntity<?> createWorkflowByEmails(@PathVariable long docuId, @RequestParam("userId") long userId,
+                                                    @RequestParam("emailList") String emailList) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
 
         // File not found
-        if(optional.isEmpty())
+        if (optional.isEmpty()) {
             return ResponseEntity.status(404).body("File not found");
+        }
 
         // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
-        if(optionalUser.isEmpty())
+        if (optionalUser.isEmpty()) {
             return ResponseEntity.status(406).body("User not found");
+        }
 
         // Signing users' emails list is empty
-        if(emailList == null || emailList.equals(""))
+        if (emailList == null || emailList.equals("")) {
             return ResponseEntity.status(406).body("Targets list is empty");
+        }
 
         // User is NOT an admin
-        if(!userService.validate(userId))
+        if (!userService.validate(userId)) {
             return ResponseEntity.status(401).body("Not an admin");
+        }
 
         List<String> emails = RequestBodyParser.convert(emailList);
-        try{
+        try {
             workflow.createEmailWorkflow(emails, optional.get());
-        } catch (NoSuchElementException e){
+        } catch (NoSuchElementException e) {
             return ResponseEntity.status(406).body("User not found");
         }
         return ResponseEntity.ok().build();
@@ -296,37 +310,43 @@ public class DocumentController {
 
     /**
      * Creates a workflow using the id of the request user and a department list
-     * @param docuId id of document to create workflow for
-     * @param userId id of user creating request
+     *
+     * @param docuId   id of document to create workflow for
+     * @param userId   id of user creating request
      * @param deptList String of departments that will need to sign the document
      * @return error code if request is not successful or 200 if request was successful
      * separate the department names with ";" when creating the request body
      */
     @PutMapping("/workflow/{docuId}/createByDepts")
-    public ResponseEntity<?> createWorkflowByDept(@PathVariable long docuId, @RequestParam("userId") long userId, @RequestParam("deptList") String deptList){
+    public ResponseEntity<?> createWorkflowByDept(@PathVariable long docuId, @RequestParam("userId") long userId,
+                                                  @RequestParam("deptList") String deptList) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
 
         // File not found
-        if(optional.isEmpty())
+        if (optional.isEmpty()) {
             return ResponseEntity.status(404).body("File not found");
+        }
 
         // User not found
         Optional<User> optionalUser = userService.getUserById(userId);
-        if(optionalUser.isEmpty())
+        if (optionalUser.isEmpty()) {
             return ResponseEntity.status(406).body("User not found");
+        }
 
         // Signing users' departments list is empty
-        if(deptList == null || deptList.equals(""))
+        if (deptList == null || deptList.equals("")) {
             return ResponseEntity.status(406).body("Targets not found");
+        }
 
         // User is NOT an admin
-        if(!userService.validate(userId))
+        if (!userService.validate(userId)) {
             return ResponseEntity.status(401).body("Not an admin");
+        }
 
         List<Dept> depts = RequestBodyParser.convertDepts(deptList);
-        try{
+        try {
             workflow.createDeptWorkflow(depts, optional.get());
-        } catch (NoSuchElementException e){
+        } catch (NoSuchElementException e) {
             return ResponseEntity.status(406).body("User not found");
         }
         return ResponseEntity.ok().build();
@@ -334,6 +354,7 @@ public class DocumentController {
 
     /**
      * Gets all the files associated with a user
+     *
      * @param request http request
      * @return a list of all files
      * right now it does not include uploaded by you
@@ -344,8 +365,7 @@ public class DocumentController {
         try {
             List<DocumentMetadata> docs = workflow.getAllMine(userEmail);
             return ResponseEntity.ok().body(docs);
-        } catch (NoSuchElementException e)
-        {
+        } catch (NoSuchElementException e) {
             return ResponseEntity.status(404).body("Files not found");
         }
     }
@@ -375,27 +395,30 @@ public class DocumentController {
         return creatingCustomWorkflow(title, null, depts, docuId);
     }
 
-    private ResponseEntity<String> creatingCustomWorkflow(String title, String emails, String depts, long docuId){
+    private ResponseEntity<String> creatingCustomWorkflow(String title, String emails, String depts, long docuId) {
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
         // File not found
-        if (optional.isEmpty())
+        if (optional.isEmpty()) {
             return ResponseEntity.status(404).body("File not found");
+        }
         // Validate that the parameter exists
         if (title == null || title.trim().isEmpty()) {
             return ResponseEntity.status(400).body("Missing required parameter: title");
         }
-        if (!workflow.eStatusByDocAndName(optional.get(), title)){
+        if (!workflow.eStatusByDocAndName(optional.get(), title)) {
             return ResponseEntity.status(405).body("Status already exists.");
         }
         try {
             // Convert the string using the static method
             List<String> emailsL = new ArrayList<>();
-            if (emails != null && !emails.trim().isEmpty())
+            if (emails != null && !emails.trim().isEmpty()) {
                 emailsL = RequestBodyParser.convert(emails);
+            }
 
             List<Dept> deptsL = new ArrayList<>();
-            if (depts != null && !depts.trim().isEmpty())
+            if (depts != null && !depts.trim().isEmpty()) {
                 deptsL = RequestBodyParser.convertDepts(depts);
+            }
 
             DocumentMetadata docu = optional.get();
             docu.setMax_index(docu.getMax_index() + 1);
@@ -411,12 +434,15 @@ public class DocumentController {
     @PostMapping("/{docuId}/reset")
     public ResponseEntity<String> reset(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
+        String token = globalToken;
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
         String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
 
         // File not found
-        if(optional.isEmpty())
+        if (optional.isEmpty()) {
             return ResponseEntity.status(404).body("File not found");
+        }
         // Validate that the parameter exists
         if (userEmail == null || userEmail.trim().isEmpty()) {
             return ResponseEntity.status(404).body("User not found");
@@ -424,8 +450,284 @@ public class DocumentController {
 
         workflow.reapprove(optional.get());
         return ResponseEntity.status(203).body("Document reevaluation has started");
+    }
+
+    /**
+     * Creates a new version of an existing document
+     *
+     * @param docuId  ID of the original document
+     * @param file    New file to upload as new version
+     * @param request HTTP request to extract user info
+     * @return ResponseEntity with success/error message
+     */
+    @PostMapping("/{docuId}/versions")
+    public ResponseEntity<?> createNewVersion(
+        @PathVariable long docuId,
+        @RequestParam("document") MultipartFile file,
+        @RequestParam(value = "comment", required = false) String comment,
+        HttpServletRequest request) {
+
+        try {
+            String token = globalToken;
+            request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+            // Extract user from JWT token
+            String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
+            Optional<User> userOpt = userService.findByEmail(userEmail);
+
+            if (userOpt.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found");
+            }
+
+            // Validate file
+            if (file.isEmpty()) {
+                return ResponseEntity.badRequest().body("File cannot be empty");
+            }
+
+            System.out.println("🔄 Creating new version for document ID: " + docuId);
+            System.out.println("📁 File: " + file.getOriginalFilename() + " (" + file.getSize() + " bytes)");
+            System.out.println("👤 User: " + userEmail);
+            System.out.println("💬 Comment: " + comment);
+
+            DocumentVersion newVersion = documentVersionService.createNewVersion(docuId, file, userOpt.get(), comment);
+
+            return ResponseEntity.ok().body(Map.of(
+                "message", "New version created successfully",
+                "versionNumber", newVersion.getVersionNumber(),
+                "versionId", newVersion.getId(),
+                "comment", newVersion.getVersionComment()
+            ));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)  //cannot test this without breaking other tests
+                .body("Error saving file: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Unexpected error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get all versions of a document
+     *
+     * @param docuId ID of the document
+     * @return ResponseEntity containing list of document versions
+     */
+    @GetMapping("/{docuId}/versions")
+    public ResponseEntity<?> getDocumentVersions(@PathVariable long docuId) {
+        try {
+            List<DocumentVersion> versions = documentVersionService.getDocumentVersions(docuId);
+
+            // Create simplified response DTOs
+            List<Map<String, Object>> versionDTOs = versions.stream()
+                .map(version -> Map.<String, Object>ofEntries(
+                    Map.entry("id", version.getId()),
+                    Map.entry("versionNumber", version.getVersionNumber()),
+                    Map.entry("createdAt", version.getCreatedAt()),
+                    Map.entry("createdBy", version.getCreatedBy().getEmail()),
+                    Map.entry("comment", version.getVersionComment() != null ? version.getVersionComment() : ""),
+                    Map.entry("fileSize", version.getFileSize()),
+                    Map.entry("isCurrent", version.getIsCurrentVersion()),
+                    Map.entry("originalFilename", version.getOriginalFilename())
+                ))
+                .toList();
+
+            return ResponseEntity.ok(versionDTOs);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+        }
+    }
 
 
+    /**
+     * Compare two versions of a document
+     *
+     * @param docuId      ID of the document
+     * @param fromVersion Starting version number
+     * @param toVersion   Ending version number
+     * @return ResponseEntity containing the differences between versions
+     */
+    @GetMapping("/{docuId}/versions/compare")
+    public ResponseEntity<?> compareVersions(
+        @PathVariable long docuId,
+        @RequestParam("from") int fromVersion,
+        @RequestParam("to") int toVersion, HttpServletRequest request) {
+
+        try {
+            Optional<DocumentVersionDiff> diffOpt = documentVersionService.compareVersions(docuId, fromVersion, toVersion);
+            String token = globalToken;
+            request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+            System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
+            if (diffOpt.isEmpty()) {
+                return ResponseEntity.status(404).body("Comparison not available for these versions");
+            }
+
+            DocumentVersionDiff diff = diffOpt.get();
+            Map<String, Object> diffDTO = Map.of(
+                "fromVersion", diff.getFromVersion().getVersionNumber(),
+                "toVersion", diff.getToVersion().getVersionNumber(),
+                "diffType", diff.getDiffType(),
+                "changesSummary", diff.getChangesSummary(),
+                "linesAdded", diff.getLinesAdded() != null ? diff.getLinesAdded() : 0,
+                "linesRemoved", diff.getLinesRemoved() != null ? diff.getLinesRemoved() : 0,
+                "linesModified", diff.getLinesModified() != null ? diff.getLinesModified() : 0,
+                "createdAt", diff.getCreatedAt()
+            );
+
+            return ResponseEntity.ok(diffDTO);
+
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Error comparing versions: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get a specific version of a document
+     *
+     * @param docuId        ID of the document
+     * @param versionNumber Version number to retrieve
+     * @return ResponseEntity containing the specific version details
+     */
+    @GetMapping("/{docuId}/versions/{versionNumber}")
+    public ResponseEntity<?> getSpecificVersion(@PathVariable long docuId, @PathVariable int versionNumber, HttpServletRequest request) {
+        try {
+            String token = globalToken;
+            request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+            Optional<DocumentVersion> versionOpt = documentVersionService.getSpecificVersion(docuId, versionNumber);
+
+            if (versionOpt.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+
+            DocumentVersion version = versionOpt.get();
+            Map<String, Object> versionDTO = Map.ofEntries(
+                Map.entry("id", version.getId()),
+                Map.entry("versionNumber", version.getVersionNumber()),
+                Map.entry("createdAt", version.getCreatedAt()),
+                Map.entry("createdBy", version.getCreatedBy().getEmail()),
+                Map.entry("comment", version.getVersionComment() != null ? version.getVersionComment() : ""),
+                Map.entry("fileSize", version.getFileSize()),
+                Map.entry("isCurrent", version.getIsCurrentVersion()),
+                Map.entry("originalFilename", version.getOriginalFilename()),
+                Map.entry("filePath", version.getFilePath()),
+                Map.entry("mimeType", version.getMimeType()),
+                Map.entry("checksum", version.getChecksum())
+            );
+
+            return ResponseEntity.ok(versionDTO);
+
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Error retrieving version: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Revert document to a specific version
+     *
+     * @param docuId        ID of the document
+     * @param versionNumber Version to revert to
+     * @param request       HTTP request to extract user info
+     * @return ResponseEntity with success/error message
+     */
+    @PostMapping("/{docuId}/versions/{versionNumber}/revert")
+    public ResponseEntity<?> revertToVersion(
+        @PathVariable long docuId,
+        @PathVariable int versionNumber,
+        @RequestParam(value = "comment", required = false) String comment,
+        HttpServletRequest request) {
+
+        try {
+            String token = globalToken;
+            request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+            // Extract user from JWT token
+            String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
+            Optional<User> userOpt = userService.findByEmail(userEmail);
+
+            if (userOpt.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found");
+            }
+
+            System.out.println("🔄 Reverting document " + docuId + " to version " + versionNumber);
+            System.out.println("👤 User: " + userEmail);
+            System.out.println("💬 Comment: " + comment);
+
+            DocumentVersion revertedVersion =
+                documentVersionService.revertToVersion(docuId, versionNumber, userOpt.get(), comment);
+
+            return ResponseEntity.ok().body(Map.of(
+                "message", "Document reverted successfully to version " + versionNumber,
+                "newVersionNumber", revertedVersion.getVersionNumber(),
+                "revertedToVersion", versionNumber,
+                "comment", revertedVersion.getVersionComment()
+            ));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Error reverting file: " + e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Unexpected error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get version history summary for a document
+     *
+     * @param docuId ID of the document
+     * @return ResponseEntity containing version history summary
+     */
+    @GetMapping("/{docuId}/history")
+    public ResponseEntity<?> getVersionHistory(@PathVariable long docuId) {
+        try {
+            List<DocumentVersion> versions = documentVersionService.getDocumentVersions(docuId);
+
+            if (versions.isEmpty()) {
+                return ResponseEntity.ok(Map.of(
+                    "documentId", docuId,
+                    "totalVersions", 0,
+                    "message", "No versions found for this document"
+                ));
+            }
+
+            // Calculate summary statistics
+            DocumentVersion currentVersion = versions.stream()
+                .filter(DocumentVersion::getIsCurrentVersion)
+                .findFirst()
+                .orElse(versions.get(0));
+
+            DocumentVersion firstVersion = versions.get(versions.size() - 1);
+
+            Map<String, Object> history = Map.of(
+                "documentId", docuId,
+                "totalVersions", versions.size(),
+                "currentVersion", currentVersion.getVersionNumber(),
+                "firstCreated", firstVersion.getCreatedAt(),
+                "lastModified", currentVersion.getCreatedAt(),
+                "originalCreatedBy", firstVersion.getCreatedBy().getEmail(),
+                "lastModifiedBy", currentVersion.getCreatedBy().getEmail(),
+                "versions", versions.stream().map(version -> Map.of(
+                    "versionNumber", version.getVersionNumber(),
+                    "createdAt", version.getCreatedAt(),
+                    "createdBy", version.getCreatedBy().getEmail(),
+                    "comment", version.getVersionComment() != null ? version.getVersionComment() : "",
+                    "isCurrent", version.getIsCurrentVersion()
+                )).toList()
+            );
+
+            return ResponseEntity.ok(history);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+        }
     }
 }
 

@@ -40,7 +40,7 @@ public class UserController {
     private final JwtTokenUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
     private final SignatureRepository signatureRepository;
-    String globalToken = null;
+    public static String globalToken = null;
 
     @Autowired
     public UserController(UserService userService,
@@ -675,5 +675,18 @@ public class UserController {
         Map<String, Boolean> response = new HashMap<>();
         response.put("isUnique", isUnique);
         return response;
+    }
+
+    @GetMapping("/global-token")
+    public ResponseEntity<Map<String, String>> getGlobalToken() {
+        Map<String, String> response = new HashMap<>();
+        if (globalToken != null && !globalToken.isEmpty()) {
+            response.put("token", globalToken);
+            response.put("status", "available");
+        } else {
+            response.put("status", "not_available");
+            response.put("message", "No global token available");
+        }
+        return ResponseEntity.ok(response);
     }
 }

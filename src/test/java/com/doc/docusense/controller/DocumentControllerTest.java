@@ -1,11 +1,9 @@
 package com.doc.docusense.controller;
 
-import com.doc.docusense.commons.Dept;
-import com.doc.docusense.commons.DocumentMetadata;
-import com.doc.docusense.commons.Status;
-import com.doc.docusense.commons.User;
+import com.doc.docusense.commons.*;
 import com.doc.docusense.dto.DocumentMetadataDTO;
 import com.doc.docusense.facade.DocumentFacade;
+import com.doc.docusense.service.DocumentVersionService;
 import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
 import com.doc.docusense.workflow.Workflow;
@@ -26,6 +24,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -45,6 +44,8 @@ class DocumentControllerTest {
     private Workflow workflow;
     @Mock
     private UserService userMockService;
+    @Mock
+    private DocumentVersionService documentVersionService;
     @Mock
     private DocumentFacade mockFacade;
     @InjectMocks
@@ -717,6 +718,7 @@ class DocumentControllerTest {
     @Test
     void reset() throws Exception {
         try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
                     .thenReturn(user.getEmail());
             when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
@@ -732,6 +734,7 @@ class DocumentControllerTest {
     @Test
     void resetFileNotFound() throws Exception {
         try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
                     .thenReturn(user.getEmail());
             when(mockFacade.getById(anyLong())).thenReturn(Optional.empty());
@@ -747,6 +750,7 @@ class DocumentControllerTest {
     @Test
     void resetUserNotFound() throws Exception {
         try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
                     .thenReturn(null);
             when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
@@ -762,6 +766,7 @@ class DocumentControllerTest {
     @Test
     void resetUserNotFound2() throws Exception {
         try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
             mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
                     .thenReturn("");
             when(mockFacade.getById(anyLong())).thenReturn(Optional.of(documentMetadata));
@@ -772,6 +777,424 @@ class DocumentControllerTest {
             verify(mockFacade).getById(anyLong());
             verify(workflow, never()).reapprove(any());
         }
+    }
+
+    @Test
+    void createNewVersion() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("Bearer token123");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(userMockService.findByEmail(anyString())).thenReturn(Optional.of(user));
+
+            DocumentVersion documentVersion = new DocumentVersion();
+            documentVersion.setDocument(documentMetadata);
+            documentVersion.setVersionNumber(1);
+            documentVersion.setId(1L);
+            documentVersion.setVersionComment("commentingversion?");
+
+            when(documentVersionService.createNewVersion(anyLong(),any(),any(),anyString())).thenReturn(documentVersion);
+            MockMultipartFile mockFile = new MockMultipartFile(
+                    "document",
+                    "filename.txt",
+                    "text/plain",
+                    "Test file content".getBytes()
+            );
+
+            mockMvc.perform(multipart("/api/documents/" + documentMetadata.getId() + "/versions")
+                            .file(mockFile)
+                            .param("comment", "comment")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.message").value("New version created successfully"))
+                    .andExpect(jsonPath("$.versionNumber").value(1))
+                    .andExpect(jsonPath("$.versionId").value(1L))
+                    .andExpect(jsonPath("$.comment").value("commentingversion?"));
+        }
+    }
+
+    @Test
+    void createNewVersionNoFile() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("Bearer token123");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(userMockService.findByEmail(anyString())).thenReturn(Optional.of(user));
+
+            MockMultipartFile mockFile = new MockMultipartFile(
+                    "document",
+                    "filename.txt",
+                    "text/plain",
+                    new byte[0]
+            );;
+
+            mockMvc.perform(multipart("/api/documents/" + documentMetadata.getId() + "/versions")
+                            .file(mockFile)
+                            .param("comment", "comment")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().string(containsString("File cannot be empty")));;
+        }
+    }
+
+    @Test
+    void createNewVersionNoUser() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("Bearer token123");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(userMockService.findByEmail(anyString())).thenReturn(Optional.empty());
+
+            MockMultipartFile mockFile = new MockMultipartFile(
+                    "document",
+                    "filename.txt",
+                    "text/plain",
+                    new byte[0]
+            );;
+
+            mockMvc.perform(multipart("/api/documents/" + documentMetadata.getId() + "/versions")
+                            .file(mockFile)
+                            .param("comment", "comment")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().string(containsString("User not found")));;
+        }
+    }
+
+    @Test
+    void createNewVersionException1() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("Bearer token123");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(userMockService.findByEmail(anyString())).thenThrow(new IllegalArgumentException());
+
+            MockMultipartFile mockFile = new MockMultipartFile(
+                    "document",
+                    "filename.txt",
+                    "text/plain",
+                    new byte[0]
+            );;
+
+            mockMvc.perform(multipart("/api/documents/" + documentMetadata.getId() + "/versions")
+                            .file(mockFile)
+                            .param("comment", "comment")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().string(containsString("Error: ")));;
+        }
+    }
+
+    @Test
+    void createNewVersionException2() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("Bearer token123");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(userMockService.findByEmail(anyString())).thenThrow(new NoSuchElementException());
+
+            MockMultipartFile mockFile = new MockMultipartFile(
+                    "document",
+                    "filename.txt",
+                    "text/plain",
+                    new byte[0]
+            );;
+
+            mockMvc.perform(multipart("/api/documents/" + documentMetadata.getId() + "/versions")
+                            .file(mockFile)
+                            .param("comment", "comment")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(content().string(containsString("Unexpected error: ")));;
+        }
+    }
+
+    @Test
+    void getDocumentVersions() throws Exception{
+        DocumentVersion documentVersion = new DocumentVersion();
+        documentVersion.setDocument(documentMetadata);
+        documentVersion.setVersionNumber(1);
+        documentVersion.setId(1L);
+        documentVersion.setVersionComment("commentingversion?");
+        documentVersion.setCreatedBy(user);
+        documentVersion.setFileSize(documentMetadata.getSize());
+        documentVersion.setOriginalFilename(documentMetadata.getFilename());
+        documentVersion.setIsCurrentVersion(true);
+        documentVersion.setCreatedAt(LocalDateTime.now());
+
+        when(documentVersionService.getDocumentVersions(anyLong())).thenReturn(List.of(documentVersion));
+
+        mockMvc.perform(get("/api/documents/{docuId}/versions", documentMetadata.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1L))
+                .andExpect(jsonPath("$[0].versionNumber").value(1))
+                .andExpect(jsonPath("$[0].createdBy").value(user.getEmail()))
+                .andExpect(jsonPath("$[0].comment").value("commentingversion?"))
+                .andExpect(jsonPath("$[0].fileSize").value(documentMetadata.getSize()))
+                .andExpect(jsonPath("$[0].isCurrent").value(true))
+                .andExpect(jsonPath("$[0].originalFilename").value(documentMetadata.getFilename()));
+    }
+
+    @Test
+    void getDocumentVersionsException() throws Exception{
+        when(documentVersionService.getDocumentVersions(documentMetadata.getId()))
+                .thenThrow(new IllegalArgumentException("Invalid document ID"));
+
+        mockMvc.perform(get("/api/documents/{docuId}/versions", documentMetadata.getId()))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Error: Invalid document ID"));
+    }
+
+    @Test
+    void compareVersions() throws Exception{
+        UserController.globalToken = "Bearer token123";
+        int from = 1, to = 2;
+        DocumentVersion fromVersion = new DocumentVersion();
+        fromVersion.setVersionNumber(from);
+        DocumentVersion toVersion = new DocumentVersion();
+        toVersion.setVersionNumber(to);
+        DiffType diffType = DiffType.CONTENT_CHANGE;
+
+        DocumentVersionDiff diff = new DocumentVersionDiff();
+        diff.setFromVersion(fromVersion);
+        diff.setToVersion(toVersion);
+        diff.setDiffType(diffType);
+        diff.setChangesSummary("Minor edits");
+        diff.setLinesAdded(10);
+        diff.setLinesRemoved(2);
+        diff.setLinesModified(3);
+        diff.setCreatedAt(LocalDateTime.now());
+
+        when(documentVersionService.compareVersions(documentMetadata.getId(), from, to))
+                .thenReturn(Optional.of(diff));
+
+        mockMvc.perform(get("/api/documents/{docuId}/versions/compare", documentMetadata.getId())
+                        .param("from", String.valueOf(from))
+                        .param("to", String.valueOf(to)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fromVersion").value(from))
+                .andExpect(jsonPath("$.toVersion").value(to))
+                .andExpect(jsonPath("$.changesSummary").value("Minor edits"))
+                .andExpect(jsonPath("$.linesAdded").value(10))
+                .andExpect(jsonPath("$.linesRemoved").value(2))
+                .andExpect(jsonPath("$.linesModified").value(3));
+    }
+
+    @Test
+    void testCompareVersionsComparisonsnotAvailable() throws Exception {
+        int from = 3, to = 4;
+        UserController.globalToken = "Bearer token123";
+        when(documentVersionService.compareVersions(documentMetadata.getId(), from, to))
+                .thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/documents/{docuId}/versions/compare", documentMetadata.getId())
+                        .param("from", String.valueOf(from))
+                        .param("to", String.valueOf(to)))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Comparison not available for these versions"));
+    }
+
+    @Test
+    void testCompareVersionsException() throws Exception {
+        int from = 5, to = 6;
+        UserController.globalToken = "Bearer token123";
+        when(documentVersionService.compareVersions(documentMetadata.getId(), from, to))
+                .thenThrow(new RuntimeException("Unexpected failure"));
+
+        mockMvc.perform(get("/api/documents/{docuId}/versions/compare", documentMetadata.getId())
+                        .param("from", String.valueOf(from))
+                        .param("to", String.valueOf(to)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().string("Error comparing versions: Unexpected failure"));
+    }
+
+    @Test
+    void getSpecificVersion() throws Exception{
+        UserController.globalToken = "Bearer token123";
+        DocumentVersion documentVersion = new DocumentVersion();
+        documentVersion.setDocument(documentMetadata);
+        documentVersion.setVersionNumber(1);
+        documentVersion.setId(1L);
+        documentVersion.setVersionComment("commentingversion?");
+        documentVersion.setCreatedBy(user);
+        documentVersion.setFileSize(documentMetadata.getSize());
+        documentVersion.setOriginalFilename(documentMetadata.getFilename());
+        documentVersion.setIsCurrentVersion(true);
+        documentVersion.setCreatedAt(LocalDateTime.now());
+        documentVersion.setFilePath("/docs/version1.pdf");
+        documentVersion.setMimeType("application/pdf");
+        documentVersion.setChecksum("abc123");
+
+        when(documentVersionService.getSpecificVersion(documentMetadata.getId(), 1)).thenReturn(Optional.of(documentVersion));
+
+        mockMvc.perform(get("/api/documents/{docuId}/versions/{versionNumber}", documentMetadata.getId(), 1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.versionNumber").value(1))
+                .andExpect(jsonPath("$.createdBy").value(user.getEmail()))
+                .andExpect(jsonPath("$.comment").value("commentingversion?"))
+                .andExpect(jsonPath("$.fileSize").value(documentMetadata.getSize()))
+                .andExpect(jsonPath("$.isCurrent").value(true))
+                .andExpect(jsonPath("$.originalFilename").value(documentMetadata.getFilename()));
+    }
+
+    @Test
+    void getSpecificVersionNoDocument() throws Exception{
+        UserController.globalToken = "Bearer token123";
+        when(documentVersionService.getSpecificVersion(documentMetadata.getId(), 1)).thenReturn(Optional.empty());
+        mockMvc.perform(get("/api/documents/{docuId}/versions/{versionNumber}", documentMetadata.getId(), 1))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getSpecificVersionException() throws Exception{
+        UserController.globalToken = "Bearer token123";
+        when(documentVersionService.getSpecificVersion(documentMetadata.getId(), 1)).thenThrow(new NoSuchElementException());
+        mockMvc.perform(get("/api/documents/{docuId}/versions/{versionNumber}", documentMetadata.getId(), 1))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().string("Error retrieving version: null"));
+    }
+
+
+
+    @Test
+    void revertToVersion() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("Bearer token123");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(userMockService.findByEmail(anyString())).thenReturn(Optional.of(user));
+
+            DocumentVersion documentVersion = new DocumentVersion();
+            documentVersion.setDocument(documentMetadata);
+            documentVersion.setVersionNumber(1);
+            documentVersion.setId(1L);
+            documentVersion.setVersionComment("commentingversion?");
+
+            when(documentVersionService.revertToVersion(anyLong(),any(),any(),anyString())).thenReturn(documentVersion);
+
+            mockMvc.perform(post("/api/documents/" + "{docuId}/versions/{versionNumber}/revert", documentMetadata.getId(), 1)
+                            .param("comment", "comment")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.message").value("Document reverted successfully to version 1"))
+                    .andExpect(jsonPath("$.newVersionNumber").value(1))
+                    .andExpect(jsonPath("$.revertedToVersion").value(1L))
+                    .andExpect(jsonPath("$.comment").value("commentingversion?"));
+        }
+    }
+
+    @Test
+    void reverttoVersionNoUser() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("Bearer token123");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(userMockService.findByEmail(anyString())).thenReturn(Optional.empty());
+            mockMvc.perform(post("/api/documents/" + "{docuId}/versions/{versionNumber}/revert", documentMetadata.getId(), 1)
+                            .param("comment", "comment")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().string(containsString("User not found")));;
+        }
+    }
+
+    @Test
+    void reverttoVersionException1() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("Bearer token123");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(userMockService.findByEmail(anyString())).thenThrow(new IllegalArgumentException());
+
+            mockMvc.perform(post("/api/documents/" + "{docuId}/versions/{versionNumber}/revert", documentMetadata.getId(), 1)
+                            .param("comment", "comment")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().string(containsString("Error: ")));;
+        }
+    }
+
+    @Test
+    void reverttoVersionException2() throws Exception{
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            UserController.globalToken = "Bearer token123";
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
+                    .thenReturn("Bearer token123");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
+                    .thenReturn(user.getEmail());
+            when(userMockService.findByEmail(anyString())).thenThrow(new NoSuchElementException());
+
+            mockMvc.perform(post("/api/documents/" + "{docuId}/versions/{versionNumber}/revert", documentMetadata.getId(), 1)
+                            .param("comment", "comment")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(content().string(containsString("Unexpected error: ")));;
+        }
+    }
+
+    @Test
+    void getVersionHistory() throws Exception {
+        DocumentVersion documentVersion = new DocumentVersion();
+        documentVersion.setDocument(documentMetadata);
+        documentVersion.setVersionNumber(1);
+        documentVersion.setId(1L);
+        documentVersion.setVersionComment("commentingversion?");
+        documentVersion.setCreatedBy(user);
+        documentVersion.setFileSize(documentMetadata.getSize());
+        documentVersion.setOriginalFilename(documentMetadata.getFilename());
+        documentVersion.setIsCurrentVersion(true);
+        documentVersion.setCreatedAt(LocalDateTime.now());
+
+        when(documentVersionService.getDocumentVersions(anyLong()))
+                .thenReturn(List.of(documentVersion));
+
+        mockMvc.perform(get("/api/documents/{docuId}/history", documentMetadata.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.documentId").value(0L))
+                .andExpect(jsonPath("$.versions[0].versionNumber").value(1))
+                .andExpect(jsonPath("$.versions[0].createdBy").value(user.getEmail()))
+                .andExpect(jsonPath("$.versions[0].comment").value("commentingversion?"))
+                .andExpect(jsonPath("$.totalVersions").value(1))
+                .andExpect(jsonPath("$.versions[0].isCurrent").value(true));
+    }
+
+    @Test
+    void getVersionHistoryEmpty() throws Exception{
+        when(documentVersionService.getDocumentVersions(documentMetadata.getId()))
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/api/documents/{docuId}/history", documentMetadata.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.documentId").value(0L))
+                .andExpect(jsonPath("$.totalVersions").value(0))
+                .andExpect(jsonPath("$.message").value("No versions found for this document"));
+    }
+
+    @Test
+    void getVersionHistoryException() throws Exception{
+        when(documentVersionService.getDocumentVersions(documentMetadata.getId()))
+                .thenThrow(new IllegalArgumentException("Invalid document ID"));
+
+        mockMvc.perform(get("/api/documents/{docuId}/history", documentMetadata.getId()))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("Error: ")));
     }
 
     @Test

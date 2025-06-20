@@ -64,7 +64,7 @@ public class UserService implements UserDetailsService {
 
         newUser.setHashPassword(passwordEncoder.encode(dto.getPassword()));
         newUser.setAdmin(false);
-        newUser.setVerified(false);
+        newUser.setVerified(true);  // was false earlier, but should not be
 
         String verificationToken = JwtTokenUtil.generateToken(dto.getEmail());
         newUser.setVerificationToken(verificationToken);
