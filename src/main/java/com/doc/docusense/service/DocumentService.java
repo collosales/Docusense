@@ -54,7 +54,7 @@ public class DocumentService {
     /**
      * Detects metadata of a document and saves to document, version db.
      * <p>
-     * This method checks if the file exists, retrieves its details (name, size, path, MIME type),
+     * This method checks if the file exists, retrieves its details (such as name, size, path, MIME type),
      * stores this metadata in the database, and returns a response DTO with the results.
      *
      * @param file the document file

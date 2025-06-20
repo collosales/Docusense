@@ -423,8 +423,15 @@ public class DocumentController {
      * @return response to creating workflow
      */
     @PutMapping("/{docuId}/customWdocuId")
-    public ResponseEntity<String> createMixedCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
+    public ResponseEntity<?> createMixedCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
+        String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
+        Optional<com.doc.docusense.commons.User> optionalUser = userService.findByEmail(userEmail);
+        if(optionalUser.isEmpty())
+            return ResponseEntity.status(404).body("User not found");
+        if (!userService.validate(optionalUser.get().getId())) {
+            return ResponseEntity.status(401).body("Not authorized");
+        }
         String title = request.getParameter("title");
         String emails = request.getParameter("emails");
         String depts = request.getParameter("depts");
@@ -440,6 +447,13 @@ public class DocumentController {
     @PutMapping("/{docuId}/customWdocuIdEmail")
     public ResponseEntity<String> createEmailCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
+        String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
+        Optional<com.doc.docusense.commons.User> optionalUser = userService.findByEmail(userEmail);
+        if(optionalUser.isEmpty())
+            return ResponseEntity.status(404).body("User not found");
+        if (!userService.validate(optionalUser.get().getId())) {
+            return ResponseEntity.status(401).body("Not authorized");
+        }
         String title = request.getParameter("title");
         String emails = request.getParameter("emails");
         return creatingCustomWorkflow(title, emails, null, docuId);
@@ -454,6 +468,13 @@ public class DocumentController {
     @PutMapping("/{docuId}/customWdocuIdDept")
     public ResponseEntity<String> createDeptsCustomWorkflow(@PathVariable long docuId, HttpServletRequest request) {
         // Extract the string parameter from the request
+        String userEmail = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
+        Optional<com.doc.docusense.commons.User> optionalUser = userService.findByEmail(userEmail);
+        if(optionalUser.isEmpty())
+            return ResponseEntity.status(404).body("User not found");
+        if (!userService.validate(optionalUser.get().getId())) {
+            return ResponseEntity.status(401).body("Not authorized");
+        }
         String title = request.getParameter("title");
         String depts = request.getParameter("depts");
         return creatingCustomWorkflow(title, null, depts, docuId);
@@ -535,8 +556,7 @@ public class DocumentController {
      * @return ResponseEntity with success/error message
      */
     @PostMapping("/{docuId}/versions")
-    public ResponseEntity<?> createNewVersion(
-        @PathVariable long docuId,
+    public ResponseEntity<?> createNewVersion(@PathVariable long docuId,
         @RequestParam("document") MultipartFile file,
         @RequestParam(value = "comment", required = false) String comment,
         HttpServletRequest request) {
