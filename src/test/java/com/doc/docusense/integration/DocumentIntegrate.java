@@ -60,11 +60,11 @@ public class DocumentIntegrate {
 
     @BeforeEach
     void setUp() {
+        repository.deleteAll();
+        userRepository.deleteAll();
         user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
         userRepository.save(user);
         userRepository.flush();
-        repository.deleteAll();
-        userRepository.deleteAll();
     }
 
     @Test
