@@ -7,6 +7,7 @@ import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.repos.UserRepository;
 import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.HttpServletRequest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -102,5 +103,11 @@ public class DocumentIntegrate {
             DocumentMetadata meta = docs.get(0);
             assertThat(meta.getFilename()).isEqualTo("test.pdf");
         }
+    }
+
+    @AfterEach
+    void delete() {
+        repository.deleteAll();
+        userRepository.deleteAll();
     }
 }

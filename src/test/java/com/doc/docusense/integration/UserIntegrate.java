@@ -57,7 +57,7 @@ public class UserIntegrate {
 
     @BeforeEach
     void setUp() {
-        //repository.deleteAll();
+        repository.deleteAll();
     }
 
     @Test
