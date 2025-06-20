@@ -4,6 +4,7 @@ import com.doc.docusense.commons.Dept;
 import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.repos.DocumentRepository;
+import com.doc.docusense.repos.DocumentVersionRepository;
 import com.doc.docusense.repos.UserRepository;
 import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -56,11 +57,14 @@ public class DocumentIntegrate {
 
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private DocumentVersionRepository versionRepository;
 
     private User user;
 
     @BeforeEach
     void setUp() {
+        versionRepository.deleteAll();
         repository.deleteAll();
         userRepository.deleteAll();
         user = new User("harshm1624@gmail.com", "Harsh", "Mishra", "+123456789", "Amsterdam", Dept.FINANCIAL, "CEO", "hashpassword@123");
@@ -107,6 +111,7 @@ public class DocumentIntegrate {
 
     @AfterEach
     void delete() {
+        versionRepository.deleteAll();
         repository.deleteAll();
         userRepository.deleteAll();
     }
