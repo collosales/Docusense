@@ -677,4 +677,72 @@ public class UserController {
         }
         return ResponseEntity.ok(response);
     }
+
+
+    /**
+     * Method that escalates an user to be able to make workflows
+     * Caller must be an admin
+     * @param email email of user to escalate
+     * @param request request containing info about caller
+     * @return different statuses and returns
+     */
+    @PutMapping("/wfMaker")
+    public ResponseEntity<?> changeUserFlowability(@RequestParam("userId") String email, HttpServletRequest request) {
+        String token = JwtTokenUtil.extractEmail(JwtTokenUtil.extractToken(request));
+
+        System.out.println("DEBUG: Extracted token: " + (token != null ? "YES" : "NULL"));
+        if (token == null) {
+            System.out.println("DEBUG: Token is null - checking request details");
+            System.out.println("DEBUG: Request method: " + request.getMethod());
+            System.out.println("DEBUG: Request URI: " + request.getRequestURI());
+            System.out.println("DEBUG: Content-Type: " + request.getHeader("Content-Type"));
+
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("success", false, "message", "Authentication required - no token found"));
+        }
+
+        request.setAttribute("Authorization", "Bearer " + token.substring(7, token.length() - 1));
+
+        if (!jwtUtil.validateToken(token)) {
+            System.out.println("DEBUG: Token validation failed");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("success", false, "message", "Authentication required - invalid token"));
+        }
+
+        String currentUserEmail = jwtUtil.extractEmail(token);
+        System.out.println("DEBUG: Current user email: " + currentUserEmail);
+
+        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("success", false, "message", "Invalid authentication token"));
+        }
+        // 2. Verify the authenticated user exists and is admin
+        Optional<User> currentUserOpt = userService.findByEmail(currentUserEmail);
+        if (currentUserOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("success", false, "message", "User not found"));
+        }
+
+        User currentUser = currentUserOpt.get();
+        if (!currentUser.isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("success", false, "message", "Only admins can promote accounts"));
+        }
+        Optional<User> subject = userService.findByEmail(email);
+        System.out.println("found " + email);
+        if (subject.isPresent()) {
+            if (subject.get().isAdmin()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("success", false, "message", "User already admin."));
+            } else {
+                subject.get().setCanMW(!subject.get().isCanMW());
+                userService.update(subject.get());
+                return ResponseEntity.status(HttpStatus.OK)
+                        .body(Map.of("success", true, "message", "User promoted!"));
+            }
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("success", false, "message", "User not in database."));
+
+    }
 }

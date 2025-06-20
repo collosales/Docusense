@@ -189,8 +189,8 @@ public class SignatureController {
             return ResponseEntity.status(404).body("User not found");
 
         // User is NOT an admin
-        //if(!userService.validate(userId))
-        //    return ResponseEntity.status(401).body("Not an admin");
+        if(!userService.validate(userId))
+            return ResponseEntity.status(401).body("Not an admin");
 
 
         try{
