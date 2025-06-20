@@ -1,7 +1,11 @@
 package com.doc.docusense.controller;
 
 import com.doc.docusense.commons.Notification;
+import com.doc.docusense.commons.User;
 import com.doc.docusense.service.NotificationService;
+import com.doc.docusense.service.UserService;
+import com.doc.docusense.util.JwtTokenUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,10 +19,12 @@ import java.util.Optional;
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final UserService userService;
 
     @Autowired
-    public NotificationController(NotificationService notificationService) {
+    public NotificationController(NotificationService notificationService, UserService userService) {
         this.notificationService = notificationService;
+        this.userService = userService;
     }
 
     /**
@@ -85,14 +91,29 @@ public class NotificationController {
 
 
     /**
-     * Create a new notification (system can use this)
+     * Create a new notification - system can use this OR admins
      * @param notification Notification object to save
      * @return saved notification
      */
     @PostMapping("/create")
-    public ResponseEntity<?> createNotification(@RequestBody Notification notification) {
+    public ResponseEntity<?> createNotification(@RequestBody Notification notification, HttpServletRequest request) {
         try {
-            // Optional: Basic checks
+            // get user from JWT
+            String token = JwtTokenUtil.extractToken(request);
+            String email = JwtTokenUtil.extractEmail(token);
+
+            Optional<User> optionalUser = userService.findByEmail(email);
+            if (optionalUser.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized: User not found.");
+            }
+
+            // admin check
+            User currentUser = optionalUser.get();
+            if (!currentUser.isAdmin()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied: Admins only.");
+            }
+
+            // basic input check
             if (notification.getRecipient() == null || notification.getMessage() == null || notification.getMessage().isEmpty()) {
                 return ResponseEntity.badRequest().body("Recipient and message are required.");
             }

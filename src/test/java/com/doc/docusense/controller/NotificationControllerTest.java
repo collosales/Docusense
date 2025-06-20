@@ -5,14 +5,18 @@ import com.doc.docusense.commons.Notification;
 import com.doc.docusense.commons.Signature;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.service.NotificationService;
+import com.doc.docusense.service.UserService;
+import com.doc.docusense.util.JwtTokenUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +26,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -32,6 +39,8 @@ public class NotificationControllerTest {
     private MockMvc mockMvc;
     @Mock
     private NotificationService notificationService;
+    @Mock
+    private UserService userService;
     @InjectMocks
     private NotificationController control;
 
@@ -121,72 +130,122 @@ public class NotificationControllerTest {
 
     @Test
     void testCreateNotification_201() throws Exception {
-        when(notificationService.createNotification(ArgumentMatchers.any(Notification.class))).thenReturn(notification);
+        try (MockedStatic<JwtTokenUtil> mockedStatic = mockStatic(JwtTokenUtil.class)) {
+            // Mock JWT
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any(HttpServletRequest.class)))
+                    .thenReturn("mock-token");
 
-        mockMvc.perform(post("/api/notifications/create")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(notification)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.message").value("Please review document #2."))
-                .andExpect(jsonPath("$.isRead").value(false))
-                .andExpect(jsonPath("$.recipient.email").value("test@example.com"))
-                .andExpect(jsonPath("$.document.filename").value("test.pdf"))
-                .andExpect(jsonPath("$.signature.id").value(1L));
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail("mock-token"))
+                    .thenReturn("admin@example.com");
+
+            // Mock admin
+            User adminUser = new User();
+            adminUser.setId(100L);
+            adminUser.setEmail("admin@example.com");
+            adminUser.setAdmin(true);
+
+            when(userService.findByEmail("admin@example.com")).thenReturn(Optional.of(adminUser));
+
+            when(notificationService.createNotification(any(Notification.class))).thenReturn(notification);
+
+            mockMvc.perform(post("/api/notifications/create")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(notification)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.id").value(1L))
+                    .andExpect(jsonPath("$.message").value("Please review document #2."))
+                    .andExpect(jsonPath("$.isRead").value(false))
+                    .andExpect(jsonPath("$.recipient.email").value("test@example.com"))
+                    .andExpect(jsonPath("$.document.filename").value("test.pdf"))
+                    .andExpect(jsonPath("$.signature.id").value(1L));
+        }
     }
 
     @Test
     void testCreateNotification_400() throws Exception {
-        // Case 1: Recipient is null
-        Notification notificationNoUser = new Notification();
-        notificationNoUser.setRecipient(null);
-        notificationNoUser.setMessage("No user");
+        try (MockedStatic<JwtTokenUtil> mockedStatic = mockStatic(JwtTokenUtil.class)) {
+            // Mock JWT
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any(HttpServletRequest.class)))
+                    .thenReturn("mock-token");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail("mock-token"))
+                    .thenReturn("admin@example.com");
 
-        mockMvc.perform(post("/api/notifications/create")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(notificationNoUser)))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string("Recipient and message are required."));
+            // Mock admin
+            User adminUser = new User();
+            adminUser.setId(1L);
+            adminUser.setEmail("admin@example.com");
+            adminUser.setAdmin(true);
+            when(userService.findByEmail("admin@example.com")).thenReturn(Optional.of(adminUser));
 
-        // Case 2: Message is null
-        Notification notificationNoMsg = new Notification();
-        notificationNoMsg.setMessage(null);
-        notificationNoMsg.setRecipient(user);
+            // Case 1: Recipient is null
+            Notification notificationNoUser = new Notification();
+            notificationNoUser.setRecipient(null);
+            notificationNoUser.setMessage("No user");
 
-        mockMvc.perform(post("/api/notifications/create")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(notificationNoMsg)))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string("Recipient and message are required."));
+            mockMvc.perform(post("/api/notifications/create")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(notificationNoUser)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().string(containsString("Recipient and message are required")));
 
-        // Case 3: Message is empty
-        Notification notificationEmptyMsg = new Notification();
-        notificationEmptyMsg.setMessage("");
-        notificationEmptyMsg.setRecipient(user);
+            // Case 2: Message is null
+            User recipient = new User();
+            recipient.setId(2L);
+            recipient.setEmail("user@example.com");
 
-        mockMvc.perform(post("/api/notifications/create")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(notificationEmptyMsg)))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string("Recipient and message are required."));
+            Notification notificationNoMsg = new Notification();
+            notificationNoMsg.setMessage(null);
+            notificationNoMsg.setRecipient(recipient);
+
+            mockMvc.perform(post("/api/notifications/create")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(notificationNoMsg)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().string(containsString("Recipient and message are required")));
+
+            // Case 3: Message is empty
+            Notification notificationEmptyMsg = new Notification();
+            notificationEmptyMsg.setMessage("");
+            notificationEmptyMsg.setRecipient(recipient);
+
+            mockMvc.perform(post("/api/notifications/create")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(notificationEmptyMsg)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().string(containsString("Recipient and message are required")));
+        }
     }
 
     @Test
     void testCreateNotification_500() throws Exception {
-        Notification validNotification = new Notification();
-        validNotification.setMessage("Test message");
-        validNotification.setRecipient(user);
+        try (MockedStatic<JwtTokenUtil> mockedStatic = mockStatic(JwtTokenUtil.class)) {
+            // Mock JWT
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any(HttpServletRequest.class)))
+                    .thenReturn("mock-token");
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail("mock-token"))
+                    .thenReturn("admin@example.com");
 
-        when(notificationService.createNotification(ArgumentMatchers.any(Notification.class)))
-                .thenThrow(new RuntimeException("Database failure"));
+            // Mock admin
+            User adminUser = new User();
+            adminUser.setId(1L);
+            adminUser.setEmail("admin@example.com");
+            adminUser.setAdmin(true);
+            when(userService.findByEmail("admin@example.com")).thenReturn(Optional.of(adminUser));
 
-        mockMvc.perform(post("/api/notifications/create")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(validNotification)))
-                .andExpect(status().isInternalServerError())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Failed to create notification: Database failure")));
+            Notification validNotification = new Notification();
+            validNotification.setMessage("Test message");
+            validNotification.setRecipient(user);  // user already initialized in your @BeforeEach
+
+            when(notificationService.createNotification(any(Notification.class)))
+                    .thenThrow(new RuntimeException("Database failure"));
+
+            mockMvc.perform(post("/api/notifications/create")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(validNotification)))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(content().string(containsString("Failed to create notification: Database failure")));
+        }
     }
-
 
     @Test
     void testDeleteNotification_200() throws Exception {

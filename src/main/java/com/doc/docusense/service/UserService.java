@@ -131,6 +131,7 @@ public class UserService implements UserDetailsService {
     public Optional<User> getUserById(long id) {
         return userRepository.getUserById(id);
     }
+    public Optional<User> getUserByEmail(String email) { return userRepository.getUserByEmail(email); }
 
     public boolean validate(long id) {
         Optional<User> opt = userRepository.getUserById(id);

@@ -5,6 +5,7 @@ import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.repos.SignatureRepository;
 import com.doc.docusense.repos.StatusRepository;
 import com.doc.docusense.repos.UserRepository;
+import com.doc.docusense.service.NotificationService;
 import com.doc.docusense.workflow.Workflow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,9 @@ class WorkflowTest {
     private DocumentRepository docuRepo;
     @Mock
     private StatusRepository statusRepository;
+    @Mock
+    private NotificationService notificationService;
+
     private Workflow workflow;
     private DocumentMetadata documentMetadata;
     private User user;
@@ -47,7 +51,7 @@ class WorkflowTest {
                 102400,
                 "/uploads/documents/DocuIntelligence.pdf");
         documentMetadata.setId(1L);
-        workflow = new Workflow(userRepository,  docuRepo, signatureRepository, statusRepository);
+        workflow = new Workflow(userRepository,  docuRepo, signatureRepository, statusRepository, notificationService);
     }
 
     @Test

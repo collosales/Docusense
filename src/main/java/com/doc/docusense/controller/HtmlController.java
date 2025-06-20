@@ -1,5 +1,9 @@
 package com.doc.docusense.controller;
 
+import com.doc.docusense.service.NotificationService;
+import org.springframework.ui.Model;
+import com.doc.docusense.commons.User;
+import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,11 +11,22 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import java.util.Optional;
+
 @Controller
 public class HtmlController {
 
     @Autowired
     private JwtTokenUtil jwtTokenUtil;
+
+    private final UserService userService;
+    private final NotificationService notificationService;
+
+    @Autowired
+    public HtmlController(UserService userService, NotificationService notificationService) {
+        this.userService = userService;
+        this.notificationService = notificationService;
+    }
 
     @GetMapping("/")
     public String redirectToLogin(HttpServletRequest request) {
@@ -30,10 +45,23 @@ public class HtmlController {
     }
 
     @GetMapping("/dashboard")
-    public String home(HttpServletRequest request) {
+    public String home(HttpServletRequest request, Model model) {
         if (!isUserLoggedIn(request)) {
             return "redirect:/logini";
         }
+
+        String token = JwtTokenUtil.extractToken(request);
+        String email = JwtTokenUtil.extractEmail(token);
+        Optional<User> optUser = userService.findByEmail(email);
+
+        if (optUser.isEmpty()) {
+            return "redirect:/login";
+        }
+
+        User user = optUser.get();
+        long unreadCount = notificationService.countUnread(user.getId());
+        model.addAttribute("unreadCount", unreadCount);
+
         return "dashboard";
     }
 
@@ -53,6 +81,29 @@ public class HtmlController {
         return "documents";
     }
 
+    @GetMapping("/notification")
+    public String showNotificationPage(HttpServletRequest request, Model model) {
+        if (!isUserLoggedIn(request)) {
+            return "redirect:/logini";
+        }
+
+        String token = JwtTokenUtil.extractToken(request);
+        String email = JwtTokenUtil.extractEmail(token);
+        Optional<User> opt_user = userService.findByEmail(email);
+
+        if (!opt_user.isPresent()) {
+            return "redirect:/login";
+        }
+
+        User user = opt_user.get();
+        Long userId = user.getId();
+
+        model.addAttribute("userId", userId);
+
+        return "notification";
+    }
+
+
     @GetMapping("/registeri")
     public String signupPage(HttpServletRequest request) {
         return "signup";
@@ -64,14 +115,6 @@ public class HtmlController {
             return "redirect:/login";  // Redirect to login if not authenticated
         }
         return "sign";  // Return the documents view template
-    }
-
-    @GetMapping("/notification")
-    public String notificationsPage(HttpServletRequest request) {
-        if (!isUserLoggedIn(request)) {
-            return "redirect:/login";  // Redirect to login if not authenticated
-        }
-        return "notification"; // returns notification.html
     }
 
     /**

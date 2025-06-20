@@ -1,6 +1,10 @@
 package com.doc.docusense.controller;
 
+import com.doc.docusense.commons.User;
+import com.doc.docusense.service.NotificationService;
+import com.doc.docusense.service.UserService;
 import com.doc.docusense.util.JwtTokenUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,8 +17,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -24,6 +30,12 @@ class HtmlControllerTest {
     private MockMvc mockMvc;
     @InjectMocks
     private HtmlController htmlController;
+
+    @Mock
+    private UserService userService;
+
+    @Mock
+    private NotificationService notificationService;
 
     @BeforeEach
     void setUp() {
@@ -46,15 +58,31 @@ class HtmlControllerTest {
 
     @Test
     void homeLoggedIn() throws Exception {
-        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-            mockedStatic.when(() -> JwtTokenUtil.extractToken(any()))
-                    .thenReturn("token");
-            mockedStatic.when(() -> JwtTokenUtil.validateToken(Mockito.anyString()))
-                    .thenReturn(true);
-            mockMvc.perform(get("/dashboard").header("Authorization", "Bearer valid_token"))
-                    .andExpect(status().isOk())
-                    .andExpect(view().name("dashboard"));
+        User mockUser = new User();
+        mockUser.setId(1L);
+        mockUser.setEmail("admin@docusense.com");
 
+        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
+            mockedStatic.when(() -> JwtTokenUtil.extractToken(any(HttpServletRequest.class)))
+                    .thenReturn("token");
+
+            mockedStatic.when(() -> JwtTokenUtil.extractEmail("token"))
+                    .thenReturn("admin@docusense.com");
+
+            // Optional: if isUserLoggedIn uses validateToken
+            mockedStatic.when(() -> JwtTokenUtil.validateToken("token"))
+                    .thenReturn(true);
+
+            when(userService.findByEmail("admin@docusense.com"))
+                    .thenReturn(Optional.of(mockUser));
+
+            when(notificationService.countUnread(1L)).thenReturn(3L);
+
+            mockMvc.perform(get("/dashboard")
+                            .header("Authorization", "Bearer valid_token"))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("dashboard"))
+                    .andExpect(model().attribute("unreadCount", 3L));
         }
     }
 
