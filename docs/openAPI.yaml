@@ -17,6 +17,10 @@ tags:
     description: Everything related to the admin.
   - name: Document
     description: Everything related to the documents.
+  - name: Document Versioning
+    description: Everything related to the document versioning.
+  - name: Workflow
+    description: Everything related to the workflows.
   - name: Signature
     description: Everything related to the signatures.
   - name: HTML
@@ -91,6 +95,39 @@ paths:
         '500':
           description: Server error
 
+  /users/logout:
+    post:
+      tags:
+        - User
+      summary: Logs out user.
+      description: >
+        Invalidates the JWT token through the cookie of the active user.
+        Updates the Server Response Cookie to be null; deleted then through Spring Boot security.
+      responses:
+        '200':
+          description: Cookie nulled.
+          content:
+            text/plain:
+              example: "Logged out"
+
+  /users/auth-status:
+    get:
+      tags:
+        - User
+      summary: Check authentication status.
+      description: >
+        Checks if a valid JWT token is present and associated with a verified user. 
+        Returns the authentication status along with user information if authenticated.
+      responses:
+        '200':
+          description: Auth status response
+          content:
+            application/json:
+              example:
+                authenticated: true
+                email: "ana.ban@example.com"
+                userId: 33
+
   /users:
     get:
       tags:
@@ -112,41 +149,6 @@ paths:
                   firstName: "Ana"
                   dept: "LEGAL"
                   admin: false
-
-  /users/auth-status:
-    get:
-      tags:
-        - User
-      summary: Check authentication status.
-      description: >
-        Checks if a valid JWT token is present and associated with a verified user. 
-        Returns the authentication status along with user information if authenticated.
-      responses:
-        '200':
-          description: Auth status response
-          content:
-            application/json:
-              example:
-                authenticated: true
-                email: "ana.ban@example.com"
-                userId: 33
-
-  /users/logout:
-    post:
-      tags:
-        - User
-      summary: Logs out user.
-      description: >
-        Invalidates the JWT token through the cookie of the active user.
-        Updates the Server Response Cookie to be null; deleted then through Spring Boot security.
-      responses:
-        '200':
-          description: Cookie nulled.
-          content:
-            text/plain:
-              example: "Logged out"
-
-
 
   /users/{email}:
     get:
@@ -336,81 +338,298 @@ paths:
                       companyRole: "Staff"
                       admin: false
 
-  /users/{id}:
+  /users/create:
+    post:
+      tags:
+        - Admin
+      summary: Create a new user.
+      description: |
+        Allows an admin to register a new user account. 
+        The request body must contain valid user registration details. 
+        The authenticated admin must be verified through a valid JWT token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistration'
+            example:
+              email: "ana.banana@example.com"
+              firstName: "Ana"
+              surname: "Banana"
+              phoneNumber: "123456789"
+              officeLocation: "Amsterdam"
+              dept: "TECHNICAL"
+              companyRole: "Developer"
+              password: "Apple123"
+              confirmPassword: "Apple123"
+      responses:
+        '201':
+          description: User successfully created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "User created successfully"
+                  userId:
+                    type: integer
+                    example: 123
+                  userEmail:
+                    type: string
+                    example: "jane.doe@example.com"
+                  createdBy:
+                    type: string
+                    example: "admin@example.com"
+        '400':
+          description: Bad request – validation failed (e.g. missing fields, invalid format)
+        '401':
+          description: Unauthorized – no or invalid JWT token
+        '403':
+          description: Forbidden – only admins may create users
+        '409':
+          description: Conflict – user with email already exists
+        '500':
+          description: Server error – failed to create user
+
+  /users/delete:
     delete:
       tags:
         - Admin
-      summary: Delete a user by ID (Admin only)
-      description: >
-        Deletes a user identified by their ID, only if the requester is an admin.
-        Request must include the requester's email as a query parameter and it should look like this: /api/users/3?requesterEmail=admin@gmail.com
+      summary: Delete a user.
+      description: |
+        Allows an authenticated admin to delete a user from the system. 
+        Only users without linked documents may be deleted.
       parameters:
-        - in: path
-          name: id
-          schema:
-            type: integer
+        - name: userId
+          in: query
           required: true
-          description: ID of the user to delete
-        - in: query
-          name: requesterEmail
+          description: Email address of the user to be deleted
           schema:
             type: string
-          required: true
-          description: Email of the admin requesting the deletion
+            example: "jane.doe@example.com"
       responses:
         '200':
-          description: User deleted successfully
+          description: User successfully deleted
           content:
-            text/plain:
-              example: "User deleted successfully."
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "User deleted."
+        '400':
+          description: |
+            Bad request – Either the user is not in the database or has documents still linked to their account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+              examples:
+                documentsLinked:
+                  summary: Linked documents prevent deletion
+                  value:
+                    success: false
+                    message: "Documents are still linked to account."
+                userNotFound:
+                  summary: User not found in DB
+                  value:
+                    success: false
+                    message: "User not in database."
+        '401':
+          description: Unauthorized – No or invalid authentication token
         '403':
-          description: Only admins can delete users
-          content:
-            text/plain:
-              example: "Only admins can delete users!"
-        '404':
-          description: User not found
-          content:
-            text/plain:
-              example: "User not found."
+          description: Forbidden – Only admins can delete users
 
-  /users/promote/{id}:
+
+  /users/deactivate:
     put:
       tags:
         - Admin
-      summary: Promote a user to admin (Admin only)
-      description: >
-        Promotes a user to admin role by ID, only if the requester is an admin. 
-        Request must include the requester's email as a query parameter and it should look like this: /api/users/3/promote?requesterEmail=admin@gmail.com
+      summary: Deactivate a user.
+      description: |
+        Allows an authenticated admin to deactivate a user account. 
+        Deactivated users are marked as inactive but not deleted.
       parameters:
-        - in: path
-          name: id
+        - name: userId
+          in: query
           required: true
-          schema:
-            type: integer
-          description: ID of the user to promote
-        - in: query
-          name: requesterEmail
-          required: true
+          description: Email address of the user to be deactivated
           schema:
             type: string
-          description: Email of the requester (must be admin)
+            example: "jane.doe@example.com"
       responses:
         '200':
-          description: User promoted to admin
+          description: User successfully deactivated
           content:
-            text/plain:
-              example: "User promoted to admin."
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "User deactivated"
+        '400':
+          description: |
+            Bad request – Either the user is already deactivated or not in the database
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+              examples:
+                alreadyDeactivated:
+                  summary: User already inactive
+                  value:
+                    success: false
+                    message: "User already deactivated"
+                notFound:
+                  summary: User not in DB
+                  value:
+                    success: false
+                    message: "User not in database."
+        '401':
+          description: Unauthorized – No or invalid authentication token
         '403':
-          description: Requester is not authorized (not an admin or email missing)
+          description: Forbidden – Only admins can deactivate users
+
+
+  /users/promote:
+    put:
+      tags:
+        - Admin
+      summary: Promote a user to admin.
+      description: |
+        Promotes a user account to have admin privileges. 
+        Only authenticated users with admin rights are authorized to perform this action.
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          description: Email address of the user to promote
+          schema:
+            type: string
+            example: "jane.doe@example.com"
+      responses:
+        '200':
+          description: User successfully promoted to admin
           content:
-            text/plain:
-              example: "Only admins can create admins!"
-        '404':
-          description: User to be promoted not found
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "User promoted!"
+        '400':
+          description: |
+            Bad request – User is already admin or not found in the database
           content:
-            text/plain:
-              example: "User not found."
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+              examples:
+                alreadyAdmin:
+                  summary: Already an admin
+                  value:
+                    success: false
+                    message: "User already admin."
+                notFound:
+                  summary: User not in DB
+                  value:
+                    success: false
+                    message: "User not in database."
+        '401':
+          description: Unauthorized – No or invalid authentication token
+        '403':
+          description: Forbidden – Only admins can promote users
+
+  /users/demote:
+    put:
+      tags:
+        - Admin
+      summary: Demote a user from admin.
+      description: |
+        Demotes an admin user account, removing their administrative privileges. 
+        Only authenticated users with admin rights are authorized to perform this action.
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          description: Email address of the user to demote
+          schema:
+            type: string
+            example: "jane.doe@example.com"
+      responses:
+        '200':
+          description: User successfully demoted from admin
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "User demoted."
+        '400':
+          description: |
+            Bad request – User is already not admin or does not exist
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+              examples:
+                alreadyNotAdmin:
+                  summary: Already not admin
+                  value:
+                    success: false
+                    message: "User already not admin."
+                notFound:
+                  summary: User not in DB
+                  value:
+                    success: false
+                    message: "User not in database."
+        '401':
+          description: Unauthorized – No or invalid authentication token
+        '403':
+          description: Forbidden – Only admins can demote users
 
 
   /users/verify:
@@ -431,6 +650,65 @@ paths:
               example: "Email successfully verified!"
         '403':
           description: Invalid or expired token
+
+  /users/check-email:
+    post:
+      tags:
+        - User
+      summary: Check if email is already registered.
+      description: Checks if an email is already taken in the system.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: "jane.doe@example.com"
+      responses:
+        '200':
+          description: Email uniqueness result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isUnique:
+                    type: boolean
+                    description: "`true` if the email is not used, `false` otherwise"
+                    example: true
+
+
+  /users/global-token:
+    get:
+      tags:
+        - User
+      summary: Get global token status.
+      description: Returns the current global token if available.
+      responses:
+        '200':
+          description: Global token status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [available, not_available]
+                    example: available
+                  token:
+                    type: string
+                    description: Present only if status is `available`
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                  message:
+                    type: string
+                    description: Present only if status is `not_available`
+                    example: No global token available
+
+
 
 
   ### Document Endpoints ##########################################
@@ -503,7 +781,7 @@ paths:
     get:
       tags:
         - Document
-      summary: Get all documents
+      summary: Get all documents.
       responses:
         '200':
           description: List of all documents
@@ -514,11 +792,12 @@ paths:
                 items:
                   $ref: '#/components/schemas/DocumentMetadata'
 
+
   /documents/search:
     get:
       tags:
         - Document
-      summary: Search documents by keyword
+      summary: Search documents by keyword.
       parameters:
         - name: keyword
           in: query
@@ -536,11 +815,81 @@ paths:
                 items:
                   $ref: '#/components/schemas/DocumentMetadata'
 
+  /documents/mine:
+    get:
+      tags:
+        - Document
+      summary: Retrieve all the authenticated user's documents.
+      description: |
+        Returns a combined and sorted list of documents associated with the authenticated user,
+        including both workflow-related and uploaded documents.
+      responses:
+        '200':
+          description: Successfully retrieved documents associated with the user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentMetadata'
+              examples:
+                example-1:
+                  summary: Example response
+                  value:
+                    - path: "uploads/report1.pdf"
+                      size: 23456
+                      type: "application/pdf"
+                      createdAt: "2024-06-10T10:00:00Z"
+                    - path: "uploads/presentation.pptx"
+                      size: 123456
+                      type: "application/vnd.ms-powerpoint"
+                      createdAt: "2024-06-01T09:30:00Z"
+        '404':
+          description: User or documents not found
+        '401':
+          description: Unauthorized – missing or invalid JWT token
+
+  /documents/metadata/{id}:
+    get:
+      tags:
+        - Document
+      summary: Retrieve document metadata by ID.
+      description: |
+        Retrieves the metadata of a specific document using its unique ID.
+        Used primarily for HTML page rendering.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to retrieve metadata for
+      responses:
+        '200':
+          description: Document metadata successfully retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentMetadataDTO'
+              examples:
+                example-1:
+                  summary: Example response
+                  value:
+                    id: 42
+                    filename: "minutes-of-meeting.pdf"
+                    size: 105344
+                    type: "application/pdf"
+                    createdAt: "2024-06-15T12:30:00Z"
+        '404':
+          description: Document not found
+
+
+
   /documents/user/{email}:
     get:
       tags:
         - Document
-      summary: Get documents by email of a user
+      summary: Get documents by email of a user.
       parameters:
         - name: email
           in: path
@@ -562,7 +911,7 @@ paths:
     get:
       tags:
         - Document
-      summary: Get documents by file extension
+      summary: Get documents by file extension.
       parameters:
         - name: extension
           in: path
@@ -655,10 +1004,14 @@ paths:
                     type: ""
                     status: "error: file not found"
 
+
+                    ##### Workflow #######################################################
+
+
   /workflow/{docuId}:
     get:
       tags:
-        - Document
+        - Workflow
       summary: Returns the current status of a document in workflow.
       parameters:
         - in: path
@@ -684,7 +1037,7 @@ paths:
   /workflow/{docuId}/createByIds:
     put:
       tags:
-        - Document
+        - Workflow
       summary: Creates a workflow for a document by specifying user IDs.
       parameters:
         - in: path
@@ -734,7 +1087,7 @@ paths:
   /workflow/{docuId}/createByEmail:
     put:
       tags:
-        - Document
+        - Workflow
       summary: Creates a workflow for a document by specifying user emails.
       parameters:
         - in: path
@@ -784,7 +1137,7 @@ paths:
   /workflow/{docuId}/createByDepts:
     put:
       tags:
-        - Document
+        - Workflow
       summary: Creates a workflow for a document by specifying departments.
       parameters:
         - in: path
@@ -829,6 +1182,650 @@ paths:
           content:
             text/plain:
               example: "Not an admin"
+
+  /documents/{docuId}/customWdocuId:
+    put:
+      tags:
+        - Workflow
+      summary: Create a custom workflow for a document.
+      description: |
+        Creates a user-defined workflow for a specific document, using query parameters
+        passed through the HTTP request (e.g., title, emails, departments).
+        The user must be authenticated and authorized to perform this action.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document for which the workflow is being created
+        - in: query
+          name: title
+          required: true
+          schema:
+            type: string
+          description: Title of the workflow
+        - in: query
+          name: emails
+          required: true
+          schema:
+            type: string
+          description: Comma-separated list of user emails to include in the workflow
+        - in: query
+          name: depts
+          required: true
+          schema:
+            type: string
+          description: Comma-separated list of departments to include in the workflow
+      responses:
+        '200':
+          description: Workflow successfully created
+        '401':
+          description: Unauthorized – user is not permitted to perform this action
+        '404':
+          description: User or document not found
+
+
+  /documents/{docuId}/customWdocuIdEmail:
+    put:
+      tags:
+        - Workflow
+      summary: Create a custom workflow for a document using email recipients.
+      description: |
+        Creates a user-defined approval workflow for a given document using a list of email addresses.
+        The user must be authenticated and authorized to perform this action.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document for which the workflow is being created
+        - in: query
+          name: title
+          required: true
+          schema:
+            type: string
+          description: Title for the custom workflow
+        - in: query
+          name: emails
+          required: true
+          schema:
+            type: string
+          description: Comma-separated list of recipient emails
+      responses:
+        '200':
+          description: Workflow successfully created
+        '401':
+          description: Unauthorized – user is not permitted to perform this action
+        '404':
+          description: User or document not found
+
+  /documents/{docuId}/customWdocuIdDept:
+    put:
+      tags:
+        - Workflow
+      summary: Create a custom workflow for a document using department list.
+      description: |
+        Creates a user-defined approval workflow for a specific document using a list of departments.
+        The user must be authenticated and authorized to perform this action.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document for which the workflow is being created
+        - in: query
+          name: title
+          required: true
+          schema:
+            type: string
+          description: Title for the custom workflow
+        - in: query
+          name: depts
+          required: true
+          schema:
+            type: string
+          description: Comma-separated list of department names
+      responses:
+        '200':
+          description: Workflow successfully created
+        '401':
+          description: Unauthorized – user is not permitted to perform this action
+        '404':
+          description: User or document not found
+
+  /documents/{docuId}/reset:
+    post:
+      tags:
+        - Workflow
+      summary: Reevaluate a document in its workflow, if rejected.
+      description: |
+        Reevaluates a previously rejected document, restarting its approval process
+        along the defined workflow. The user must be authenticated and authorized.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to be reevaluated
+      responses:
+        '203':
+          description: Document reevaluation has started
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                example-1:
+                  value: "Document reevaluation has started"
+        '404':
+          description: Document or user not found
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                document-not-found:
+                  value: "File not found"
+                user-not-found:
+                  value: "User not found"
+
+  /documents/workflow/{docuId}/test/{userId}:
+    put:
+      tags:
+        - Workflow
+      summary: Create test workflow for a document and user.
+      description: |
+        Creates a test workflow for signing a document using the provided document ID and user ID.
+        Only accessible by admin users.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to create workflow for
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+          description: ID of the user for whom the workflow is created
+      responses:
+        '200':
+          description: Workflow created successfully
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "make success"
+        '401':
+          description: Not authorized – user is not an admin
+        '404':
+          description: Document or user not found
+        '406':
+          description: User not found (during workflow creation)
+
+
+  ### Document Versioning ############################################
+
+  /documents/{docuId}/versions:
+    post:
+      tags:
+        - Document Versioning
+      summary: Create a new version of an existing document.
+      description: |
+        Uploads a new file to create a new version of an existing document. The user must be authenticated.
+        An optional comment can be attached to the version.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to version
+        - in: query
+          name: comment
+          required: false
+          schema:
+            type: string
+          description: Optional comment describing the new version
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                document:
+                  type: string
+                  format: binary
+                  description: New file to upload as a version
+      responses:
+        '200':
+          description: New version created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: New version created successfully
+                  versionNumber:
+                    type: integer
+                  versionId:
+                    type: integer
+                  comment:
+                    type: string
+        '400':
+          description: Bad request – file is empty or invalid
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          description: Unauthorized – user not found
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          description: Internal server error – file could not be saved or unexpected error occurred
+          content:
+            text/plain:
+              schema:
+                type: string
+
+
+    get:
+      tags:
+        - Document Versioning
+      summary: Get all versions of a document.
+      description: |
+        Retrieves all historical versions of a document by its ID.
+        Returns a simplified list of metadata for each version.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document
+      responses:
+        '200':
+          description: List of document versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    versionNumber:
+                      type: integer
+                    createdAt:
+                      type: string
+                      format: date-time
+                    createdBy:
+                      type: string
+                    comment:
+                      type: string
+                    fileSize:
+                      type: integer
+                    isCurrent:
+                      type: boolean
+                    originalFilename:
+                      type: string
+              examples:
+                example-1:
+                  summary: Example list of document versions
+                  value:
+                    - id: 101
+                      versionNumber: 1
+                      createdAt: "2024-06-01T12:00:00Z"
+                      createdBy: "editor@example.com"
+                      comment: "Initial upload"
+                      fileSize: 23456
+                      isCurrent: false
+                      originalFilename: "contract_v1.pdf"
+                    - id: 102
+                      versionNumber: 2
+                      createdAt: "2024-06-05T14:00:00Z"
+                      createdBy: "editor@example.com"
+                      comment: "Revised terms"
+                      fileSize: 24576
+                      isCurrent: true
+                      originalFilename: "contract_v2.pdf"
+        '400':
+          description: Bad request – invalid document ID or other error
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /documents/{docuId}/versions/compare:
+    get:
+      tags:
+        - Document Versioning
+      summary: Compare two versions of a document.
+      description: |
+        Compares two specific versions of a document and returns a summary of differences.
+        The user must be authenticated. Differences include lines added, removed, and modified.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document to compare versions for
+        - in: query
+          name: from
+          required: true
+          schema:
+            type: integer
+          description: Starting version number
+        - in: query
+          name: to
+          required: true
+          schema:
+            type: integer
+          description: Ending version number
+      responses:
+        '200':
+          description: Version comparison result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fromVersion:
+                    type: integer
+                  toVersion:
+                    type: integer
+                  diffType:
+                    type: string
+                  changesSummary:
+                    type: string
+                  linesAdded:
+                    type: integer
+                  linesRemoved:
+                    type: integer
+                  linesModified:
+                    type: integer
+                  createdAt:
+                    type: string
+                    format: date-time
+              examples:
+                example-1:
+                  summary: Example diff result
+                  value:
+                    fromVersion: 1
+                    toVersion: 2
+                    diffType: "content"
+                    changesSummary: "Updated contract terms"
+                    linesAdded: 5
+                    linesRemoved: 2
+                    linesModified: 3
+                    createdAt: "2024-06-15T14:00:00Z"
+        '404':
+          description: Comparison not available for these versions
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                not-found:
+                  value: "Comparison not available for these versions"
+        '500':
+          description: Internal server error
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /documents/{docuId}/versions/{versionNumber}:
+    get:
+      tags:
+        - Document Versioning
+      summary: Get a specific version of a document.
+      description: |
+        Retrieves detailed metadata for a specific version of a document using the document ID and version number.
+        The user must be authenticated.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document
+        - in: path
+          name: versionNumber
+          required: true
+          schema:
+            type: integer
+          description: Version number to retrieve
+      responses:
+        '200':
+          description: Document version retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  versionNumber:
+                    type: integer
+                  createdAt:
+                    type: string
+                    format: date-time
+                  createdBy:
+                    type: string
+                  comment:
+                    type: string
+                  fileSize:
+                    type: integer
+                  isCurrent:
+                    type: boolean
+                  originalFilename:
+                    type: string
+                  filePath:
+                    type: string
+                  mimeType:
+                    type: string
+                  checksum:
+                    type: string
+              examples:
+                example-1:
+                  summary: Example version metadata
+                  value:
+                    id: 17
+                    versionNumber: 2
+                    createdAt: "2024-06-18T10:15:00Z"
+                    createdBy: "user@example.com"
+                    comment: "Minor formatting updates"
+                    fileSize: 20480
+                    isCurrent: false
+                    originalFilename: "policy_v2.docx"
+                    filePath: "/storage/policy_v2.docx"
+                    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    checksum: "ab12cd34ef56"
+        '404':
+          description: Version not found
+        '500':
+          description: Internal server error
+          content:
+            text/plain:
+              schema:
+                type: string
+
+
+  /documents/{docuId}/versions/{versionNumber}/revert:
+    post:
+      tags:
+        - Document Versioning
+      summary: Revert document to a specific version.
+      description: |
+        Reverts the current document to a specified previous version.
+        Creates a new version that replicates the selected historical version.
+        The user must be authenticated.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document
+        - in: path
+          name: versionNumber
+          required: true
+          schema:
+            type: integer
+          description: Version number to revert to
+        - in: query
+          name: comment
+          required: false
+          schema:
+            type: string
+          description: Optional comment describing the reason for the revert
+      responses:
+        '200':
+          description: Document successfully reverted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  newVersionNumber:
+                    type: integer
+                  revertedToVersion:
+                    type: integer
+                  comment:
+                    type: string
+              examples:
+                example-1:
+                  summary: Successful revert response
+                  value:
+                    message: "Document reverted successfully to version 2"
+                    newVersionNumber: 4
+                    revertedToVersion: 2
+                    comment: "Reverting due to content correction"
+        '400':
+          description: Bad request – invalid input or parameters
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          description: Unauthorized – user not found
+          content:
+            text/plain:
+              schema:
+                type: string
+        '500':
+          description: Internal server error
+          content:
+            text/plain:
+              schema:
+                type: string
+
+
+  /documents/{docuId}/history:
+    get:
+      tags:
+        - Document Versioning
+      summary: Get version history summary for a document.
+      description: |
+        Returns a summary of all versions of a document, including total count,
+        creation timestamps, and contributor details.
+      parameters:
+        - in: path
+          name: docuId
+          required: true
+          schema:
+            type: integer
+          description: ID of the document
+      responses:
+        '200':
+          description: Document version history summary retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documentId:
+                    type: integer
+                  totalVersions:
+                    type: integer
+                  currentVersion:
+                    type: integer
+                  firstCreated:
+                    type: string
+                    format: date-time
+                  lastModified:
+                    type: string
+                    format: date-time
+                  originalCreatedBy:
+                    type: string
+                  lastModifiedBy:
+                    type: string
+                  versions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        versionNumber:
+                          type: integer
+                        createdAt:
+                          type: string
+                          format: date-time
+                        createdBy:
+                          type: string
+                        comment:
+                          type: string
+                        isCurrent:
+                          type: boolean
+              examples:
+                example-1:
+                  summary: Version history summary
+                  value:
+                    documentId: 15
+                    totalVersions: 3
+                    currentVersion: 3
+                    firstCreated: "2024-05-10T12:00:00Z"
+                    lastModified: "2024-06-18T15:00:00Z"
+                    originalCreatedBy: "alice@example.com"
+                    lastModifiedBy: "bob@example.com"
+                    versions:
+                      - versionNumber: 1
+                        createdAt: "2024-05-10T12:00:00Z"
+                        createdBy: "alice@example.com"
+                        comment: "Initial version"
+                        isCurrent: false
+                      - versionNumber: 2
+                        createdAt: "2024-06-01T09:30:00Z"
+                        createdBy: "bob@example.com"
+                        comment: "Fixed formatting"
+                        isCurrent: false
+                      - versionNumber: 3
+                        createdAt: "2024-06-18T15:00:00Z"
+                        createdBy: "bob@example.com"
+                        comment: "Updated terms"
+                        isCurrent: true
+        '400':
+          description: Bad request – invalid document ID
+          content:
+            text/plain:
+              schema:
+                type: string
 
 
   ### Signature Endpoints #############################################
@@ -931,6 +1928,52 @@ paths:
             text/plain:
               example: "User not found"
 
+  /sign/this:
+    post:
+      tags:
+        - Signature
+      summary: Sign or reject a document.
+      description: |
+        Signs or rejects a document based on parameters sent in the request.
+        Requires `docuId` and `sign` parameters. A valid user token must be present.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                docuId:
+                  type: string
+                  description: ID of the document to sign or reject
+                sign:
+                  type: string
+                  description: Boolean-like string ("true" to sign, "false" to reject)
+              required:
+                - docuId
+                - sign
+      responses:
+        '200':
+          description: Document successfully signed
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Signed by user@example.com, via: customWorkflow"
+        '400':
+          description: Document successfully rejected or bad input
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Document successfully rejected"
+        '401':
+          description: User not logged in
+        '404':
+          description: File or user or signature not found
+        '406':
+          description: Invalid parameter format
+
 
 
   ### HTML Conversion Endpoint #######################################
@@ -952,7 +1995,7 @@ paths:
     get:
       tags:
         - HTML
-      summary: Dashboard (if user is authenticated)
+      summary: Dashboard (if user is authenticated).
       responses:
         '200':
           description: Returns user dashboard for document management
@@ -964,6 +2007,31 @@ paths:
           content:
             text/html:
               example: "<html><body>Redirecting to /logini</body></html>"
+
+  /versions:
+    get:
+      tags:
+        - HTML
+      summary: Display the versions HTML page.
+      description: |
+        Serves the HTML page for viewing document versions.
+        If the user is not logged in, they are redirected to the login page.
+      responses:
+        '200':
+          description: HTML page rendered successfully
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "</head><body>Versions</body></html>"
+        '302':
+          description: Redirect to login page if user is not authenticated
+          headers:
+            Location:
+              schema:
+                type: string
+                example: "/logini"
+
 
   /logini:
     get:
@@ -1000,7 +2068,7 @@ paths:
               example: "<html><body>Redirecting to /upload</body></html>"
 
 
-  /api/auth/status:
+  /auth/status:
     get:
       tags:
         - HTML
@@ -1024,10 +2092,62 @@ paths:
                 authenticated: false
                 userEmail: null
 
+  /notification:
+    get:
+      tags:
+        - HTML
+      summary: Show the notification page.
+      description: |
+        Renders the in-app notification HTML page for the currently logged-in user.
+        Redirects to the login page if the user is not authenticated or not found.
+      responses:
+        '200':
+          description: Notification page displayed successfully
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "</head><body>Notifications</body></html>"
+        '302':
+          description: Redirect to login page
+          headers:
+            Location:
+              schema:
+                type: string
+                example: "/logini"
 
-    ### Notification Endpoint #######################################
 
-  /api/notifications/user/{userId}:
+  /sign:
+    get:
+      tags:
+        - HTML
+      summary: Show the signing page for a document.
+      description: |
+        Renders the page for document signing or approval.
+        Redirects to the login page if the user is not authenticated.
+      responses:
+        '200':
+          description: Sign page rendered successfully
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "<!DOCTYPE html><html><head><title>Sign</title></head><body>...</body></html>"
+        '302':
+          description: Redirect to login page if the user is not logged in
+          headers:
+            Location:
+              schema:
+                type: string
+                example: "/login"
+
+
+
+
+
+  ### Notification Endpoint #######################################
+
+  /notifications/user/{userId}:
     get:
       summary: Get all notifications for a user by user ID
       tags:
@@ -1058,7 +2178,7 @@ paths:
           description: Internal server error
 
 
-  /api/notifications/{id}:
+  /notifications/{id}:
     get:
       summary: Get a specific notification by ID
       tags:
@@ -1115,7 +2235,7 @@ paths:
         '500':
           description: Internal server error
 
-  /api/notifications/{id}/mark-read:
+  /notifications/{id}/mark-read:
     put:
       summary: Mark a specific notification as read
       tags:
@@ -1146,7 +2266,7 @@ paths:
           description: Internal server error
 
 
-  /api/notifications/{id}/mark-unread:
+  /notifications/{id}/mark-unread:
     put:
       summary: Mark a specific notification as unread
       tags:
@@ -1176,11 +2296,81 @@ paths:
         '500':
           description: Internal server error
 
-  /api/notifications/create:
-    post:
-      summary: Create a new notification
+  /users/wfMaker:
+    put:
+      summary: Toggle workflow creation permission for a user.
       tags:
-        - Notifications
+        - Admin
+      description: >
+        Allows an admin to escalate or de-escalate a user's permission to create workflows.  
+        Requires authentication and admin privileges.
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          description: Email of the user to toggle workflow-making permissions for
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User permission successfully toggled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: User promoted!
+        '400':
+          description: Invalid request or user not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: User not in database.
+        '401':
+          description: Authentication failed or token missing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Authentication required - no token found
+        '403':
+          description: User is not authorized to perform this action
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Only admins can promote accounts
+
+
+  /notifications/create:
+    post:
+      summary: Create a new notification.
+      tags:
+        - Admin
       requestBody:
         required: true
         content:
