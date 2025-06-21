@@ -27,6 +27,8 @@ tags:
     description: Everything related to the HTML conversion.
   - name: Notifications
     description: Everything related to the notifications.
+  - name: AI
+    description: Everything related to the AI functionalities.
 
 
 paths:
@@ -2398,6 +2400,104 @@ paths:
               schema:
                 type: string
                 example: "Failed to create notification"
+
+
+  ### AI ###############################################################
+
+
+  /ai/{id}/summary:
+    put:
+      tags:
+        - AI
+      summary: Generate or retrieve a document summary.
+      description: >
+        Generates a summary for the document at the given path if not already available.  
+        If the summary already exists, returns the stored summary.  
+        Requires document ID and file path.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the document to summarize
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+              example: "/storage/emulated/0/Documents/sample.pdf"
+      responses:
+        '200':
+          description: Summary returned or generated successfully
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "This document provides an overview of..."
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "NoSuchElementException"
+        '505':
+          description: Path error or file not found
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "Bad path"
+
+
+  /ai/{id}/classify:
+    put:
+      tags:
+        - AI
+      summary: Generate or retrieve document type classification.
+      description: >
+        Classifies the type of document using AI if classification is not yet stored.  
+        If classification exists, it returns the cached value.  
+        Requires document ID and file path.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the document to classify
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+              example: "/storage/emulated/0/Documents/invoice123.pdf"
+      responses:
+        '200':
+          description: Classification returned or generated successfully
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "INVOICE"
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "NoSuchElementException"
+        '505':
+          description: Path error or file not found
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "Bad path"
+
 
 
 components:
