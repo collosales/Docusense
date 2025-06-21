@@ -448,7 +448,7 @@
                 Choose File
             </label>
             <input type="file" id="fileInput" class="file-input" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png">
-            <p style="margin-top: 10px; color: #666;">or drag and drop a file here</p>
+            <p style="margin-top: 10px; color: #666;">or drag and drop a file here (max: 1024 KB)</p>
             <button id="modalUploadButton" class="modal-upload-button" disabled>
                 Upload Document
             </button>
@@ -649,7 +649,7 @@
         const uploadButton = document.getElementById("modalUploadButton");
 
         const file = fileInput.files[0];
-        if (file) {
+        if (file && file.size < 1024 * 1024) {
             fileInfo.innerHTML = `<strong>✅ File Selected:</strong>
 📁 Name: ${file.name}
 📏 Size: ${(file.size / 1024).toFixed(2)} KB
@@ -657,6 +657,13 @@
 📅 Modified: ${new Date(file.lastModified).toLocaleString()}`;
             uploadButton.disabled = false;
             uploadButton.style.background = "linear-gradient(135deg, #667eea 0%, #764ba2 100%)";
+        } else if (file && file.size >= 1024 * 1024) {
+            fileInfo.innerHTML = `<strong>📁 File Selected:</strong>
+📁 Name: ${file.name}
+📏 Size: ${(file.size / 1024).toFixed(2)} KB<br><span style="color: red;">
+⚠️ File size must be less than 1024 KB</span>`;
+            uploadButton.disabled = true;
+            uploadButton.style.background = "#ccc";
         } else {
             fileInfo.textContent = "No file selected";
             uploadButton.disabled = true;

@@ -482,7 +482,7 @@
                 } else if (documentMetadata.mimeType.includes('text/')) {
                     // For text files, fetch the content
                     try {
-                        const textResponse = await fetch(`/uploads/${documentMetadata.path}`);
+                        const textResponse = await fetch(`/${documentMetadata.path}`);
                         if (!textResponse.ok) throw new Error('Failed to load text content');
                         const text = await textResponse.text();
                         previewContent.innerHTML = `<div class="text-preview">${escapeHtml(text)}</div>`;
@@ -497,6 +497,16 @@
                             </div>
                         `;
                     }
+                } else if (documentMetadata.mimeType.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document')) {
+                    previewContent.innerHTML = `
+            <div class="preview-placeholder">
+                <i>📄</i>
+                <h3>${documentMetadata.filename}</h3>
+                <p>Word Document</p>
+                <p>Preview not available - Word documents require special processing</p>
+                <p>Click "Sign Document" to proceed with signing</p>
+            </div>
+        `;
                 } else {
                     previewContent.innerHTML = `
                         <div class="preview-placeholder">
