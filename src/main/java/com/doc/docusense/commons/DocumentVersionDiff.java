@@ -46,5 +46,6 @@ public class DocumentVersionDiff {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
+    // Empty constructor
     public DocumentVersionDiff() {}
 }

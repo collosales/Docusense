@@ -1,13 +1,6 @@
 package com.doc.docusense.commons;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
@@ -82,6 +75,7 @@ public class User {
     @Column(name = "tokenVersion")
     private Long tokenVersion = 0L;
 
+    // Constructor with user details
     public User(String email, String firstName, String surname, String phoneNumber, String officeLocation, Dept dept,
                 String companyRole, String hashPassword) {
         this.email = email;
@@ -110,13 +104,22 @@ public class User {
         this.isVerified = true; // Google users are automatically verified
     }
 
+    // Empty constructor
     public User() {
     }
 
+    /**
+     * Checks whether the current user is a standard user and not an admin.
+     * @return boolean representing status of user
+     */
     public boolean isUser() {
         return !admin;
     }
 
+    /**
+     * String converting method
+     * @return string representation of User
+     */
     @Override
     public String toString() {
         String person = "Person";

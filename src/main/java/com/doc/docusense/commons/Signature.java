@@ -43,6 +43,7 @@ public class Signature {
     @Column(name = "enabled")
     private boolean enabled;
 
+    // Constructor for signature with document, user and department
     public Signature(DocumentMetadata document, User persons, Dept dept) {
         this.document = document;
         this.persons = persons;
@@ -52,6 +53,7 @@ public class Signature {
         this.enabled = true;
     }
 
+    // Constructor for signature with document and user
     public Signature(DocumentMetadata document, User persons) {
         this.document = document;
         this.persons = persons;
@@ -60,6 +62,7 @@ public class Signature {
         this.enabled = true;
     }
 
+    // Constructor for signature with document and department
     public Signature(DocumentMetadata document, Dept dept) {
         this.document = document;
         this.dept = dept;
@@ -68,7 +71,10 @@ public class Signature {
         this.enabled = true;
     }
 
-
+    /**
+     * Updated signed from true/false to true
+     * @return boolean which is true
+     */
     public boolean updateSigned() {
         this.isSigned = true;
         return isSigned;

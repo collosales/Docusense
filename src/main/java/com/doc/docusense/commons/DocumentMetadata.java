@@ -61,6 +61,7 @@ public class DocumentMetadata {
     @JoinColumn(name = "uploader", referencedColumnName = "id")
     private User uploader;
 
+
     public DocumentMetadata(){}
 
     public DocumentMetadata(String filename, String mimeType, String extension,
