@@ -36,7 +36,7 @@ public class Notification {
     @JoinColumn(name = "document_id", referencedColumnName = "id")
     private DocumentMetadata document;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "signature_id", referencedColumnName = "id")
     private Signature signature;
 

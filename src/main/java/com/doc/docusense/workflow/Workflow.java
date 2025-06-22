@@ -48,6 +48,7 @@ public class Workflow {
             Notification notif = new Notification();
             notif.setRecipient(user);
             notif.setDocument(docu);
+            notif.setSignature(sign);
             notif.setMessage("📄 You have been assigned to sign the document \"" + docu.getFilename() + "\".");
             notif.setRead(false);
             notif.setNotified_at(LocalDateTime.now());
@@ -77,6 +78,7 @@ public class Workflow {
             Notification notif = new Notification();
             notif.setRecipient(user);
             notif.setDocument(docu);
+            notif.setSignature(sign);
             notif.setMessage("📄 You have been assigned to sign the document \"" + docu.getFilename() + "\".");
             notif.setRead(false);
             notif.setNotified_at(LocalDateTime.now());
@@ -108,6 +110,7 @@ public class Workflow {
             for(User user : users) {
                 Notification notif = new Notification();
                 notif.setDocument(docu);
+                notif.setSignature(sign);
                 notif.setMessage("📄 Your department has been assigned to sign the document \"" + docu.getFilename() + "\".");
                 notif.setRead(false);
                 notif.setNotified_at(LocalDateTime.now());
@@ -138,6 +141,7 @@ public class Workflow {
         Notification notif = new Notification();
         notif.setRecipient(userRepo.findByEmail(email).get());
         notif.setDocument(docu);
+        notif.setSignature(sign);
         notif.setMessage("✅ You have successfully signed the document \"" + docu.getFilename() + "\".");
         notif.setRead(false);
         notif.setNotified_at(LocalDateTime.now());
@@ -202,6 +206,7 @@ public class Workflow {
                 Notification notif = new Notification();
                 notif.setRecipient(user);
                 notif.setDocument(docu);
+                notif.setSignature(sign);
                 notif.setMessage("✅ The document \"" + docu.getFilename() + "\" has been signed by everyone assigned.");
                 notif.setRead(false);
                 notif.setNotified_at(LocalDateTime.now());
