@@ -48,6 +48,7 @@ public class Workflow {
             Notification notif = new Notification();
             notif.setRecipient(user);
             notif.setDocument(docu);
+            notif.setSignature(sign);
             notif.setMessage("📄 You have been assigned to sign the document \"" + docu.getFilename() + "\".");
             notif.setRead(false);
             notif.setNotified_at(LocalDateTime.now());
@@ -77,6 +78,7 @@ public class Workflow {
             Notification notif = new Notification();
             notif.setRecipient(user);
             notif.setDocument(docu);
+            notif.setSignature(sign);
             notif.setMessage("📄 You have been assigned to sign the document \"" + docu.getFilename() + "\".");
             notif.setRead(false);
             notif.setNotified_at(LocalDateTime.now());
@@ -101,15 +103,29 @@ public class Workflow {
         for(Dept dept : deptList){
             Signature sign = new Signature(docu, dept);
             signRepo.save(sign);
+
+            // generate notifications for all users in the mentioned departments
+            List<User> users = userRepo.findByDept(dept);
+
+            Notification notif = new Notification();
+            notif.setDocument(docu);
+            notif.setSignature(sign);
+            notif.setMessage("📄 Your department has been assigned to sign the document \"" + docu.getFilename() + "\".");
+            notif.setRead(false);
+            notif.setNotified_at(LocalDateTime.now());
+
+            for(User user : users) {
+                notif.setRecipient(user);
+                notificationService.createNotification(notif);
+            }
         }
-        docu.setStatus(Status.IN_REVIEW);       // for in for
+        docu.setStatus(Status.IN_REVIEW);
         docuRepo.save(docu);
         return true;
     }
 
     /**
-     * Method creates a workflow based on a department list provided
-     * then saves the document and signatures in the db
+     * Marks the signature as signed for the user with the given email on the specified document.
      * @param email email of user who approves the document
      * @param docu document to be signed
      * @return true if success
