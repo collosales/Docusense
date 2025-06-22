@@ -522,13 +522,17 @@
             // Update sign button based on document status
             const signButton = document.getElementById('sign-button');
             if (signButton) {
-                const canSign = documentMetadata.status === 'UPLOADED' || documentMetadata.status === 'PENDING';
-                signButton.disabled = !canSign;
-                if (!canSign) {
-                    signButton.textContent = 'Document already signed';
-                } else {
-                    signButton.textContent = 'Sign Document';
-                }
+                    if (documentMetadata.status === 'UPLOADED'){
+                        signButton.textContent = 'Document does not have a workflow';
+                        signButton.disabled = true;
+                    }
+                    else if(documentMetadata.status === 'COMPLETED') {
+                        signButton.textContent = 'Document already completed';
+                        signButton.disabled = true;
+                    } else {
+                        signButton.disabled = false;
+                        signButton.textContent = 'Sign Document';
+                    }
             }
 
         } catch (error) {
