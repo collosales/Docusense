@@ -1,0 +1,13 @@
+Create Docker hub account.
+
+Start docker application locally.
+
+Change application.properties:
+spring.datasource.url= yourclouddatabseurl
+spring.datasource.username= yourcloudusername
+spring.datasource.password=yourcloudpassword
+
+Run:
+docker build -t docusenseapplication .
+docker tag docusenseapplication yourusername/docusenseapplication:latest
+docker push yourusername/docusenseapplication:latest
