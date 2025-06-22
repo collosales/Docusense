@@ -31,8 +31,8 @@ The system enforces strict **Role-Based Access Control (RBAC)** and includes moc
 - 🔄 **Workflow Management**  
   Configurable workflows for document approval and status tracking.
 
-- 🤖 **AI Integration (Mocked)**  
-  Simulated document classification, metadata extraction, and semantic search.
+- 🤖 **AI Integration**  
+  Document classification, categorization.
 
 - 📡 **REST API**  
   Exposes endpoints for documents, workflows, and user operations.
@@ -46,7 +46,8 @@ The system enforces strict **Role-Based Access Control (RBAC)** and includes moc
 
 The system adopts a **microservices-friendly architecture** for scalability and maintainability.
 - **Backend**: Java Spring Boot
-- **Planned**: Python-based AI microservices
+- **Microservices**: AI microservice (categorization and summary) and Docusense application microservice
+- **Database**: PostgreSQL or H2
 - **Deployment**: Docker-compatible, supports both local and cloud environments
 
 ---
@@ -118,13 +119,22 @@ docker push yourusername/docusenseapplication:latest
     - Document uploads
     - User authentication
     - Role-based access
-    - Simulated AI services
+    - Separated AI services
+  
+- ✅ **Extra features**:
+    - Custom Workflows
+    - Document versioning
+    - Notifications (email)
+    - Signing documents in front-end
+    - Google address login
+  
 
 - ⏩ **Future Plans**:
-    - Real AI integration
-    - Complete frontend interface
-    - Cloud deployment
+    - More AI models integration
     - Extended workflow functionality
+    - Encryption algorithms
+    - Deployment on original domain
+    - Make preview for all document types work
 
 ---
 
