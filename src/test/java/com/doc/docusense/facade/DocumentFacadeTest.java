@@ -61,15 +61,6 @@ public class DocumentFacadeTest {
         verify(documentService, times(1)).detect(file, user);
     }
 
-//    @Test
-//    void detectFile() {
-//        MultipartFile file = mock(MultipartFile.class);
-//        String path = "DocuIntelligence.pdf";
-//        when(documentService.detect(file, user)).thenReturn(documentMetadataDTO);
-//        assertEquals(documentMetadataDTO, documentFacade.detectFile(file, user));
-//        verify(documentService).detect(path, user);
-//    }
-
     @Test
     void getById() {
         when(documentService.getById(0)).thenReturn(Optional.of(documentMetadata));

@@ -39,6 +39,12 @@ public class UserController {
         this.signatureRepository = signatureRepository;
     }
 
+    /**
+     * Endpoint for admins to create a new user account.
+     * @param userDto the dto containing user registration info
+     * @param request the HTTP servlet request
+     * @return a ResponseEntity with a success or failure message and status code
+     */
     //@PreAuthorize(value = "hasRole('ADMIN')")
     @PostMapping("/create")
     public ResponseEntity<?> createUserByAdmin(@RequestBody UserRegistrationDTO userDto, HttpServletRequest request) {
@@ -184,6 +190,13 @@ public class UserController {
         return hasUpper && hasLower && hasDigit && hasSpecial && noRepeated && notCommon;
     }
 
+
+    /**
+     * Endpoint for admins to delete a user by email.
+     * @param email the email of the user to delete
+     * @param request the HTTP servlet request
+     * @return a ResponseEntity indicating success or failure with status code
+     */
     @DeleteMapping("/delete")
     public ResponseEntity<?> delete(@RequestParam("userId") String email, HttpServletRequest request) {
         String token = globalToken;
@@ -242,6 +255,12 @@ public class UserController {
             .body(Map.of("success", false, "message", "User not in database."));
     }
 
+    /**
+     * Endpoint for admins to deactivate a user account by email.
+     * @param email the email of the user to deactivate
+     * @param request the HTTP servlet request
+     * @return a ResponseEntity indicating success or failure with status code
+     */
     @PutMapping("/deactivate")
     public ResponseEntity<?> deactivateUser(@RequestParam("userId") String email, HttpServletRequest request) {
         String token = globalToken;
@@ -302,6 +321,12 @@ public class UserController {
 
     }
 
+    /**
+     * Endpoint for admins to promote a user account by email.
+     * @param email the email of the user to promote
+     * @param request the HTTP servlet request
+     * @return a ResponseEntity indicating success or failure with status code
+     */
     @PutMapping("/promote")
     public ResponseEntity<?> promoteUser(@RequestParam("userId") String email, HttpServletRequest request) {
         String token = globalToken;
@@ -361,6 +386,12 @@ public class UserController {
 
     }
 
+    /**
+     * Endpoint for admins to demote a user account by email.
+     * @param email the email of the user to demote
+     * @param request the HTTP servlet request
+     * @return a ResponseEntity indicating success or failure with status code
+     */
     @PutMapping("/demote")
     public ResponseEntity<?> demoteUser(@RequestParam("userId") String email, HttpServletRequest request) {
         String token = globalToken;
@@ -511,6 +542,14 @@ public class UserController {
     }
 
 
+    /**
+     * Handles user login by validating credentials and generating a JWT token.
+     * @param email    the user's email address
+     * @param password the user's password
+     * @param response the HTTP response for the cookie
+     * @param request  the HTTP request
+     * @return ResponseEntity with login result and the user info or a specific error message
+     */
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestParam String email, @RequestParam String password,
                                    HttpServletResponse response, HttpServletRequest request) {
@@ -564,6 +603,13 @@ public class UserController {
         }
     }
 
+    /**
+     * Handles user logout by invalidating the JWT token and clearing the auth cookie.
+     * @param request  the HTTP request
+     * @param response the HTTP response to clear cookie in this case
+     * @return ResponseEntity indicating logout success
+     * @throws SignatureException if the token signature is invalid
+     */
     @PostMapping("/logout")
     public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) throws SignatureException {
         String token = JwtTokenUtil.extractToken(request);
@@ -587,7 +633,11 @@ public class UserController {
         return ResponseEntity.ok().body("Logged out");
     }
 
-
+    /**
+     * Checks the current authentication status of the user.
+     * @param request the HTTP request
+     * @return ResponseEntity with authentication status and the user info or an error message
+     */
     @GetMapping("/auth-status")
     public ResponseEntity<?> checkAuthStatus(HttpServletRequest request) {
         try {
@@ -654,6 +704,11 @@ public class UserController {
         }
     }
 
+    /**
+     * Checks whether the provided email address is unique (i.e., not already registered).
+     * @param request a map containing the email to check
+     * @return a map with a single key "isUnique" indicating the uniqueness
+     */
     @PostMapping("/check-email")
     public Map<String, Boolean> checkEmailUniqueness(@RequestBody Map<String, String> request) {
         System.out.println("cechiiii");
@@ -665,6 +720,10 @@ public class UserController {
         return response;
     }
 
+    /**
+     * Retrieves the current global JWT token
+     * @return ResponseEntity containing the token and status with respect to availability
+     */
     @GetMapping("/global-token")
     public ResponseEntity<Map<String, String>> getGlobalToken() {
         Map<String, String> response = new HashMap<>();

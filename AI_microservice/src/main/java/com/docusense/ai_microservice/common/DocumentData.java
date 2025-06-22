@@ -29,11 +29,13 @@ public class DocumentData {
     @Column(name = "type")
     private String type;
 
+    // Default constructor for DocumentData with docuId and Path
     public DocumentData(long docuId, String path) {
         this.docuId = docuId;
         this.path = path;
     }
 
+    // Empty constructor
     public DocumentData() {
 
     }

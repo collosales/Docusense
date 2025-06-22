@@ -54,8 +54,10 @@ public class DocumentVersion {
     @Column(name = "original_filename")
     private String originalFilename;
 
+    //Empty constructor
     public DocumentVersion() {}
 
+    //Default constructor with document details
     public DocumentVersion(DocumentMetadata document, Integer versionNumber, String filePath,
                            Long fileSize, User createdBy, String versionComment) {
         this.document = document;

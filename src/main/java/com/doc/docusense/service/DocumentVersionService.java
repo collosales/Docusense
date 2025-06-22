@@ -1,12 +1,13 @@
 package com.doc.docusense.service;
 
-import com.doc.docusense.commons.DiffType;
-import com.doc.docusense.commons.DocumentMetadata;
-import com.doc.docusense.commons.DocumentVersion;
-import com.doc.docusense.commons.DocumentVersionDiff;
-import com.doc.docusense.commons.User;
+import com.doc.docusense.commons.*;
 import com.doc.docusense.repos.DocumentVersionDiffRepository;
 import com.doc.docusense.repos.DocumentVersionRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
@@ -18,11 +19,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class DocumentVersionService {
@@ -245,11 +241,17 @@ public class DocumentVersionService {
 
     // ===== PRIVATE HELPER METHODS =====
 
+    /**
+     * get the next version number of document
+     */
     private Integer getNextVersionNumber(DocumentMetadata document) {
         Optional<Integer> maxVersion = versionRepository.findMaxVersionNumber(document);
         return maxVersion.orElse(0) + 1;
     }
 
+    /**
+     * save the new version of this document with the version number.
+     */
     private String saveVersionedFile(MultipartFile file, DocumentMetadata document, Integer versionNumber)
         throws IOException {
         Path versionsDir = Paths.get("uploads",  String.valueOf(document.getId()));
@@ -269,6 +271,9 @@ public class DocumentVersionService {
         return filePath.toString();
     }
 
+    /**
+     * save the given content as a versioned file for the specified document.
+     */
     private String saveVersionContent(byte[] content, DocumentMetadata document, Integer versionNumber,
                                       String originalFilename) throws IOException {
         Path versionsDir = Paths.get("uploads", String.valueOf(document.getId()));
@@ -288,6 +293,9 @@ public class DocumentVersionService {
         return filePath.toString();
     }
 
+    /**
+     * calculate the checksum of the content
+     */
     public static String calculateChecksum(byte[] content) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

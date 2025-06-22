@@ -30,6 +30,10 @@ public class UserService implements UserDetailsService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * Retrieves all users from the repository.
+     * @return a list of all users
+     */
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
@@ -103,7 +107,12 @@ public class UserService implements UserDetailsService {
         }
     }
 
-
+    /**
+     * Authenticates a user by verifying email and password.
+     * @param email the user's email address
+     * @param password the plaintext password to verify
+     * @return the authenticated User if credentials are valid
+     */
     public User authenticate(String email, String password) {
         Optional<User> userOpt = userRepository.findByEmail(email);
         if (userOpt.isPresent()) {
@@ -116,23 +125,47 @@ public class UserService implements UserDetailsService {
         return null;
     }
 
+    /**
+     * Retrieves a list of users belonging to a department.
+     * @param dept the department to filter users by
+     * @return list of users in the specified department
+     */
     public List<User> getUsersByDept(Dept dept) {
         return userRepository.findByDept(dept);
     }
 
+    /**
+     * Retrieves a list of users based on their office location.
+     * @param location the office location to filter users by
+     * @return list of users at the specified office location
+     */
     public List<User> getUsersByOffice(String location) {
         return userRepository.findByOfficeLocation(location);
     }
 
+    /**
+     * Retrieves a list of users by their company role.
+     * @param role the company role to filter users by
+     * @return list of users with the specified company role
+     */
     public List<User> getUsersByCompanyRole(String role) {
         return userRepository.findByCompanyRole(role);
     }
 
+    /**
+     * Finds a user by their unique ID.
+     * @param id user ID
+     * @return an Optional containing the User if found
+     */
     public Optional<User> getUserById(long id) {
         return userRepository.getUserById(id);
     }
-    public Optional<User> getUserByEmail(String email) { return userRepository.getUserByEmail(email); }
 
+    /**
+     * Validates if the user identified by the given ID is either an admin or can make workflows
+     * @param id the user ID to validate
+     * @return true if the user is admin or if they can make workflows
+     */
     public boolean validate(long id) {
         Optional<User> opt = userRepository.getUserById(id);
         if(opt.isEmpty())
@@ -141,14 +174,28 @@ public class UserService implements UserDetailsService {
         return u.isAdmin() || u.isCanMW();
     }
 
+    /**
+     * Checks if a user exists by their ID.
+     * @param id the user ID to check
+     * @return true if the user exists
+     */
     public boolean existsById(Long id) {
         return userRepository.existsById(id);
     }
 
+    /**
+     * Deletes a user by their email address.
+     * @param email the email of the user to delete
+     */
     public void deleteByEmail(String email) {
         userRepository.deleteByEmail(email);
     }
 
+    /**
+     * Creates and saves a new user from the provided registration DTO.
+     * @param userDto the user registration data transfer object
+     * @return the saved User entity
+     */
     public User saveUser(UserRegistrationDTO userDto) {
         // 1. Create new user
         User newUser = new User();
@@ -172,10 +219,20 @@ public class UserService implements UserDetailsService {
         return userRepository.save(newUser);
     }
 
+    /**
+     * Updates an existing user entity
+     * @param user the user entity to update
+     * @return the updated User entity
+     */
     public User update(User user){
         return userRepository.save(user);
     }
 
+    /**
+     * Updates a user from the data provided in the registration DTO
+     * @param dto the user registration DTO containing updated user info
+     * @return the updated User entity
+     */
     public User updateFromDTO(UserRegistrationDTO dto){
         User user = userRepository.findByEmail(dto.getEmail()).get();
         user.setFirstName(dto.getFirstName().trim());
@@ -187,11 +244,20 @@ public class UserService implements UserDetailsService {
         return userRepository.save(user);
     }
 
-
+    /**
+     * Finds a user by their email
+     * @param email the email to search for
+     * @return an Optional containing the User if found
+     */
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
     }
 
+    /**
+     * Checks if a user exists with the given email
+     * @param email the email to check
+     * @return true if a user exists with the email
+     */
     public boolean existsByEmail(String email) {
         return userRepository.existsByEmail(email);
     }

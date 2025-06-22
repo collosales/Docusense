@@ -51,6 +51,10 @@ public class Notification {
         this.notified_at = LocalDateTime.now();
     }
 
+    /**
+     * String converting method
+     * @return string representation of Notification
+     */
     @Override
     public String toString() {
         return "Notification{" +
@@ -64,6 +68,10 @@ public class Notification {
                 '}';
     }
 
+    /**
+     * Equals method
+     * @return boolean representing whether Notfications are equal
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -71,11 +79,19 @@ public class Notification {
         return Objects.equals(id, that.id);
     }
 
+    /**
+     * Hashcode method
+     * @return integer representing hashcode for Notification
+     */
     @Override
     public int hashCode() {
         return Objects.hash(id);
     }
 
+    /**
+     * Getter for if the notification is read
+     * @return boolean which is true if notification is read
+     */
     public boolean getisRead() {
         return isRead;
     }

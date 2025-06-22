@@ -16,9 +16,6 @@ import java.util.Optional;
 @Controller
 public class HtmlController {
 
-    @Autowired
-    private JwtTokenUtil jwtTokenUtil;
-
     private final UserService userService;
     private final NotificationService notificationService;
 
@@ -28,14 +25,21 @@ public class HtmlController {
         this.notificationService = notificationService;
     }
 
+    /**
+     * Redirects to the login page
+     * @param request HTTP request
+     * @return redirect to the login page
+     */
     @GetMapping("/")
     public String redirectToLogin(HttpServletRequest request) {
-//        if (isUserLoggedIn(request)) {
-//            return "redirect:/upload";
-//        }
         return "redirect:/logini";
     }
 
+    /**
+     * Displays the version page.
+     * @param request HTTP request
+     * @return versions page or redirect to login page
+     */
     @GetMapping("/versions")
     public String versions(HttpServletRequest request) {
         if (!isUserLoggedIn(request)) {
@@ -44,6 +48,12 @@ public class HtmlController {
         return "versions";
     }
 
+    /**
+     * Displays the dashboard page with unread notifications count.
+     * @param request HTTP request
+     * @param model Model to pass data for viewing it
+     * @return dashboard page or redirect to login page
+     */
     @GetMapping("/dashboard")
     public String home(HttpServletRequest request, Model model) {
         if (!isUserLoggedIn(request)) {
@@ -65,6 +75,11 @@ public class HtmlController {
         return "dashboard";
     }
 
+    /**
+     * Displays the login page, or redirects to dashboard if the particular user is logged in.
+     * @param request HTTP request
+     * @return login page or a redirect to the dashboard page
+     */
     @GetMapping("/logini")
     public String loginPage(HttpServletRequest request) {
         if (isUserLoggedIn(request)) {
@@ -73,6 +88,11 @@ public class HtmlController {
         return "login";
     }
 
+    /**
+     * Displays the documents view
+     * @param request HTTP request
+     * @return documents page or redirect to login page
+     */
     @GetMapping("/documents")
     public String viewDocs(HttpServletRequest request) {
         if (!isUserLoggedIn(request)) {
@@ -81,6 +101,12 @@ public class HtmlController {
         return "documents";
     }
 
+    /**
+     * Displays the notification page
+     * @param request HTTP request
+     * @param model Model to pass data for viewing it
+     * @return notifications page or redirect to login page
+     */
     @GetMapping("/notification")
     public String showNotificationPage(HttpServletRequest request, Model model) {
         if (!isUserLoggedIn(request)) {
@@ -103,12 +129,21 @@ public class HtmlController {
         return "notification";
     }
 
-
+    /**
+     * Displays the user signup page.
+     * @param request HTTP request
+     * @return signup page
+     */
     @GetMapping("/registeri")
     public String signupPage(HttpServletRequest request) {
         return "signup";
     }
 
+    /**
+     * Displays the signing interface
+     * @param request HTTP request
+     * @return sign page or redirect to login page
+     */
     @GetMapping("/sign")
     public String sign(HttpServletRequest request) {
         if (!isUserLoggedIn(request)) {
@@ -162,55 +197,6 @@ public class HtmlController {
             return false;
         }
     }
-
-//    /**
-//     * Extracts the JWT token from the HTTP request.
-//     * Checks in order: Authorization header, cookies, and request parameter.
-//     * @param request HttpServletRequest containing the JWT token
-//     * @return the extracted JWT token if present, otherwise null
-//     */
-//    static String extractToken(HttpServletRequest request) {
-//        // Try to get token from Authorization header first (Bearer token)
-//        String authHeader = request.getHeader("Authorization");
-//        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-//            return authHeader.substring(7);
-//        }
-//
-//        // Try to get token from cookie
-//        Cookie[] cookies = request.getCookies();
-//        if (cookies != null) {
-//            for (Cookie cookie : cookies) {
-//                if ("jwt_token".equals(cookie.getName()) || "token".equals(cookie.getName())) {
-//                    return cookie.getValue();
-//                }
-//            }
-//        }
-//
-//        // Try to get token from request parameter (for specific use cases)
-//        String tokenParam = request.getParameter("token");
-//        if (tokenParam != null && !tokenParam.isEmpty()) {
-//            return tokenParam;
-//        }
-//
-//        return null;
-//    }
-
-//    /**
-//     * Helper method to get the authenticated user's email.
-//     * @param request HttpServletRequest containing the JWT token
-//     * @return the authenticated user's email if token is valid, otherwise null
-//     */
-//    private String getAuthenticatedUserEmail(HttpServletRequest request) {
-//        try {
-//            String token = JwtTokenUtil.extractToken(request);
-//            if (token != null && JwtTokenUtil.validateToken(token)) {
-//                return JwtTokenUtil.extractEmail(token);
-//            }
-//        } catch (Exception e) {
-//            // Token is invalid
-//        }
-//        return null;
-//    }
 
     // Response class for API calls
     public static class AuthStatus {

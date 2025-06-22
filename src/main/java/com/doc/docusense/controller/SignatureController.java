@@ -174,7 +174,12 @@ public class SignatureController {
         throw new IllegalArgumentException("Invalid boolean value: " + value); //Boolean.parseBoolean unfortunately does not work in this way
     }
 
-
+    /**
+     * creates a test signing workflow for a given document and user.
+     * @param docuId the ID of the document for which the workflow should be created
+     * @param userId the ID of the user who is supposed to sign the document
+     * @return ResponseEntity with status and message
+     */
     @PutMapping("/workflow/{docuId}/test/{userId}")
     public ResponseEntity<?> createWorkflowTest(@PathVariable long docuId, @PathVariable long userId){
         Optional<DocumentMetadata> optional = documentFacade.getById(docuId);
