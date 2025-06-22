@@ -3,13 +3,11 @@ package com.doc.docusense.facade;
 import com.doc.docusense.commons.DocumentMetadata;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.DocumentMetadataDTO;
-import com.doc.docusense.repos.DocumentRepository;
 import com.doc.docusense.service.DocumentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,20 +18,13 @@ public class DocumentFacade {
     private final DocumentService documentService;
 
     @Autowired
-    public DocumentFacade(DocumentService documentService, DocumentRepository documentRepository) {
+    public DocumentFacade(DocumentService documentService) {
         this.documentService = documentService;
     }
 
-    public DocumentMetadataDTO saveFile(MultipartFile file, User uploader) throws IOException, Exception {
-//        DocumentMetadataDTO response = documentService.detect(file, uploader);
-//        String filePath = documentService.save(file, response);
+    public DocumentMetadataDTO saveFile(MultipartFile file, User uploader) {
         return documentService.detect(file, uploader);
     }
-
-
-//    public DocumentMetadataDTO detectFile(String filePath, User uploader) {
-//        return documentService.detect(filePath, uploader);
-//    }
 
     public Optional<DocumentMetadata> getById(long docuID){
         return documentService.getById(docuID);

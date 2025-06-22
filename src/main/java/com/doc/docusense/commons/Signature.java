@@ -73,6 +73,4 @@ public class Signature {
         this.isSigned = true;
         return isSigned;
     }
-
-    //public void setCustomStatus(String status) {        this.isCustomStatus = true;    }
 }

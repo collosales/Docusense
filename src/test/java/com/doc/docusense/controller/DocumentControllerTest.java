@@ -23,10 +23,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.multipart.MultipartFile;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.BDDMockito.given;
-
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.util.ArrayList;
@@ -35,7 +31,8 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -86,34 +83,6 @@ class DocumentControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(control).build();
     }
 
-//    @Test
-//    void getByPath() throws Exception {
-//        String path = "/uploads/documents/DocuIntelligence.pdf";
-//        when(mockFacade.detectFile(anyString(), any(User.class))).thenReturn(documentMetadataDTO);
-//        mockMvc.perform(get("/api/documents/{path}", path)
-//                        .contentType(MediaType.APPLICATION_JSON))
-//                        .andExpect(status().isOk())
-//                        .andExpect(jsonPath("$.id").value(0))
-//                        .andExpect(jsonPath("$.filename").value("DocuIntelligence.pdf"))
-//                        .andExpect(jsonPath("$.mimeType").value("application/pdf"))
-//                        .andExpect(jsonPath("$.extension").value("pdf"))
-//                        .andExpect(jsonPath("$.size").value(102400))
-//                        .andExpect(jsonPath("$.path").value("/uploads/documents/DocuIntelligence.pdf"))
-//                        .andReturn();
-//    }
-//
-//    @Test
-//    void getByPathError() throws Exception{
-//        documentMetadataDTO.setStatus("error: unknown");
-//        String path = "DocuIntelligence.pdf";
-//        when(mockFacade.detectFile(anyString(), user)).thenReturn(documentMetadataDTO);
-//        mockMvc.perform(get("/api/documents/{path}", path)
-//                        .contentType(MediaType.APPLICATION_JSON))
-//                .andExpect(status().isBadRequest())
-//                .andExpect(content().string(containsString("error: unknown")))
-//                .andReturn();
-//    }
-//
     @Test
     void uploadDocument() throws Exception {
         MockMultipartFile mockDocument = new MockMultipartFile(
@@ -140,31 +109,6 @@ class DocumentControllerTest {
     }
 
     @Test
-    void uploadDocumentIOErr() throws Exception {
-        MockMultipartFile mockDocument = new MockMultipartFile(
-                "document",
-                "DocuIntelligence.pdf",
-                "application/pdf",
-                new byte[102400]
-        );
-        try (MockedStatic<JwtTokenUtil> mockedStatic = Mockito.mockStatic(JwtTokenUtil.class)) {
-            mockedStatic.when(() -> JwtTokenUtil.extractEmail(any()))
-                    .thenReturn(user.getEmail());
-            when(mockFacade.saveFile(any(MultipartFile.class), any(User.class))).thenReturn(documentMetadataDTO);
-            when(userMockService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-            doThrow(new IOException("IO error unknown cause")).when(mockFacade).saveFile(any(MultipartFile.class), any(User.class));
-            mockMvc.perform(multipart("/api/documents/upload")
-                            .file(mockDocument)
-                            .contentType(MediaType.MULTIPART_FORM_DATA))
-                    .andExpect(status().is5xxServerError())
-                    .andExpect(content().string(containsString("Error saving file: ")))
-                    .andExpect(content().string(containsString("IO error unknown cause")));
-
-            verify(mockFacade, times(1)).saveFile(any(MultipartFile.class), any(User.class));
-        }
-    }
-
-    @Test
     void uploadDocumentErr() throws Exception {
         MockMultipartFile mockDocument = new MockMultipartFile(
                 "document",
@@ -177,14 +121,13 @@ class DocumentControllerTest {
                     .thenReturn(user.getEmail());
             when(mockFacade.saveFile(any(MultipartFile.class), any(User.class))).thenReturn(documentMetadataDTO);
             when(userMockService.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-            doThrow(new Exception("normal error unknown cause")).when(mockFacade).saveFile(any(MultipartFile.class), any(User.class));
+            doThrow(new NoSuchElementException()).when(mockFacade).saveFile(any(MultipartFile.class), any(User.class));
 
             mockMvc.perform(multipart("/api/documents/upload")
                             .file(mockDocument)
                             .contentType(MediaType.MULTIPART_FORM_DATA))
                     .andExpect(status().is5xxServerError())
-                    .andExpect(content().string(containsString("Unexpected error: ")))
-                    .andExpect(content().string(containsString("normal error unknown cause")));
+                    .andExpect(content().string(containsString("Unexpected error: ")));
 
             verify(mockFacade, times(1)).saveFile(any(MultipartFile.class), any(User.class));
         }

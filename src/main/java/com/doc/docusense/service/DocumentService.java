@@ -36,21 +36,6 @@ public class DocumentService {
         this.versionRepository = versionRepository;
     }
 
-//    /** deprecated
-//     * Saves a file to the local filesystem.
-//     * @param file the file to be saved
-//     * @return file path to be saved in the metadata database
-//     * @throws IOException
-//     */
-//    public String save(MultipartFile file, DocumentMetadataDTO documentMetadataDTO) throws IOException {
-//        Path dir = Paths.get("uploads", String.valueOf(documentMetadataDTO.getDocumentMetadata().getId()));
-//        Files.createDirectories(dir);
-//        Path path = dir.resolve(file.getOriginalFilename());
-//        file.transferTo(path);
-//        System.out.println(path);
-//        return path.toString();
-//    }
-
     /**
      * Detects metadata of a document and saves to document, version db.
      * <p>

@@ -16,9 +16,6 @@ import java.util.Optional;
 @Controller
 public class HtmlController {
 
-    @Autowired
-    private JwtTokenUtil jwtTokenUtil;
-
     private final UserService userService;
     private final NotificationService notificationService;
 
@@ -30,9 +27,6 @@ public class HtmlController {
 
     @GetMapping("/")
     public String redirectToLogin(HttpServletRequest request) {
-//        if (isUserLoggedIn(request)) {
-//            return "redirect:/upload";
-//        }
         return "redirect:/logini";
     }
 
@@ -162,55 +156,6 @@ public class HtmlController {
             return false;
         }
     }
-
-//    /**
-//     * Extracts the JWT token from the HTTP request.
-//     * Checks in order: Authorization header, cookies, and request parameter.
-//     * @param request HttpServletRequest containing the JWT token
-//     * @return the extracted JWT token if present, otherwise null
-//     */
-//    static String extractToken(HttpServletRequest request) {
-//        // Try to get token from Authorization header first (Bearer token)
-//        String authHeader = request.getHeader("Authorization");
-//        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-//            return authHeader.substring(7);
-//        }
-//
-//        // Try to get token from cookie
-//        Cookie[] cookies = request.getCookies();
-//        if (cookies != null) {
-//            for (Cookie cookie : cookies) {
-//                if ("jwt_token".equals(cookie.getName()) || "token".equals(cookie.getName())) {
-//                    return cookie.getValue();
-//                }
-//            }
-//        }
-//
-//        // Try to get token from request parameter (for specific use cases)
-//        String tokenParam = request.getParameter("token");
-//        if (tokenParam != null && !tokenParam.isEmpty()) {
-//            return tokenParam;
-//        }
-//
-//        return null;
-//    }
-
-//    /**
-//     * Helper method to get the authenticated user's email.
-//     * @param request HttpServletRequest containing the JWT token
-//     * @return the authenticated user's email if token is valid, otherwise null
-//     */
-//    private String getAuthenticatedUserEmail(HttpServletRequest request) {
-//        try {
-//            String token = JwtTokenUtil.extractToken(request);
-//            if (token != null && JwtTokenUtil.validateToken(token)) {
-//                return JwtTokenUtil.extractEmail(token);
-//            }
-//        } catch (Exception e) {
-//            // Token is invalid
-//        }
-//        return null;
-//    }
 
     // Response class for API calls
     public static class AuthStatus {
