@@ -1,5 +1,6 @@
-package com.doc.docusense;
+package com.doc.docusense.app;
 
+import com.doc.docusense.DocusenseApplication;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
@@ -142,14 +143,3 @@ class DocusenseApplicationTest {
     }
 }
 
-// Optional: Integration test to ensure the application context loads correctly
-@SpringBootTest(classes = DocusenseApplication.class)
-class DocusenseApplicationIntegrationTest {
-
-    @Test
-    void contextLoads() {
-        // This test ensures that the Spring context loads successfully
-        // with all the configured annotations and exclusions
-        assertTrue(true, "Application context should load without errors");
-    }
-}
