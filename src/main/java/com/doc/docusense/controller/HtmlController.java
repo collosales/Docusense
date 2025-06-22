@@ -25,11 +25,21 @@ public class HtmlController {
         this.notificationService = notificationService;
     }
 
+    /**
+     * Redirects to the login page
+     * @param request HTTP request
+     * @return redirect to the login page
+     */
     @GetMapping("/")
     public String redirectToLogin(HttpServletRequest request) {
         return "redirect:/logini";
     }
 
+    /**
+     * Displays the version page.
+     * @param request HTTP request
+     * @return versions page or redirect to login page
+     */
     @GetMapping("/versions")
     public String versions(HttpServletRequest request) {
         if (!isUserLoggedIn(request)) {
@@ -38,6 +48,12 @@ public class HtmlController {
         return "versions";
     }
 
+    /**
+     * Displays the dashboard page with unread notifications count.
+     * @param request HTTP request
+     * @param model Model to pass data for viewing it
+     * @return dashboard page or redirect to login page
+     */
     @GetMapping("/dashboard")
     public String home(HttpServletRequest request, Model model) {
         if (!isUserLoggedIn(request)) {
@@ -59,6 +75,11 @@ public class HtmlController {
         return "dashboard";
     }
 
+    /**
+     * Displays the login page, or redirects to dashboard if the particular user is logged in.
+     * @param request HTTP request
+     * @return login page or a redirect to the dashboard page
+     */
     @GetMapping("/logini")
     public String loginPage(HttpServletRequest request) {
         if (isUserLoggedIn(request)) {
@@ -67,6 +88,11 @@ public class HtmlController {
         return "login";
     }
 
+    /**
+     * Displays the documents view
+     * @param request HTTP request
+     * @return documents page or redirect to login page
+     */
     @GetMapping("/documents")
     public String viewDocs(HttpServletRequest request) {
         if (!isUserLoggedIn(request)) {
@@ -75,6 +101,12 @@ public class HtmlController {
         return "documents";
     }
 
+    /**
+     * Displays the notification page
+     * @param request HTTP request
+     * @param model Model to pass data for viewing it
+     * @return notifications page or redirect to login page
+     */
     @GetMapping("/notification")
     public String showNotificationPage(HttpServletRequest request, Model model) {
         if (!isUserLoggedIn(request)) {
@@ -97,12 +129,21 @@ public class HtmlController {
         return "notification";
     }
 
-
+    /**
+     * Displays the user signup page.
+     * @param request HTTP request
+     * @return signup page
+     */
     @GetMapping("/registeri")
     public String signupPage(HttpServletRequest request) {
         return "signup";
     }
 
+    /**
+     * Displays the signing interface
+     * @param request HTTP request
+     * @return sign page or redirect to login page
+     */
     @GetMapping("/sign")
     public String sign(HttpServletRequest request) {
         if (!isUserLoggedIn(request)) {

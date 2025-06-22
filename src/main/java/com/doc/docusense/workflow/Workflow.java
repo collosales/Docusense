@@ -380,6 +380,12 @@ public class Workflow {
         return true;
     }
 
+    /**
+     * Give status by document and the name
+     * @param docu document
+     * @param name then name
+     * @return true is successful
+     */
     public boolean eStatusByDocAndName(DocumentMetadata docu, String name){
         if(statusRepository.findAllByDocumentIdAndAndName(docu.getId(), name).isEmpty())
             return true;

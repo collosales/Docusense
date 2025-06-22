@@ -11,7 +11,9 @@ public class EmailService {
     @Autowired
     private JavaMailSender mailSender;
 
-
+    /**
+     * send notification email from fixed email to given email with specific subject and also body
+     */
     public void sendNotificationEmail(String to, String subject, String body) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);

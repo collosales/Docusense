@@ -28,6 +28,11 @@ public class JwtTokenUtil {
 
     private final static Set<String> blacklistedTokens = ConcurrentHashMap.newKeySet();
 
+    /**
+     * generate a token with an email
+     * @param email - string
+     * @return token
+     */
     public static String generateToken(String email) {
         return Jwts.builder()
             .setSubject(email)
@@ -37,14 +42,28 @@ public class JwtTokenUtil {
             .compact();
     }
 
+    /**
+     * validated the token
+     * @param token - string
+     * @return true if not expired nor blacklisted token
+     */
     public static boolean validateToken(String token) {
         return !isTokenBlacklisted(token) && !isTokenExpired(token);
     }
 
+    /**
+     * give true if token is blacklisted
+     * @param token - string
+     * @return true if token is blacklisted
+     */
     public static boolean isTokenBlacklisted(String token) {
         return blacklistedTokens.contains(token);
     }
 
+    /**
+     * invalidates the token
+     * @param token - string
+     */
     public static void invalidateToken(String token) {
         if (token != null && !token.isEmpty()) {
             blacklistedTokens.add(token);
@@ -52,6 +71,9 @@ public class JwtTokenUtil {
         }
     }
 
+    /**
+     * extract email from the token
+     */
     public static String extractEmail(String token) {
         JwtParser jwtParser = Jwts.parserBuilder()
             .setSigningKey(SECRET_KEY)
@@ -62,10 +84,16 @@ public class JwtTokenUtil {
             .getSubject();
     }
 
+    /**
+     * true if token is expired
+     */
     private static boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
     }
 
+    /**
+     * extract expiration of token
+     */
     private static Date extractExpiration(String token) {
         JwtParser jwtParser = Jwts.parserBuilder()
             .setSigningKey(SECRET_KEY)
@@ -114,6 +142,9 @@ public class JwtTokenUtil {
         return null;
     }
 
+    /**
+     * clean up the expired token and run it every day
+     */
     @Scheduled(fixedRate = 3600000 * 24) // Run every day
     public void cleanupExpiredTokens() {
         blacklistedTokens.removeIf(token -> {

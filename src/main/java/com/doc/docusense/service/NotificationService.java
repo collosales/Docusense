@@ -30,6 +30,9 @@ public class NotificationService {
         this.documentRepository = documentRepository;
     }
 
+    /**
+     * setter for emailservice
+     */
     public void setEmailService(EmailService emailService) {
         this.emailService = emailService;
     }
@@ -43,10 +46,20 @@ public class NotificationService {
         return notificationRepository.findByRecipientId(userId);
     }
 
+    /**
+     * Retrieves a notification by its ID.
+     * @param notificationId the ID of the notification to retrieve
+     * @return an Optional containing the notification if found
+     */
     public Optional<Notification> getNotificationById(Long notificationId) {
         return notificationRepository.findById(notificationId);
     }
 
+    /**
+     * Counts the number of unread notifications for a specific user.
+     * @param userId the ID of the user whose unread notifications are to be counted
+     * @return the count of unread notifications for the user
+     */
     public long countUnread(Long userId) {
         return notificationRepository.countByRecipientIdAndIsReadFalse(userId);
     }

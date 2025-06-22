@@ -19,9 +19,11 @@ public class UserRegistrationDTO {
     private String companyRole;
     private Dept dept;
 
+    // Empty constructor
     public UserRegistrationDTO() {
     }
 
+    // Constructor with basic details (which are mandatory)
     public UserRegistrationDTO(String firstName, String surname, String email,
                                String password, String confirmPassword, Dept dept) {
         this.firstName = firstName;
@@ -32,6 +34,7 @@ public class UserRegistrationDTO {
         this.dept = dept;
     }
 
+    // Constructor with the optional details also
     public UserRegistrationDTO(String firstName, String surname, String email,
                                String password, String confirmPassword, String phoneNumber, String officeLocation, String companyRole, Dept dept) {
         this.firstName = firstName;

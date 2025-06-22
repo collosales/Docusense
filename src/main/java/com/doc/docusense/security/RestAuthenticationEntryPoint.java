@@ -18,6 +18,13 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     private static final Logger logger = LoggerFactory.getLogger(RestAuthenticationEntryPoint.class);
 
+    /**
+     * Handles authentication failures by sending an appropriate response
+     * @param request       the HttpServletRequest
+     * @param response      the HttpServletResponse
+     * @param authException the exception thrown due to an authentication failure
+     * @throws IOException if an input or output error occurs
+     */
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException authException) throws IOException {

@@ -1,19 +1,14 @@
 package com.doc.docusense.config;
 
-import com.doc.docusense.commons.User;
 import com.doc.docusense.commons.Dept;
+import com.doc.docusense.commons.User;
 import com.doc.docusense.service.UserService;
-import com.doc.docusense.util.JwtTokenUtil;
-import lombok.Getter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
@@ -24,11 +19,22 @@ public class DataInitializer implements ApplicationRunner {
     @Autowired
     private UserService userService;
 
+    /**
+     * Entry point that runs after the application context has loaded.
+     *
+     * @param args Incoming application arguments
+     * @throws Exception if the initialization fails
+     */
     @Override
     public void run(ApplicationArguments args) throws Exception {
         initializeAdminUser();
     }
 
+    /**
+     * Initializes a default admin user if none exists in the system
+     * This method checks if an admin with the email admin@docusense.com exists.
+     * In case it does not, it then creates a new admin user with the predefined credentials and other properties of the admin.
+     */
     @Transactional
     protected void initializeAdminUser() {
         try {

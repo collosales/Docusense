@@ -29,6 +29,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Autowired
     private UserService userService;
 
+    /**
+     * Processes incoming HTTP requests to perform JWT-based authentication.
+     * @param request     the HttpServletRequest
+     * @param response    the HttpServletResponse
+     * @param filterChain the FilterChain to pass the request and response to the next filter
+     * @throws ServletException if an exception occurs
+     * @throws IOException      if an I/O error occurs
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
@@ -92,6 +100,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
 
+    /**
+     * Determines if the given request path corresponds to a public endpoint
+     * that does not require authentication.
+     * @param path the path to be checked
+     * @return true if the path is a public endpoint accessible without authentication
+     */
     private boolean isPublicEndpoint(String path) {
         return path.equals("/api/users/login") ||
             path.equals("/api/users/register") ||

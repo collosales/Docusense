@@ -18,6 +18,13 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(RestAccessDeniedHandler.class);
 
+    /**
+     * Handles access denied exceptions by sending an appropriate response.
+     * @param request                the HttpServletRequest
+     * @param response               the HttpServletResponse
+     * @param accessDeniedException  the exception thrown due to access denied
+     * @throws IOException if an input or output error occurs
+     */
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException accessDeniedException) throws IOException {

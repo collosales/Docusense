@@ -151,10 +151,20 @@ public class DocumentService {
         return documentMetadata.get();
     }
 
+    /**
+     * Retrieves a DocumentMetadata object by its ID.
+     * @param docuID the ID of the document metadata
+     * @return an Optional containing the DocumentMetadata if found
+     */
     public Optional<DocumentMetadata> getById(long docuID) {
         return docuRepo.getDocumentMetadataById(docuID);
     }
 
+    /**
+     * Deletes a DocumentMetadata by its ID.
+     * @param id the ID of the document metadata to delete
+     * @return true if the document existed and was deleted
+     */
     public boolean deleteById(long id) {
         if (!docuRepo.existsById(id)) {
             return false;
@@ -163,26 +173,54 @@ public class DocumentService {
         return true;
     }
 
+    /**
+     * Updates the metadata of a document.
+     * @param docu the DocumentMetadata object to update or save
+     */
     public void updateMetadata(DocumentMetadata docu) {
         docuRepo.save(docu);
     }
 
+    /**
+     * Retrieves all DocumentMetadata entries.
+     * @return a list of all DocumentMetadatas
+     */
     public List<DocumentMetadata> getAll() {
         return docuRepo.findAll();
     }
 
+    /**
+     * Finds documents whose filenames contain a given keyword.
+     * @param keyword the keyword to search for in filenames
+     * @return a list of matching DocumentMetadata objects
+     */
     public List<DocumentMetadata> findByFileNameKeyword(String keyword) {
         return docuRepo.findByFilenameContains(keyword);
     }
 
+    /**
+     * Retrieves documents uploaded by a user identified by their email.
+     * @param email the email of the user
+     * @return a list of DocumentMetadata objects uploaded by the user
+     */
     public List<DocumentMetadata> getDocumentsByUser(String email) {
         return docuRepo.findDocumentsByUserEmail(email);
     }
 
+    /**
+     * Retrieves documents by file extension.
+     * @param extension the file extension to filter by
+     * @return a list of DocumentMetadata objects with the specified extension
+     */
     public List<DocumentMetadata> getDocumentsByExtension(String extension) {
         return docuRepo.findDocumentMetadataByExtensionContaining(extension);
     }
 
+    /**
+     * Retrieves documents uploaded by a specific uploader.
+     * @param uploader the User who uploaded the documents
+     * @return a list of DocumentMetadata objects uploaded by the given user
+     */
     public List<DocumentMetadata> getDocumentsByUploader(User uploader) {
         return docuRepo.findDocumentMetadataByUploaderId(uploader.getId());
     }
