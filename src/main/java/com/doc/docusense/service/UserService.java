@@ -1,6 +1,7 @@
 package com.doc.docusense.service;
 
 import com.doc.docusense.commons.Dept;
+import com.doc.docusense.commons.Notification;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.UserRepository;
@@ -14,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,10 +26,14 @@ public class UserService implements UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    private final NotificationService notificationService;
+
     @Autowired
-    public UserService(UserRepository userRepository, @Lazy PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, @Lazy PasswordEncoder passwordEncoder,
+                       NotificationService notificationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -78,6 +84,16 @@ public class UserService implements UserDetailsService {
 
         // Added logging to check what's happening
         System.out.println("User saved with ID: " + savedUser.getId());
+
+        // Generate notification
+        Notification notif = new Notification();
+        notif.setRecipient(savedUser);
+        notif.setDocument(null);
+        notif.setMessage("🎉 Welcome to DocuSense, " + savedUser.getFirstName() + "! Your account has been created.");
+        notif.setRead(false);
+        notif.setNotified_at(LocalDateTime.now());
+
+        notificationService.createNotification(notif);
 
         return savedUser;
     }

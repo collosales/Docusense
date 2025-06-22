@@ -1,6 +1,7 @@
 package com.doc.docusense.service;
 
 import com.doc.docusense.commons.Dept;
+import com.doc.docusense.commons.Notification;
 import com.doc.docusense.commons.User;
 import com.doc.docusense.dto.UserRegistrationDTO;
 import com.doc.docusense.repos.UserRepository;
@@ -25,6 +26,8 @@ import static org.mockito.Mockito.*;
 class UserServiceTest {
     @InjectMocks
     private UserService userService;
+    @Mock
+    private NotificationService notificationService;
     @Mock
     private UserRepository userRepository;
     @Mock
@@ -71,6 +74,7 @@ class UserServiceTest {
             verify(passwordEncoder, times(1)).encode(userRegistrationDTO.getPassword());
             verify(userRepository, times(1)).save(any());
             verify(userRepository, times(1)).flush();
+            verify(notificationService, times(1)).createNotification(any(Notification.class));
         }
     }
 
