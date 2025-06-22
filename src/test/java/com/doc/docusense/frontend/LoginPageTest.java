@@ -285,7 +285,7 @@ public class LoginPageTest {
 
         // Verify page heading
         WebElement heading = driver.findElement(By.tagName("h1"));
-        assertEquals("Welcome Back", heading.getText());
+        assertEquals("Docusense", heading.getText());
 
         // Verify input fields are present
         assertTrue(driver.findElement(By.id("email")).isDisplayed());
@@ -607,7 +607,7 @@ public class LoginPageTest {
 
         // Verify heading
         WebElement heading = driver.findElement(By.tagName("h1"));
-        assertEquals("Welcome Back", heading.getText());
+        assertEquals("Docusense", heading.getText());
 
         // Verify favicon is present (data URI in this case)
         List<WebElement> favicons = driver.findElements(By.cssSelector("link[rel='icon']"));
