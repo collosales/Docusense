@@ -93,11 +93,18 @@ class WorkflowTest {
     @Test
     void hasSigned() {
         Signature signature = new Signature(documentMetadata, user);
+        signature.setSigned(false);
+
         when(signatureRepository.getSignatureByDocument_IdAndPersonsEmail(documentMetadata.getId(), user.getEmail()))
                 .thenReturn(Optional.of(signature));
+        when(userRepository.findByEmail(user.getEmail()))
+                .thenReturn(Optional.of(user));
+
         assertTrue(workflow.hasSigned(user.getEmail(), documentMetadata));
         assertTrue(signature.isSigned());
         verify(signatureRepository).save(signature);
+        verify(userRepository).findByEmail(user.getEmail());
+        verify(notificationService).createNotification(any(Notification.class));
     }
 
     @Test

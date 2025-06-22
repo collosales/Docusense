@@ -107,14 +107,13 @@ public class Workflow {
             // generate notifications for all users in the mentioned departments
             List<User> users = userRepo.findByDept(dept);
 
-            Notification notif = new Notification();
-            notif.setDocument(docu);
-            notif.setSignature(sign);
-            notif.setMessage("📄 Your department has been assigned to sign the document \"" + docu.getFilename() + "\".");
-            notif.setRead(false);
-            notif.setNotified_at(LocalDateTime.now());
-
             for(User user : users) {
+                Notification notif = new Notification();
+                notif.setDocument(docu);
+                notif.setSignature(sign);
+                notif.setMessage("📄 Your department has been assigned to sign the document \"" + docu.getFilename() + "\".");
+                notif.setRead(false);
+                notif.setNotified_at(LocalDateTime.now());
                 notif.setRecipient(user);
                 notificationService.createNotification(notif);
             }
@@ -137,6 +136,18 @@ public class Workflow {
         Signature sign = signRepo.getSignatureByDocument_IdAndPersonsEmail(docu.getId(), email).get();
         sign.setSigned(true);
         signRepo.save(sign);
+
+        // generate notification
+        Notification notif = new Notification();
+        notif.setRecipient(userRepo.findByEmail(email).get());
+        notif.setDocument(docu);
+        notif.setSignature(sign);
+        notif.setMessage("✅ You have successfully signed the document \"" + docu.getFilename() + "\".");
+        notif.setRead(false);
+        notif.setNotified_at(LocalDateTime.now());
+
+        notificationService.createNotification(notif);
+
         return true;
     }
 
@@ -187,9 +198,33 @@ public class Workflow {
 
         docu.setStatus(Status.COMPLETED);
         docuRepo.save(docu);
+
+        // generate notifications for all users who signed the document if COMPLETED
+        for (Signature sign : signs) {
+            if(sign.getPersons() != null) {
+                User user = sign.getPersons();
+                Notification notif = new Notification();
+                notif.setRecipient(user);
+                notif.setDocument(docu);
+                notif.setSignature(sign);
+                notif.setMessage("✅ The document \"" + docu.getFilename() + "\" has been signed by everyone assigned.");
+                notif.setRead(false);
+                notif.setNotified_at(LocalDateTime.now());
+
+                notificationService.createNotification(notif);
+            }
+        }
+
+
         return Status.COMPLETED;
     }
 
+    /**
+     * Method that checks, updates and returns a document's status
+     * based on signatures (for CUSTOM WORKFLOWS)
+     * @param docu document to check etc.
+     * @return the true current status
+     */
     public String checkAndUpdateCustomStatus(DocumentMetadata docu){
         Optional<Custom_Status> status = statusRepository.findCustom_StatusByDocument_IdAndIndex(docu.getId(), docu.getStatus_index());
         List<Signature> targets = signRepo.findAllByDocumentIdAndIndex(docu.getId(), status.get().getIndex());
